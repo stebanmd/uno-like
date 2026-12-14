@@ -1,0 +1,40 @@
+import { chooseMove } from './bot';
+import { applyMove, createGame } from './engine/game';
+import { card, makeState, mulberry32 } from './engine/testUtils';
+import { gameViewFor } from './engine/view';
+
+it('bot calls last card before playing', () => {
+  const s = makeState({ hands: [[card('number', 'red', 1), card('number', 'blue', 2)], [], [], []] });
+  expect(chooseMove(gameViewFor(s, 0))).toEqual({ type: 'callLast' });
+});
+
+it('bot prefers a matching colour over a wild', () => {
+  const red2 = card('number', 'red', 2);
+  const s = makeState({ hands: [[card('wild', null), red2, card('number', 'green', 4)], [], [], []] });
+  expect(chooseMove(gameViewFor(s, 0))).toEqual({ type: 'play', cardId: red2.id });
+});
+
+it('bot picks the colour it holds most for a wild', () => {
+  const wild = card('wild', null);
+  const s = makeState({ hands: [[wild, card('number', 'blue', 1), card('number', 'blue', 2), card('number', 'green', 3)], [], [], []] });
+  expect(chooseMove(gameViewFor(s, 0))).toEqual({ type: 'play', cardId: wild.id, chosenColor: 'blue' });
+});
+
+it('bot draws when nothing is playable', () => {
+  const s = makeState({ hands: [[card('number', 'blue', 1), card('number', 'green', 2), card('number', 'blue', 3)], [], [], []] });
+  expect(chooseMove(gameViewFor(s, 0))).toEqual({ type: 'draw' });
+});
+
+it('bots always choose legal moves and every game ends', () => {
+  for (let g = 0; g < 200; g++) {
+    const rng = mulberry32(g);
+    let s = createGame(4 + (g % 3), rng);
+    for (let i = 0; i < 3000 && s.winner === null; i++) {
+      const r = applyMove(s, s.turn, chooseMove(gameViewFor(s, s.turn)), rng);
+      if (!r.ok) throw new Error(`game ${g}: ${r.error}`);
+      s = r.state;
+      expect(s.hands.flat().length + s.drawPile.length + s.discard.length).toBe(108);
+    }
+    expect(s.winner).not.toBeNull();
+  }
+});

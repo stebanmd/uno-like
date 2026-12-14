@@ -1,0 +1,27 @@
+import type { Card as CardData, GameView } from '@lastcard/shared';
+import { Card } from './Card';
+import { cardLabel } from './cardLabel';
+import styles from './Table.module.css';
+
+interface Props { view: GameView; myTurn: boolean; onPlay: (card: CardData) => void }
+
+export function Hand({ view, myTurn, onPlay }: Props) {
+  return (
+    <div className={styles.hand} data-my-turn={myTurn} data-testid="hand">
+      {view.hand.map(card => {
+        const playable = view.playable.includes(card.id);
+        return (
+          <button
+            key={card.id}
+            className={playable ? styles.playable : undefined}
+            disabled={!playable}
+            aria-label={cardLabel(card)}
+            onClick={() => onPlay(card)}
+          >
+            <Card card={card} />
+          </button>
+        );
+      })}
+    </div>
+  );
+}

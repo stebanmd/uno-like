@@ -1,0 +1,79 @@
+import type { Ack, Move, RoomView } from '@lastcard/shared';
+import { useCallback, useEffect, useReducer } from 'react';
+import { clearRoomCode, getName, getPlayerId, getRoomCode, setName, setRoomCode } from './identity';
+import { socket } from './socket';
+
+export interface Notice { id: number; text: string }
+interface State { room: RoomView | null; notices: Notice[] }
+type Action = { type: 'room'; room: RoomView } | { type: 'notice'; text: string } | { type: 'dismiss'; id: number } | { type: 'reset' };
+
+let nextNoticeId = 1;
+
+function reducer(state: State, action: Action): State {
+  switch (action.type) {
+    case 'room':
+      return { ...state, room: action.room };
+    case 'notice':
+      return { ...state, notices: [...state.notices, { id: nextNoticeId++, text: action.text }] };
+    case 'dismiss':
+      return { ...state, notices: state.notices.filter(n => n.id !== action.id) };
+    case 'reset':
+      return { ...state, room: null };
+  }
+}
+
+export function useRoom() {
+  const [state, dispatch] = useReducer(reducer, { room: null, notices: [] });
+  const dismissNotice = useCallback((id: number) => dispatch({ type: 'dismiss', id }), []);
+
+  useEffect(() => {
+    const onRoom = (room: RoomView) => {
+      setRoomCode(room.code);
+      dispatch({ type: 'room', room });
+    };
+    const onNotice = (text: string) => dispatch({ type: 'notice', text });
+    const onConnect = () => {
+      const code = getRoomCode();
+      const name = getName();
+      if (!code || !name) return;
+      socket.emit('joinRoom', { playerId: getPlayerId(), name, code }, ack => {
+        if (ack.ok) return;
+        clearRoomCode();
+        dispatch({ type: 'reset' });
+      });
+    };
+    socket.on('room', onRoom);
+    socket.on('notice', onNotice);
+    socket.on('error', onNotice);
+    socket.on('connect', onConnect);
+    if (socket.connected) onConnect();
+    return () => {
+      socket.off('room', onRoom);
+      socket.off('notice', onNotice);
+      socket.off('error', onNotice);
+      socket.off('connect', onConnect);
+    };
+  }, []);
+
+  const hello = (name: string) => {
+    setName(name.trim());
+    return { playerId: getPlayerId(), name: name.trim() };
+  };
+  const report = (ack: Ack) => {
+    if (!ack.ok) dispatch({ type: 'notice', text: ack.error });
+  };
+
+  return {
+    ...state,
+    playSolo: (name: string) => socket.emit('playSolo', hello(name), report),
+    createRoom: (name: string) => socket.emit('createRoom', hello(name), report),
+    joinRoom: (code: string, name: string) => socket.emit('joinRoom', { ...hello(name), code }, report),
+    addBot: () => socket.emit('addBot'),
+    removeBot: (seat: number) => socket.emit('removeBot', seat),
+    start: () => socket.emit('start'),
+    move: (m: Move) => socket.emit('move', m),
+    dismissNotice,
+  };
+}
+
+export type RoomActions = ReturnType<typeof useRoom>;

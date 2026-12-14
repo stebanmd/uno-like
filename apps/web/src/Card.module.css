@@ -1,0 +1,64 @@
+.card {
+  --c: #6b6f80;
+  width: var(--w, 64px);
+  aspect-ratio: 2 / 3;
+  border-radius: calc(var(--w, 64px) * 0.14);
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  color: #fff;
+  font-weight: 800;
+  line-height: 1;
+  user-select: none;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+  background:
+    radial-gradient(circle at 30% 20%, rgba(255, 255, 255, 0.35), transparent 45%),
+    radial-gradient(circle at 50% 50%, transparent 0 35%, rgba(255, 255, 255, 0.12) 35% 38%, transparent 38% 54%, rgba(255, 255, 255, 0.1) 54% 57%, transparent 57%),
+    linear-gradient(160deg, var(--c), color-mix(in srgb, var(--c) 55%, #000));
+}
+.card[data-color='red'] { --c: var(--red); }
+.card[data-color='yellow'] { --c: var(--yellow); }
+.card[data-color='green'] { --c: var(--green); }
+.card[data-color='blue'] { --c: var(--blue); }
+.card[data-color='wild'] {
+  background:
+    radial-gradient(circle at 30% 20%, rgba(255, 255, 255, 0.35), transparent 45%),
+    conic-gradient(from 45deg, var(--red), var(--yellow), var(--green), var(--blue), var(--red));
+}
+.card[data-color='back'] {
+  background:
+    radial-gradient(circle at 30% 20%, rgba(255, 255, 255, 0.2), transparent 45%),
+    linear-gradient(160deg, #3a2e6b, #12101f);
+}
+
+.glyph {
+  font-size: calc(var(--w, 64px) * 0.5);
+  text-shadow: 0 3px 8px rgba(0, 0, 0, 0.35);
+}
+.glyph[data-wide] { font-size: calc(var(--w, 64px) * 0.36); }
+.corner {
+  position: absolute;
+  font-size: calc(var(--w, 64px) * 0.19);
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
+}
+.topLeft { top: 7%; left: 10%; }
+.bottomRight { bottom: 7%; right: 10%; transform: rotate(180deg); }
+.logo {
+  font-size: calc(var(--w, 64px) * 0.15);
+  letter-spacing: 1px;
+  text-align: center;
+  line-height: 1.15;
+}
+
+@media (max-width: 479px) {
+  .card:not([data-color='wild'], [data-color='back']) {
+    background:
+      radial-gradient(circle at 30% 20%, rgba(255, 255, 255, 0.3), transparent 45%),
+      linear-gradient(160deg, var(--c), color-mix(in srgb, var(--c) 60%, #000));
+  }
+  .glyph { font-size: calc(var(--w, 64px) * 0.58); }
+  .glyph[data-wide] { font-size: calc(var(--w, 64px) * 0.42); }
+}

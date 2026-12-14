@@ -1,0 +1,149 @@
+import { Room, type RoomOptions } from './room';
+
+const NAMES = ['Ana', 'Bea', 'Cid', 'Dee'];
+let opts: RoomOptions;
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  opts = { turnMs: 15000, botDelayMs: [1000, 1800], onUpdate: vi.fn(), onNotice: vi.fn() };
+});
+afterEach(() => vi.useRealTimers());
+
+function humanRoom(ids: string[]): Room {
+  const room = new Room('ABCD', opts);
+  ids.forEach((id, i) => room.join(id, NAMES[i]));
+  while (room.seats.length < 4) room.addBot(ids[0]);
+  return room;
+}
+
+function playUntilFinished(room: Room): void {
+  for (let i = 0; i < 6000 && room.phase !== 'finished'; i++) vi.advanceTimersByTime(1000);
+}
+
+it('bots move after their delay', () => {
+  const room = humanRoom(['p1']);
+  room.start('p1');
+  expect(room.game!.turn).toBe(1);
+  vi.mocked(opts.onUpdate).mockClear();
+  vi.advanceTimersByTime(1800);
+  expect(room.game!.turnCount).toBeGreaterThanOrEqual(1);
+  expect(opts.onUpdate).toHaveBeenCalled();
+  room.dispose();
+});
+
+it('an idle human is taken over after the turn timer with a notice', () => {
+  const room = humanRoom(['p1', 'p2']);
+  room.start('p1');
+  expect(room.turnEndsAt).toBe(Date.now() + 15000);
+  vi.advanceTimersByTime(14999);
+  expect(room.seats[1].takenOver).toBe(false);
+  vi.advanceTimersByTime(1);
+  expect(room.seats[1].takenOver).toBe(true);
+  expect(opts.onNotice).toHaveBeenCalledWith('Bea is now played by a bot');
+  vi.advanceTimersByTime(1800);
+  expect(room.game!.turnCount).toBeGreaterThanOrEqual(1);
+  room.dispose();
+});
+
+it('a disconnected player who returns before the timer keeps the seat', () => {
+  const room = humanRoom(['p1', 'p2']);
+  room.start('p1');
+  room.disconnect('p2');
+  vi.advanceTimersByTime(10000);
+  room.join('p2', 'Bea');
+  expect(room.seats[1]).toMatchObject({ connected: true, takenOver: false });
+  room.dispose();
+});
+
+it('a human move resets the timer for the next human', () => {
+  const room = humanRoom(['p1', 'p2']);
+  room.start('p1');
+  vi.advanceTimersByTime(10000);
+  expect(room.move('p2', { type: 'draw' }).ok).toBe(true);
+  if (room.game!.turn === 1) room.move('p2', { type: 'pass' });
+  expect(room.seats[1].takenOver).toBe(false);
+  vi.advanceTimersByTime(6000);
+  expect(room.seats[1].takenOver).toBe(false);
+  room.dispose();
+});
+
+it('a taken-over player who returns watches but cannot move', () => {
+  const room = humanRoom(['p1', 'p2']);
+  room.start('p1');
+  room.disconnect('p2');
+  vi.advanceTimersByTime(15000);
+  expect(room.join('p2', 'Bea').ok).toBe(true);
+  expect(room.seats[1]).toMatchObject({ connected: true, takenOver: true });
+  expect(room.move('p2', { type: 'draw' }).ok).toBe(false);
+  const game = room.viewFor('p2').game!;
+  expect(game.canDraw || game.canPass || game.canCatch || game.canCallLast || game.playable.length > 0).toBe(false);
+  room.dispose();
+});
+
+it('host passes on when the host is taken over', () => {
+  const room = new Room('ABCD', opts);
+  room.join('p1', 'Ana');
+  room.addBot('p1');
+  room.addBot('p1');
+  room.join('p2', 'Bea');
+  room.start('p1');
+  for (let i = 0; i < 300 && !room.seats[0].takenOver; i++) {
+    if (room.game!.turn === 3) room.move('p2', room.viewFor('p2').game!.canDraw ? { type: 'draw' } : { type: 'pass' });
+    vi.advanceTimersByTime(1000);
+  }
+  expect(room.seats[0].takenOver).toBe(true);
+  expect(room.viewFor('p1').hostSeat).toBe(3);
+  room.dispose();
+});
+
+it('plays to a finish with bots only', () => {
+  const room = humanRoom(['p1']);
+  room.start('p1');
+  playUntilFinished(room);
+  expect(room.phase).toBe('finished');
+  expect(room.game!.winner).not.toBeNull();
+  expect(room.turnEndsAt).toBeNull();
+  room.dispose();
+});
+
+it('the next round gives connected taken-over seats back', () => {
+  const room = humanRoom(['p1', 'p2', 'p3']);
+  room.start('p1');
+  room.disconnect('p3');
+  playUntilFinished(room);
+  expect(room.seats[1].takenOver).toBe(true);
+  expect(room.seats[2].takenOver).toBe(true);
+  const host = room.seats[room.viewFor('p1').hostSeat].playerId!;
+  expect(room.start(host)).toEqual({ ok: true });
+  expect(room.seats[1].takenOver).toBe(false);
+  expect(room.seats[2].takenOver).toBe(true);
+  room.dispose();
+});
+
+it('host leaves at round end and the taken-over guest can start', () => {
+  const room = humanRoom(['p1', 'p2']);
+  room.start('p1');
+  playUntilFinished(room);
+  room.disconnect('p1');
+  expect(room.start('p2')).toEqual({ ok: true });
+  room.dispose();
+});
+
+it('a reconnecting player becomes host when the host is gone', () => {
+  const room = humanRoom(['p1', 'p2']);
+  room.start('p1');
+  room.disconnect('p2');
+  room.disconnect('p1');
+  room.join('p2', 'Bea');
+  expect(room.viewFor('p2').hostSeat).toBe(1);
+  room.dispose();
+});
+
+it('dispose stops all timers', () => {
+  const room = humanRoom(['p1']);
+  room.start('p1');
+  room.dispose();
+  vi.mocked(opts.onUpdate).mockClear();
+  vi.advanceTimersByTime(60000);
+  expect(opts.onUpdate).not.toHaveBeenCalled();
+});

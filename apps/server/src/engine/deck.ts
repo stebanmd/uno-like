@@ -1,0 +1,36 @@
+import type { Card, CardKind, Color } from '@lastcard/shared';
+
+export type Rng = () => number;
+
+export const COLORS: readonly Color[] = ['red', 'yellow', 'green', 'blue'];
+
+export function createDeck(): Card[] {
+  const deck: Card[] = [];
+  const add = (kind: CardKind, color: Color | null, value: number | null = null) =>
+    deck.push({ id: deck.length, kind, color, value });
+  for (const color of COLORS) {
+    add('number', color, 0);
+    for (let v = 1; v <= 9; v++) {
+      add('number', color, v);
+      add('number', color, v);
+    }
+    for (const kind of ['skip', 'reverse', 'draw2'] as const) {
+      add(kind, color);
+      add(kind, color);
+    }
+  }
+  for (let i = 0; i < 4; i++) {
+    add('wild', null);
+    add('wild4', null);
+  }
+  return deck;
+}
+
+export function shuffle<T>(items: readonly T[], rng: Rng): T[] {
+  const out = [...items];
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    [out[i], out[j]] = [out[j], out[i]];
+  }
+  return out;
+}
