@@ -147,3 +147,17 @@ it('dispose stops all timers', () => {
   vi.advanceTimersByTime(60000);
   expect(opts.onUpdate).not.toHaveBeenCalled();
 });
+
+it('a solo game never times out the human', () => {
+  const room = new Room('SOLO', { ...opts, solo: true });
+  room.join('p1', 'Ana');
+  while (room.seats.length < 4) room.addBot('p1');
+  room.start('p1');
+  for (let i = 0; i < 120 && room.game!.turn !== 0; i++) vi.advanceTimersByTime(1000);
+  expect(room.game!.turn).toBe(0);
+  expect(room.turnEndsAt).toBeNull();
+  vi.advanceTimersByTime(60_000);
+  expect(room.seats[0].takenOver).toBe(false);
+  expect(room.game!.turn).toBe(0);
+  room.dispose();
+});

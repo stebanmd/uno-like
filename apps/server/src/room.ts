@@ -169,7 +169,7 @@ export class Room {
       this.clearTurnTimer();
       const [min, max] = this.opts.botDelayMs;
       this.botTimer = setTimeout(() => this.playBot(), min + this.rng() * (max - min));
-    } else if (game.turnCount !== this.timedTurn) {
+    } else if (!this.opts.solo && game.turnCount !== this.timedTurn) {
       this.clearTurnTimer();
       const turnSeat = game.turn;
       this.timedTurn = game.turnCount;
