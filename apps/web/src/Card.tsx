@@ -11,7 +11,9 @@ export function Card({ card }: { card: CardData | null }) {
   if (!card) {
     return (
       <div className={styles.card} data-color="back" aria-hidden="true">
-        <span className={styles.logo}>LAST<br />CARD</span>
+        <span className={styles.badge}>
+          <span className={styles.fan}><i /><i /><i /></span>
+        </span>
       </div>
     );
   }

@@ -1,0 +1,36 @@
+import type { RoomView } from '@lastcard/shared';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { loadMuted, saveMuted } from '../identity';
+import { playSfx, setMusicOn, setMuted } from './engine';
+import { turnSound } from './turnSound';
+
+const isVisible = () => document.visibilityState === 'visible';
+
+export function useSound(room: RoomView | null) {
+  const [muted, setMutedState] = useState(loadMuted);
+  const [visible, setVisible] = useState(isVisible);
+  const previous = useRef<RoomView | null>(null);
+  const playing = room?.phase === 'playing';
+
+  useEffect(() => {
+    const onChange = () => setVisible(isVisible());
+    document.addEventListener('visibilitychange', onChange);
+    return () => document.removeEventListener('visibilitychange', onChange);
+  }, []);
+
+  useEffect(() => setMusicOn(playing && visible), [playing, visible]);
+
+  useEffect(() => {
+    const sound = room ? turnSound(previous.current, room) : null;
+    if (sound) playSfx(sound);
+    previous.current = room;
+  }, [room]);
+
+  useEffect(() => {
+    setMuted(muted);
+    saveMuted(muted);
+  }, [muted]);
+
+  const toggleMuted = useCallback(() => setMutedState(m => !m), []);
+  return { muted, toggleMuted };
+}

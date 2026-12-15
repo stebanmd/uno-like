@@ -3,7 +3,7 @@ import { Card } from './Card';
 import { cardLabel } from './cardLabel';
 import styles from './Table.module.css';
 
-interface Props { view: GameView; myTurn: boolean; onPlay: (card: CardData) => void }
+interface Props { view: GameView; myTurn: boolean; onPlay: (card: CardData, from: DOMRect) => void }
 
 export function Hand({ view, myTurn, onPlay }: Props) {
   return (
@@ -16,7 +16,7 @@ export function Hand({ view, myTurn, onPlay }: Props) {
             className={playable ? styles.playable : undefined}
             disabled={!playable}
             aria-label={cardLabel(card)}
-            onClick={() => onPlay(card)}
+            onClick={e => onPlay(card, e.currentTarget.getBoundingClientRect())}
           >
             <Card card={card} />
           </button>

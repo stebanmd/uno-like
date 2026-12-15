@@ -1,0 +1,79 @@
+.landing {
+  position: relative;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  padding: 24px 20px;
+  overflow: hidden;
+}
+.title {
+  position: relative;
+  margin: 0;
+  font-size: 48px;
+  line-height: 1.1;
+  letter-spacing: 2px;
+  text-align: center;
+  background: linear-gradient(90deg, var(--red), var(--yellow), var(--green), var(--blue));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.panel {
+  position: relative;
+  width: 100%;
+  max-width: 380px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px;
+  border-radius: 20px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(0, 0, 0, 0.28);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+.tabs { display: flex; padding: 4px; border-radius: 999px; background: rgba(0, 0, 0, 0.3); }
+.tabs button { flex: 1; min-height: 44px; background: transparent; opacity: 0.7; }
+.tabs button[aria-selected='true'] { background: rgba(255, 255, 255, 0.16); opacity: 1; }
+.tabPanel { display: flex; flex-direction: column; gap: 10px; }
+.tabPanel > button { min-height: 48px; }
+.code {
+  text-align: center;
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: 0.5em;
+  padding-left: 0.5em;
+}
+
+.floating { position: absolute; inset: 0; pointer-events: none; }
+.float {
+  --w: 64px;
+  position: absolute;
+  opacity: 0.9;
+  animation: drift 9s ease-in-out infinite alternate;
+  transform: rotate(var(--r));
+}
+.float:nth-child(1) { --r: -20deg; left: -14px; top: 8%; }
+.float:nth-child(2) { --r: 18deg; right: -16px; top: 18%; animation-delay: -3s; }
+.float:nth-child(3) { --r: 12deg; left: 6%; bottom: -30px; animation-delay: -5s; }
+.float:nth-child(4) { --r: -14deg; right: 8%; bottom: -40px; animation-delay: -7s; }
+
+@keyframes drift {
+  from { transform: rotate(var(--r)) translateY(0); }
+  to { transform: rotate(calc(var(--r) + 6deg)) translateY(-14px); }
+}
+
+@media (min-width: 768px) {
+  .float { --w: 96px; }
+  .float:nth-child(1) { left: 14%; top: 14%; }
+  .float:nth-child(2) { right: 14%; top: 20%; }
+  .float:nth-child(3) { left: 20%; bottom: 12%; }
+  .float:nth-child(4) { right: 18%; bottom: 10%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .float { animation: none; }
+}

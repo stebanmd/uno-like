@@ -1,0 +1,140 @@
+import { loadMuted } from '../identity';
+import { midiToHz, notesInWindow, TUNE, type ScheduledNote } from './tune';
+import type { Sfx } from './turnSound';
+
+const LOOKAHEAD_S = 0.12;
+const PUMP_MS = 25;
+const FADE_S = 1;
+const MUSIC_LEVEL = 0.35;
+
+interface Graph { ctx: AudioContext; master: GainNode; music: GainNode; sfx: GainNode; noise: AudioBuffer }
+
+let graph: Graph | null = null;
+let muted = loadMuted();
+let musicWanted = false;
+let pump: ReturnType<typeof setInterval> | undefined;
+let pendingStop: ReturnType<typeof setTimeout> | undefined;
+let musicStartedAt = 0;
+let scheduledUntil = 0;
+
+function buildGraph(): Graph {
+  const ctx = new AudioContext();
+  const master = ctx.createGain();
+  master.gain.value = muted ? 0 : 1;
+  master.connect(ctx.destination);
+  const soften = ctx.createBiquadFilter();
+  soften.type = 'lowpass';
+  soften.frequency.value = 3200;
+  soften.connect(master);
+  const music = ctx.createGain();
+  music.gain.value = 0;
+  music.connect(soften);
+  const sfx = ctx.createGain();
+  sfx.connect(master);
+  const noise = ctx.createBuffer(1, ctx.sampleRate / 10, ctx.sampleRate);
+  noise.getChannelData(0).forEach((_, i, data) => { data[i] = Math.random() * 2 - 1; });
+  return { ctx, master, music, sfx, noise };
+}
+
+function envelope(g: Graph, dest: AudioNode, at: number, duration: number, peak: number): GainNode {
+  const env = g.ctx.createGain();
+  env.gain.setValueAtTime(0, at);
+  env.gain.linearRampToValueAtTime(peak, at + 0.01);
+  env.gain.exponentialRampToValueAtTime(0.0001, at + duration);
+  env.connect(dest);
+  return env;
+}
+
+function tone(g: Graph, dest: AudioNode, type: OscillatorType, hz: number, at: number, duration: number, peak: number): void {
+  const osc = g.ctx.createOscillator();
+  osc.type = type;
+  osc.frequency.value = hz;
+  osc.connect(envelope(g, dest, at, duration, peak));
+  osc.start(at);
+  osc.stop(at + duration + 0.02);
+}
+
+function hat(g: Graph, at: number): void {
+  const src = g.ctx.createBufferSource();
+  src.buffer = g.noise;
+  const high = g.ctx.createBiquadFilter();
+  high.type = 'highpass';
+  high.frequency.value = 7000;
+  src.connect(high);
+  high.connect(envelope(g, g.music, at, 0.05, 0.25));
+  src.start(at);
+  src.stop(at + 0.07);
+}
+
+function playNote(g: Graph, note: ScheduledNote): void {
+  const at = musicStartedAt + note.time;
+  const hz = midiToHz(note.midi);
+  if (note.voice === 'hat') hat(g, at);
+  else if (note.voice === 'bass') tone(g, g.music, 'triangle', hz, at, note.duration * 0.9, 0.9);
+  else if (note.voice === 'chord') tone(g, g.music, 'square', hz, at, 0.16, 0.07);
+  else tone(g, g.music, 'square', hz, at, note.duration * 0.85, 0.16);
+}
+
+function scheduleAhead(g: Graph): void {
+  const now = g.ctx.currentTime - musicStartedAt;
+  const from = Math.max(scheduledUntil, now);
+  scheduledUntil = now + LOOKAHEAD_S;
+  for (const note of notesInWindow(TUNE, from, scheduledUntil)) playNote(g, note);
+}
+
+function startMusic(g: Graph): void {
+  clearTimeout(pendingStop);
+  const now = g.ctx.currentTime;
+  g.music.gain.cancelScheduledValues(now);
+  g.music.gain.setValueAtTime(g.music.gain.value, now);
+  g.music.gain.setTargetAtTime(MUSIC_LEVEL, now, 0.1);
+  if (pump !== undefined) return;
+  musicStartedAt = now + 0.05;
+  scheduledUntil = 0;
+  pump = setInterval(() => scheduleAhead(g), PUMP_MS);
+}
+
+function stopMusic(g: Graph): void {
+  if (pump === undefined) return;
+  const now = g.ctx.currentTime;
+  g.music.gain.cancelScheduledValues(now);
+  g.music.gain.setValueAtTime(g.music.gain.value, now);
+  g.music.gain.linearRampToValueAtTime(0, now + FADE_S);
+  clearTimeout(pendingStop);
+  pendingStop = setTimeout(() => {
+    clearInterval(pump);
+    pump = undefined;
+  }, FADE_S * 1000);
+}
+
+export function unlockAudio(): void {
+  if (graph) {
+    if (graph.ctx.state !== 'running') void graph.ctx.resume();
+    return;
+  }
+  graph = buildGraph();
+  if (musicWanted) startMusic(graph);
+}
+
+export function setMusicOn(on: boolean): void {
+  musicWanted = on;
+  if (!graph) return;
+  if (on) startMusic(graph);
+  else stopMusic(graph);
+}
+
+export function playSfx(kind: Sfx): void {
+  if (!graph || graph.ctx.state !== 'running') return;
+  const at = graph.ctx.currentTime + 0.01;
+  if (kind === 'tick') {
+    tone(graph, graph.sfx, 'sine', 1200, at, 0.06, 0.15);
+    return;
+  }
+  tone(graph, graph.sfx, 'triangle', 880, at, 0.18, 0.3);
+  tone(graph, graph.sfx, 'triangle', 1320, at + 0.11, 0.24, 0.3);
+}
+
+export function setMuted(next: boolean): void {
+  muted = next;
+  if (graph) graph.master.gain.setTargetAtTime(muted ? 0 : 1, graph.ctx.currentTime, 0.02);
+}

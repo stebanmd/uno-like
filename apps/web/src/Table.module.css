@@ -1,4 +1,5 @@
 .table {
+  position: relative;
   height: 100dvh;
   display: grid;
   grid-template-rows: auto 1fr auto;
@@ -10,7 +11,19 @@
   justify-content: center;
   flex-wrap: wrap;
   gap: 6px;
-  padding: 10px 8px 0;
+  padding: 10px 56px 0 8px;
+}
+.mute {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 2;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: 50%;
+  font-size: 20px;
+  background: rgba(0, 0, 0, 0.3);
 }
 .seat {
   min-width: 76px;
@@ -38,6 +51,7 @@
   min-height: 0;
 }
 .piles { --w: 72px; display: flex; gap: 18px; align-items: center; }
+.flying { position: fixed; z-index: 5; pointer-events: none; }
 .pile { padding: 0; border-radius: 10px; background: none; }
 .pile:disabled { opacity: 1; cursor: default; }
 .pile:not(:disabled) { outline: 2px dashed var(--yellow); outline-offset: 4px; }
