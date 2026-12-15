@@ -35,14 +35,22 @@
   align-items: center;
   gap: 2px;
   font-size: 13px;
-  outline: 2px solid transparent;
   position: relative;
 }
-.seat[data-active='true'] { outline-color: var(--yellow); }
+.turnFrame {
+  position: fixed;
+  z-index: 5;
+  pointer-events: none;
+  opacity: 0;
+  border-radius: 12px;
+  box-shadow: 0 0 0 2px var(--yellow), 0 0 16px rgba(245, 184, 61, 0.45);
+  transition: left 450ms cubic-bezier(0.3, 0.9, 0.3, 1), top 450ms cubic-bezier(0.3, 0.9, 0.3, 1), width 450ms cubic-bezier(0.3, 0.9, 0.3, 1), height 450ms cubic-bezier(0.3, 0.9, 0.3, 1), opacity 200ms;
+}
+@media (prefers-reduced-motion: reduce) { .turnFrame { transition: opacity 200ms; } }
 .seat[data-offline='true'] { opacity: 0.5; }
 .seatName { font-weight: 700; max-width: 110px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .count { color: var(--muted); font-size: 12px; }
-.cardFan { --w: 20px; position: relative; width: 72px; height: 38px; margin-top: 2px; }
+.cardFan { --w: 20px; position: relative; width: 72px; height: 46px; margin-top: 2px; }
 .cardFan > span { position: absolute; left: calc(50% - var(--w) / 2); top: 6px; transform: rotate(var(--a)); transform-origin: 50% 170%; }
 .cardFan > span > div { box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4); }
 
@@ -158,6 +166,11 @@
   gap: 12px;
 }
 .sheet h2 { margin: 0; font-size: 18px; text-align: center; }
+.roundOver { gap: 16px; padding-top: 28px; }
+.roundOver h2 { font-size: 26px; }
+.roundOver[data-won='true'] { box-shadow: 0 0 0 2px var(--yellow), 0 0 40px rgba(245, 184, 61, 0.35); }
+.roundOver[data-won='true'] h2 { font-size: 32px; color: var(--yellow); }
+.consolation { margin: -8px 0 8px; text-align: center; font-size: 17px; color: var(--muted); }
 .cross {
   --petal: 64px;
   display: grid;
@@ -272,6 +285,8 @@
   rotate: 20deg;
 }
 .shout[data-mark='!'] { color: var(--red); }
+.shout[data-mark^='+'] { width: auto; min-width: 46px; padding: 0 8px; font-size: 24px; color: var(--red); }
+.drawPile { position: relative; }
 @keyframes shout {
   0% { opacity: 0; transform: scale(0.3); }
   12% { opacity: 1; transform: scale(1.2) rotate(-8deg); }
@@ -306,6 +321,7 @@
 
 .backdrop { align-items: center; justify-content: center; }
   .sheet { width: 360px; border-radius: 18px; }
+  .roundOver { width: 460px; padding: 36px 32px 28px; }
 }
 
 @media (min-width: 768px) {
@@ -317,5 +333,5 @@
   .reveal { --petal: 52px; }
   .hand { --w: 84px; }
   .direction { width: 72px; height: 72px; }
-  .cardFan { --w: 26px; width: 110px; height: 48px; }
+  .cardFan { --w: 26px; width: 110px; height: 58px; }
 }

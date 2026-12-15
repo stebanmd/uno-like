@@ -31,6 +31,13 @@ it('stays quiet when you call last card', () => expect(turnSound(quiet, shouted(
 it('blows the whistle for any catch', () =>
   expect(turnSound(quiet, shouted({ seat: 0, move: 'catch', target: 1 }))).toEqual([{ sfx: 'whistle', delayMs: 0 }]));
 
+const ended = (winner: number, phase: Phase = 'finished'): RoomView =>
+  ({ you: 0, phase, game: { turn: 1, winner } as GameView }) as RoomView;
+
+it('cheers when you win the round', () => expect(turnSound(view(0), ended(0))).toEqual([{ sfx: 'victory', delayMs: 0 }]));
+it('commiserates when someone else wins', () => expect(turnSound(view(0), ended(2))).toEqual([{ sfx: 'defeat', delayMs: 0 }]));
+it('stays quiet while the round stays over', () => expect(turnSound(ended(2), ended(2))).toEqual([]));
+
 describe('mute preference', () => {
   beforeEach(() => {
     const store = new Map<string, string>();

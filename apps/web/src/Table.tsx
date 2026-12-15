@@ -23,6 +23,7 @@ interface Reveal { key: number; colour: Color; delay: number }
 interface DrawFlight { key: number; from: DOMRect; to: DOMRect; delay: number }
 interface SkipHold { key: number; seat: number; delay: number }
 interface ShoutShown extends Shout { key: number }
+interface DrawShout { key: number; mark: string; delay: number }
 
 const DRAW_GAP_MS = 120;
 const FAN_CARD_RATIO = 0.28;
@@ -53,6 +54,35 @@ function DirectionSpinner({ direction }: { direction: 1 | -1 }) {
   );
 }
 
+const HAND_FRAME_INSET = 12;
+
+function playArea(actions: HTMLElement | null, hand: HTMLElement | null): DOMRect | undefined {
+  if (!actions || !hand) return undefined;
+  const top = actions.getBoundingClientRect().top;
+  const box = hand.getBoundingClientRect();
+  return new DOMRect(box.left + HAND_FRAME_INSET, top, box.width - 2 * HAND_FRAME_INSET, box.bottom - top - HAND_FRAME_INSET / 2);
+}
+
+function placeFrame(frame: HTMLElement, target: DOMRect | null): void {
+  if (!target) {
+    frame.style.opacity = '0';
+    return;
+  }
+  const appearing = frame.style.opacity !== '1';
+  if (appearing) frame.style.transition = 'none';
+  Object.assign(frame.style, {
+    opacity: '1',
+    left: `${target.left}px`,
+    top: `${target.top}px`,
+    width: `${target.width}px`,
+    height: `${target.height}px`,
+  });
+  if (appearing) {
+    void frame.offsetWidth;
+    frame.style.transition = '';
+  }
+}
+
 function arcPosition(index: number, count: number): CSSProperties {
   const angle = Math.PI - ((index + 1) * Math.PI) / (count + 1);
   return { '--x': `${50 + 44 * Math.cos(angle)}%`, '--y': `${46 - 40 * Math.sin(angle)}%` } as CSSProperties;
@@ -71,6 +101,9 @@ export function Table({ room, actions, muted, onToggleMute }: Props) {
   const meRef = useRef<HTMLElement>(null);
   const pileRef = useRef<HTMLDivElement>(null);
   const drawPileRef = useRef<HTMLButtonElement>(null);
+  const handRef = useRef<HTMLDivElement>(null);
+  const actionsRef = useRef<HTMLDivElement>(null);
+  const frameRef = useRef<HTMLDivElement>(null);
   const endFlight = useCallback(() => setFlight(null), []);
   const [drawFlights, setDrawFlights] = useState<DrawFlight[]>([]);
   const nextKey = useRef(0);
@@ -81,6 +114,8 @@ export function Table({ room, actions, muted, onToggleMute }: Props) {
   const endSkip = useCallback(() => setSkip(null), []);
   const [shout, setShout] = useState<ShoutShown | null>(null);
   const endShout = useCallback(() => setShout(null), []);
+  const [drawShout, setDrawShout] = useState<DrawShout | null>(null);
+  const endDrawShout = useCallback(() => setDrawShout(null), []);
   const turn = skip ? skip.seat : game.turn;
   const myTurn = game.turn === room.you && !skip;
 
@@ -113,9 +148,12 @@ export function Table({ room, actions, muted, onToggleMute }: Props) {
     setSkip(skipped === null ? null : { key: nextKey.current++, seat: skipped, delay: playFlies ? FLIGHT_MS : 0 });
     const shouted = shoutToShow(previous, game);
     if (shouted) setShout({ ...shouted, key: nextKey.current++ });
+    const draws = drawsToAnimate(previous, game);
+    const mostDrawn = Math.max(0, ...draws.map(d => d.count));
+    if (mostDrawn > 1) setDrawShout({ key: nextKey.current++, mark: `+${mostDrawn}`, delay: playFlies ? FLIGHT_MS : 0 });
     const drawPile = drawPileRef.current?.getBoundingClientRect();
     if (!pile || !drawPile) return;
-    const added = drawsToAnimate(previous, game).flatMap(({ seat, count }) => {
+    const added = draws.flatMap(({ seat, count }) => {
       const target = seatEl(seat);
       if (!target) return [];
       const width = seat === room.you ? pile.width : pile.width * FAN_CARD_RATIO;
@@ -129,6 +167,18 @@ export function Table({ room, actions, muted, onToggleMute }: Props) {
     });
     if (added.length > 0) setDrawFlights(current => [...current, ...added]);
   }, [game, room.you]);
+
+  useLayoutEffect(() => {
+    const frame = frameRef.current;
+    if (!frame) return;
+    const place = () => {
+      const target = turn === room.you ? playArea(actionsRef.current, handRef.current) : seatRefs.current[turn]?.getBoundingClientRect();
+      placeFrame(frame, game.winner === null ? target ?? null : null);
+    };
+    place();
+    addEventListener('resize', place);
+    return () => removeEventListener('resize', place);
+  }, [game, turn, room.you]);
 
   const pileCard = flight ? flight.under : game.top;
 
@@ -172,9 +222,12 @@ export function Table({ room, actions, muted, onToggleMute }: Props) {
       <section className={styles.center}>
         <DirectionSpinner direction={game.direction} />
         <div className={styles.piles}>
-          <button ref={drawPileRef} className={styles.pile} aria-label="Draw a card" disabled={!game.canDraw || skip !== null} onClick={() => actions.move({ type: 'draw' })}>
-            <Card card={null} />
-          </button>
+          <div className={styles.drawPile}>
+            <button ref={drawPileRef} className={styles.pile} aria-label="Draw a card" disabled={!game.canDraw || skip !== null} onClick={() => actions.move({ type: 'draw' })}>
+              <Card card={null} />
+            </button>
+            {drawShout && <ShoutBalloon key={drawShout.key} mark={drawShout.mark} delay={drawShout.delay} onDone={endDrawShout} />}
+          </div>
           <div ref={pileRef} data-testid="discard" role="img" aria-label={`Discard pile: ${cardLabel(pileCard)}`}>
             <Card card={pileCard} />
           </div>
@@ -200,14 +253,15 @@ export function Table({ room, actions, muted, onToggleMute }: Props) {
           <button className={styles.leave} onClick={leaveRoom}>Leave</button>
         </div>
         {myTurn && room.turnEndsAt && <TurnBar endsAt={room.turnEndsAt} />}
-        <div className={styles.actions}>
+        <div ref={actionsRef} className={styles.actions}>
           {game.canPass && <button onClick={() => actions.move({ type: 'pass' })}>Keep card</button>}
           {game.canCallLast && <button className="primary" onClick={() => actions.move({ type: 'callLast' })}>LAST CARD!</button>}
           {game.canCatch && <button className={styles.catch} onClick={() => actions.move({ type: 'catch' })}><span className={styles.catchMark} aria-hidden="true">!</span>Catch!</button>}
         </div>
-        <Hand view={game} myTurn={myTurn} onPlay={play} />
+        <Hand ref={handRef} view={game} myTurn={myTurn} onPlay={play} />
       </section>
 
+      <div ref={frameRef} className={styles.turnFrame} aria-hidden="true" />
       {drawFlights.map(f => <FlyingCard key={f.key} card={null} from={f.from} to={f.to} delay={f.delay} onDone={() => endDrawFlight(f.key)} />)}
       {flight && <FlyingCard key={flight.card.id} card={flight.card} from={flight.from} to={flight.to} onDone={endFlight} />}
       {pendingWild !== null && <ColorPicker onPick={pickColor} onCancel={cancelWild} />}

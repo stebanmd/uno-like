@@ -11,6 +11,8 @@ interface Graph { ctx: AudioContext; master: GainNode; music: GainNode; sfx: Gai
 
 let graph: Graph | null = null;
 let no: AudioBuffer | null = null;
+let defeat: AudioBuffer | null = null;
+let defeatPlaying: AudioBufferSourceNode | null = null;
 let muted = loadMuted();
 let musicWanted = false;
 let pump: ReturnType<typeof setInterval> | undefined;
@@ -108,20 +110,31 @@ function stopMusic(g: Graph): void {
   }, FADE_S * 1000);
 }
 
-async function loadNo(g: Graph): Promise<void> {
+async function loadSample(g: Graph, url: string): Promise<AudioBuffer | null> {
   try {
-    const response = await fetch('/sounds/no.mp3');
-    no = await g.ctx.decodeAudioData(await response.arrayBuffer());
+    const response = await fetch(url);
+    return await g.ctx.decodeAudioData(await response.arrayBuffer());
   } catch {
-    no = null;
+    return null;
   }
 }
 
-function sample(g: Graph, buffer: AudioBuffer, at: number): void {
+function sample(g: Graph, buffer: AudioBuffer, at: number): AudioBufferSourceNode {
   const src = g.ctx.createBufferSource();
   src.buffer = buffer;
   src.connect(g.sfx);
   src.start(at);
+  return src;
+}
+
+function fanfare(g: Graph, at: number): void {
+  [72, 76, 79].forEach((midi, i) => tone(g, g.sfx, 'triangle', midiToHz(midi), at + i * 0.12, 0.16, 0.3));
+  [72, 76, 79, 84].forEach(midi => tone(g, g.sfx, 'triangle', midiToHz(midi), at + 0.4, 0.9, 0.18));
+}
+
+export function stopDefeat(): void {
+  defeatPlaying?.stop();
+  defeatPlaying = null;
 }
 
 function whistle(g: Graph, at: number): void {
@@ -156,7 +169,8 @@ export function unlockAudio(): void {
   }
   graph = buildGraph();
   if (musicWanted) startMusic(graph);
-  void loadNo(graph);
+  void loadSample(graph, '/sounds/no.mp3').then(buffer => { no = buffer; });
+  void loadSample(graph, '/sounds/defeat.mp3').then(buffer => { defeat = buffer; });
 }
 
 export function setMusicOn(on: boolean): void {
@@ -170,6 +184,12 @@ export function playSfx(kind: Sfx, delayMs = 0): void {
   if (!graph || graph.ctx.state !== 'running') return;
   const at = graph.ctx.currentTime + 0.01 + delayMs / 1000;
   if (kind === 'whistle') return whistle(graph, at);
+  if (kind === 'victory') return fanfare(graph, at);
+  if (kind === 'defeat') {
+    stopDefeat();
+    if (defeat) defeatPlaying = sample(graph, defeat, at);
+    return;
+  }
   if (kind === 'lastCard') return alarm(graph, at);
   if (kind === 'skip') {
     if (no) sample(graph, no, at);
