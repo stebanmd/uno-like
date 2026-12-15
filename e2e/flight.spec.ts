@@ -45,3 +45,27 @@ test('reduced motion shows the card at once', async ({ browser }) => {
   const label = await playACard(page);
   await expect(page.getByTestId('discard')).toHaveAttribute('aria-label', `Discard pile: ${label}`, { timeout: 200 });
 });
+
+test('drawing flies a card back to your hand', async ({ browser }) => {
+  const page = await openAs(browser, 'Ana');
+  await soloGame(page);
+  const draw = page.getByRole('button', { name: 'Draw a card' });
+  await expect(draw).toBeEnabled({ timeout: 20000 });
+  await draw.click();
+  await expect(page.getByTestId('draw-flight').first()).toBeAttached({ timeout: 1000 });
+});
+
+test('reduced motion draws without a flight', async ({ browser }) => {
+  const context = await browser.newContext({ reducedMotion: 'reduce' });
+  const page = await context.newPage();
+  await page.goto('/');
+  await page.getByLabel('Your name').fill('Ana');
+  await soloGame(page);
+  const draw = page.getByRole('button', { name: 'Draw a card' });
+  await expect(draw).toBeEnabled({ timeout: 20000 });
+  const hand = page.getByTestId('hand').getByRole('button');
+  const before = await hand.count();
+  await draw.click();
+  await expect(hand).toHaveCount(before + 1);
+  await expect(page.getByTestId('draw-flight')).toHaveCount(0);
+});
