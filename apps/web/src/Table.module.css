@@ -100,7 +100,8 @@
 .turnLine > :first-child { flex: 1; }
 .leave { padding: 0 14px; font-size: 14px; background: rgba(0, 0, 0, 0.3); }
 .actions { display: flex; gap: 8px; justify-content: center; min-height: 52px; align-items: center; flex-wrap: wrap; padding: 0 8px; }
-.catch { background: var(--red); }
+.catch { display: inline-flex; align-items: center; gap: 8px; background: var(--red); }
+.catchMark { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: #fff; color: var(--red); font-weight: 900; line-height: 1; }
 
 .hand {
   --w: 64px;
@@ -239,6 +240,48 @@
   20%, 80% { opacity: 1; }
 }
 @media (prefers-reduced-motion: reduce) { .skipPulse { animation-name: skipFade; } }
+.shout {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  z-index: 7;
+  pointer-events: none;
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  translate: -50% -15%;
+  border-radius: 50%;
+  background: #fff;
+  color: #1d1f2e;
+  font-size: 30px;
+  font-weight: 900;
+  line-height: 1;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
+  opacity: 0;
+  animation: shout 1.2s ease-out backwards;
+}
+.shout::after {
+  content: '';
+  position: absolute;
+  bottom: -7px;
+  left: 30%;
+  border: 8px solid transparent;
+  border-top-color: #fff;
+  border-bottom: 0;
+  rotate: 20deg;
+}
+.shout[data-mark='!'] { color: var(--red); }
+@keyframes shout {
+  0% { opacity: 0; transform: scale(0.3); }
+  12% { opacity: 1; transform: scale(1.2) rotate(-8deg); }
+  20% { transform: scale(1) rotate(6deg); }
+  28% { transform: scale(1.1) rotate(-4deg); }
+  36% { transform: scale(1) rotate(0); }
+  85% { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: scale(1); }
+}
+@media (prefers-reduced-motion: reduce) { .shout { animation-name: revealFade; } }
 .petal[data-active='true'] { transform: scale(1.18); box-shadow: 0 0 0 5px rgba(255, 255, 255, 0.3); }
 .crossCentre {
   grid-area: centre;

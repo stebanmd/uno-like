@@ -124,6 +124,31 @@ function sample(g: Graph, buffer: AudioBuffer, at: number): void {
   src.start(at);
 }
 
+function whistle(g: Graph, at: number): void {
+  for (const [start, duration] of [[0, 0.12], [0.16, 0.34]]) {
+    const osc = g.ctx.createOscillator();
+    osc.frequency.value = 2900;
+    const trill = g.ctx.createOscillator();
+    trill.frequency.value = 38;
+    const depth = g.ctx.createGain();
+    depth.gain.value = 140;
+    trill.connect(depth);
+    depth.connect(osc.frequency);
+    osc.connect(envelope(g, g.sfx, at + start, duration, 0.22));
+    for (const node of [osc, trill]) {
+      node.start(at + start);
+      node.stop(at + start + duration + 0.02);
+    }
+  }
+}
+
+function alarm(g: Graph, at: number): void {
+  for (const start of [0, 0.26]) {
+    tone(g, g.sfx, 'square', 660, at + start, 0.11, 0.12);
+    tone(g, g.sfx, 'square', 990, at + start + 0.12, 0.13, 0.12);
+  }
+}
+
 export function unlockAudio(): void {
   if (graph) {
     if (graph.ctx.state !== 'running') void graph.ctx.resume();
@@ -144,6 +169,8 @@ export function setMusicOn(on: boolean): void {
 export function playSfx(kind: Sfx, delayMs = 0): void {
   if (!graph || graph.ctx.state !== 'running') return;
   const at = graph.ctx.currentTime + 0.01 + delayMs / 1000;
+  if (kind === 'whistle') return whistle(graph, at);
+  if (kind === 'lastCard') return alarm(graph, at);
   if (kind === 'skip') {
     if (no) sample(graph, no, at);
     return;

@@ -3,9 +3,14 @@ import { applyMove, createGame } from './engine/game';
 import { card, makeState, mulberry32 } from './engine/testUtils';
 import { gameViewFor } from './engine/view';
 
+const twoCards = () => makeState({ hands: [[card('number', 'red', 1), card('number', 'blue', 2)], [], [], []] });
+
 it('bot calls last card before playing', () => {
-  const s = makeState({ hands: [[card('number', 'red', 1), card('number', 'blue', 2)], [], [], []] });
-  expect(chooseMove(gameViewFor(s, 0))).toEqual({ type: 'callLast' });
+  expect(chooseMove(gameViewFor(twoCards(), 0), () => 0)).toEqual({ type: 'callLast' });
+});
+
+it('bot sometimes forgets to call last card', () => {
+  expect(chooseMove(gameViewFor(twoCards(), 0), () => 0.9)).toMatchObject({ type: 'play' });
 });
 
 it('bot prefers a matching colour over a wild', () => {
@@ -30,7 +35,7 @@ it('bots always choose legal moves and every game ends', () => {
     const rng = mulberry32(g);
     let s = createGame(4 + (g % 3), rng);
     for (let i = 0; i < 3000 && s.winner === null; i++) {
-      const r = applyMove(s, s.turn, chooseMove(gameViewFor(s, s.turn)), rng);
+      const r = applyMove(s, s.turn, chooseMove(gameViewFor(s, s.turn), rng), rng);
       if (!r.ok) throw new Error(`game ${g}: ${r.error}`);
       s = r.state;
       expect(s.hands.flat().length + s.drawPile.length + s.discard.length).toBe(108);

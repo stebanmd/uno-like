@@ -1,4 +1,7 @@
 import type { Card, Color, GameView, Move } from '@lastcard/shared';
+import type { Rng } from './engine/deck';
+
+const CALLS_LAST_CARD = 2 / 3;
 
 function favouriteColor(view: GameView, except: Card): Color {
   const counts = new Map<Color, number>();
@@ -8,8 +11,8 @@ function favouriteColor(view: GameView, except: Card): Color {
   return best;
 }
 
-export function chooseMove(view: GameView): Move {
-  if (view.canCallLast) return { type: 'callLast' };
+export function chooseMove(view: GameView, rng: Rng = Math.random): Move {
+  if (view.canCallLast && rng() < CALLS_LAST_CARD) return { type: 'callLast' };
   const playable = view.hand.filter(c => view.playable.includes(c.id));
   const pick =
     playable.find(c => c.color === view.color) ??

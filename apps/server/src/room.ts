@@ -12,6 +12,7 @@ export interface RoomOptions {
 export interface Seat { playerId: string | null; name: string; bot: boolean; takenOver: boolean; connected: boolean }
 
 const MIN_SEATS = 4;
+const BOT_CATCH_MS: [number, number] = [1000, 2000];
 const MAX_SEATS = 6;
 const OK: Ack = { ok: true };
 const fail = (error: string): Ack => ({ ok: false, error });
@@ -26,6 +27,7 @@ export class Room {
   private timedTurn = -1;
   private botTimer: ReturnType<typeof setTimeout> | null = null;
   private turnTimer: ReturnType<typeof setTimeout> | null = null;
+  private catchTimer: ReturnType<typeof setTimeout> | null = null;
   private readonly rng: Rng;
 
   constructor(readonly code: string, private readonly opts: RoomOptions) {
@@ -164,6 +166,7 @@ export class Room {
     if (this.phase !== 'playing' || !game) return;
     if (this.botTimer) clearTimeout(this.botTimer);
     this.botTimer = null;
+    this.scheduleBotCatch(game);
     const seat = this.seats[game.turn];
     if (seat.bot || seat.takenOver) {
       this.clearTurnTimer();
@@ -182,10 +185,38 @@ export class Room {
     this.botTimer = null;
     const game = this.game!;
     const seat = game.turn;
-    let result = applyMove(game, seat, chooseMove(gameViewFor(game, seat)), this.rng);
+    let result = applyMove(game, seat, chooseMove(gameViewFor(game, seat), this.rng), this.rng);
     if (!result.ok) result = applyMove(game, seat, legalMoves(game, seat)[0], this.rng);
     if (result.ok) this.game = result.state;
     this.afterChange();
+  }
+
+  private isBot(seat: number): boolean {
+    return this.seats[seat].bot || this.seats[seat].takenOver;
+  }
+
+  private scheduleBotCatch(game: GameState): void {
+    this.clearCatchTimer();
+    const target = game.catchable;
+    if (target === null || this.isBot(target)) return;
+    const catchers = this.seats.flatMap((_, i) => (this.isBot(i) ? [i] : []));
+    if (catchers.length === 0) return;
+    const catcher = catchers[Math.floor(this.rng() * catchers.length)];
+    const [min, max] = BOT_CATCH_MS;
+    this.catchTimer = setTimeout(() => this.botCatch(catcher), min + this.rng() * (max - min));
+  }
+
+  private botCatch(seat: number): void {
+    this.catchTimer = null;
+    const result = applyMove(this.game!, seat, { type: 'catch' }, this.rng);
+    if (!result.ok) return;
+    this.game = result.state;
+    this.afterChange();
+  }
+
+  private clearCatchTimer(): void {
+    if (this.catchTimer) clearTimeout(this.catchTimer);
+    this.catchTimer = null;
   }
 
   private takeOver(seatIndex: number): void {
@@ -206,6 +237,7 @@ export class Room {
 
   private clearTimers(): void {
     this.clearTurnTimer();
+    this.clearCatchTimer();
     if (this.botTimer) clearTimeout(this.botTimer);
     this.botTimer = null;
   }

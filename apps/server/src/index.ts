@@ -6,7 +6,7 @@ const port = Number(process.env.PORT) || 3000;
 const turnMs = Number(process.env.LASTCARD_TURN_MS) || 15_000;
 const staticDir = fileURLToPath(new URL('../../web/dist', import.meta.url));
 
-const { httpServer } = createAppServer({ turnMs, botDelayMs: [1000, 1800], staticDir });
+const { httpServer } = createAppServer({ turnMs, botDelayMs: [2000, 2800], staticDir });
 
 httpServer.listen(port, '0.0.0.0', () => {
   console.log('Last Card is running. Open one of these on any device on your network:');

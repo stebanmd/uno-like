@@ -4,12 +4,13 @@ import { Card } from './Card';
 import { cardLabel } from './cardLabel';
 import { ColorPicker } from './ColorPicker';
 import { describeAction } from './describeAction';
-import { centredRect, drawsToAnimate, playToAnimate, revealedColour, skippedSeat } from './flight';
+import { centredRect, drawsToAnimate, playToAnimate, revealedColour, shoutToShow, skippedSeat, type Shout } from './flight';
 import { ColourReveal } from './ColourReveal';
 import { FLIGHT_MS, FlyingCard } from './FlyingCard';
 import { Hand } from './Hand';
 import { leaveRoom, socket } from './socket';
 import { RoundOver } from './RoundOver';
+import { ShoutBalloon } from './ShoutBalloon';
 import { SkipPulse } from './SkipPulse';
 import styles from './Table.module.css';
 import { TurnBar } from './TurnBar';
@@ -21,6 +22,7 @@ interface ActiveFlight { card: CardData; under: CardData; from: DOMRect; to: DOM
 interface Reveal { key: number; colour: Color; delay: number }
 interface DrawFlight { key: number; from: DOMRect; to: DOMRect; delay: number }
 interface SkipHold { key: number; seat: number; delay: number }
+interface ShoutShown extends Shout { key: number }
 
 const DRAW_GAP_MS = 120;
 const FAN_CARD_RATIO = 0.28;
@@ -77,6 +79,8 @@ export function Table({ room, actions, muted, onToggleMute }: Props) {
   const endDrawFlight = (key: number) => setDrawFlights(current => current.filter(f => f.key !== key));
   const [skip, setSkip] = useState<SkipHold | null>(null);
   const endSkip = useCallback(() => setSkip(null), []);
+  const [shout, setShout] = useState<ShoutShown | null>(null);
+  const endShout = useCallback(() => setShout(null), []);
   const turn = skip ? skip.seat : game.turn;
   const myTurn = game.turn === room.you && !skip;
 
@@ -107,6 +111,8 @@ export function Table({ room, actions, muted, onToggleMute }: Props) {
     if (colour) setReveal({ key: nextKey.current++, colour, delay: playFlies ? FLIGHT_MS : 0 });
     const skipped = skippedSeat(previous, game);
     setSkip(skipped === null ? null : { key: nextKey.current++, seat: skipped, delay: playFlies ? FLIGHT_MS : 0 });
+    const shouted = shoutToShow(previous, game);
+    if (shouted) setShout({ ...shouted, key: nextKey.current++ });
     const drawPile = drawPileRef.current?.getBoundingClientRect();
     if (!pile || !drawPile) return;
     const added = drawsToAnimate(previous, game).flatMap(({ seat, count }) => {
@@ -157,6 +163,7 @@ export function Table({ room, actions, muted, onToggleMute }: Props) {
               <CardFan count={game.counts[seatIndex]} />
               {active && !skip && room.turnEndsAt && <TurnBar endsAt={room.turnEndsAt} />}
               {skip?.seat === seatIndex && <SkipPulse key={skip.key} delay={skip.delay} onDone={endSkip} />}
+              {shout?.seat === seatIndex && <ShoutBalloon key={shout.key} mark={shout.mark} onDone={endShout} />}
             </div>
           );
         })}
@@ -183,6 +190,7 @@ export function Table({ room, actions, muted, onToggleMute }: Props) {
 
       <section ref={meRef} className={styles.me}>
         {skip?.seat === room.you && <SkipPulse key={skip.key} delay={skip.delay} onDone={endSkip} />}
+        {shout?.seat === room.you && <ShoutBalloon key={shout.key} mark={shout.mark} onDone={endShout} />}
         {room.seats[room.you]?.takenOver && room.phase === 'playing' && (
           <p className={styles.banner}>A bot is playing for you until the next round.</p>
         )}
@@ -195,7 +203,7 @@ export function Table({ room, actions, muted, onToggleMute }: Props) {
         <div className={styles.actions}>
           {game.canPass && <button onClick={() => actions.move({ type: 'pass' })}>Keep card</button>}
           {game.canCallLast && <button className="primary" onClick={() => actions.move({ type: 'callLast' })}>LAST CARD!</button>}
-          {game.canCatch && <button className={styles.catch} onClick={() => actions.move({ type: 'catch' })}>Catch!</button>}
+          {game.canCatch && <button className={styles.catch} onClick={() => actions.move({ type: 'catch' })}><span className={styles.catchMark} aria-hidden="true">!</span>Catch!</button>}
         </div>
         <Hand view={game} myTurn={myTurn} onPlay={play} />
       </section>

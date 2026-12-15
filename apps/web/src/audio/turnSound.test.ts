@@ -1,4 +1,4 @@
-import type { Card, GameView, Phase, RoomView } from '@lastcard/shared';
+import type { Card, GameView, LastAction, Phase, RoomView } from '@lastcard/shared';
 import { loadMuted, saveMuted } from '../identity';
 import { turnSound } from './turnSound';
 
@@ -20,6 +20,16 @@ it('stays quiet when someone else opens a round', () => expect(turnSound(view(2,
 it('says no when the played skip lands', () => expect(turnSound(before(0), skipped(0, 2))).toEqual([{ sfx: 'skip', delayMs: 350 }]));
 it('chimes your turn after the skip pulse ends', () =>
   expect(turnSound(before(2), skipped(2, 0))).toEqual([{ sfx: 'skip', delayMs: 350 }, { sfx: 'yourTurn', delayMs: 950 }]));
+
+const shouted = (lastAction: LastAction): RoomView =>
+  ({ you: 0, phase: 'playing', game: { turn: 1, lastAction } as GameView }) as RoomView;
+const quiet = shouted({ seat: 1, move: 'draw' });
+
+it('sounds the alarm when someone else calls last card', () =>
+  expect(turnSound(quiet, shouted({ seat: 2, move: 'callLast' }))).toEqual([{ sfx: 'lastCard', delayMs: 0 }]));
+it('stays quiet when you call last card', () => expect(turnSound(quiet, shouted({ seat: 0, move: 'callLast' }))).toEqual([]));
+it('blows the whistle for any catch', () =>
+  expect(turnSound(quiet, shouted({ seat: 0, move: 'catch', target: 1 }))).toEqual([{ sfx: 'whistle', delayMs: 0 }]));
 
 describe('mute preference', () => {
   beforeEach(() => {

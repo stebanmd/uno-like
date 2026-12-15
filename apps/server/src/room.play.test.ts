@@ -1,3 +1,4 @@
+import { card, makeState } from './engine/testUtils';
 import { Room, type RoomOptions } from './room';
 
 const NAMES = ['Ana', 'Bea', 'Cid', 'Dee'];
@@ -160,4 +161,47 @@ it('a solo game never times out the human', () => {
   expect(room.seats[0].takenOver).toBe(false);
   expect(room.game!.turn).toBe(0);
   room.dispose();
+});
+
+describe('catching a missing last card call', () => {
+  const red = (value: number) => card('number', 'red', value);
+
+  function soloRoomWithHand(rng: () => number) {
+    opts = { ...opts, botDelayMs: [5000, 5000], rng };
+    const room = humanRoom(['p1']);
+    room.start('p1');
+    const toPlay = red(1);
+    room.game = makeState({ hands: [[toPlay, red(2)], [red(3), red(4)], [red(5)], [red(6)]], turn: 0 });
+    return { room, toPlay };
+  }
+
+  it('a bot catches a human who forgot within 2 s', () => {
+    const { room, toPlay } = soloRoomWithHand(() => 0);
+    room.move('p1', { type: 'play', cardId: toPlay.id });
+    vi.advanceTimersByTime(2000);
+    expect(room.game!.hands[0]).toHaveLength(3);
+    expect(room.game!.lastAction).toMatchObject({ move: 'catch', target: 0 });
+    room.dispose();
+  });
+
+  it('a human who calls late is not caught', () => {
+    const { room, toPlay } = soloRoomWithHand(() => 0);
+    room.move('p1', { type: 'play', cardId: toPlay.id });
+    room.move('p1', { type: 'callLast' });
+    vi.advanceTimersByTime(3000);
+    expect(room.game!.hands[0]).toHaveLength(1);
+    room.dispose();
+  });
+
+  it('bots never catch a bot that forgot', () => {
+    opts = { ...opts, botDelayMs: [5000, 5000], rng: () => 0.9 };
+    const room = humanRoom(['p1']);
+    room.start('p1');
+    room.game = makeState({ hands: [[red(1), red(2), red(3)], [red(4), red(5)], [red(6)], [red(7)]], turn: 1 });
+    vi.advanceTimersByTime(5000);
+    expect(room.game!.catchable).toBe(1);
+    vi.advanceTimersByTime(3000);
+    expect(room.game!.hands[1]).toHaveLength(1);
+    room.dispose();
+  });
 });

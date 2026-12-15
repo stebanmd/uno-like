@@ -1,5 +1,5 @@
 import type { Card, GameView, LastAction } from '@lastcard/shared';
-import { drawsToAnimate, playToAnimate, revealedColour, skippedSeat } from './flight';
+import { drawsToAnimate, playToAnimate, revealedColour, shoutToShow, skippedSeat } from './flight';
 
 const card = (id: number, color: Card['color'] = 'red'): Card => ({ id, kind: 'number', color, value: 5 });
 const game = (top: Card, lastAction: LastAction | null): GameView => ({ top, lastAction }) as GameView;
@@ -86,4 +86,17 @@ describe('skippedSeat', () => {
   it('skips nobody when the skip wins the round', () => expect(skippedSeat(game(card(1), null), played(0, skip, { winner: 0 }))).toBeNull());
   it('skips nobody for a number card', () => expect(skippedSeat(game(card(1), null), played(0, card(2)))).toBeNull());
   it('skips nobody without a previous view', () => expect(skippedSeat(null, played(0, skip))).toBeNull());
+});
+
+describe('shoutToShow', () => {
+  const top = card(1);
+  const after = (lastAction: LastAction | null) => game(top, lastAction);
+
+  it('shouts 1 for a last card call', () => expect(shoutToShow(after(null), after({ seat: 2, move: 'callLast' }))).toEqual({ seat: 2, mark: '1' }));
+  it('shouts ! from the player who catches', () =>
+    expect(shoutToShow(after(null), after({ seat: 3, move: 'catch', target: 0 }))).toEqual({ seat: 3, mark: '!' }));
+  it('stays quiet when the last action is unchanged', () =>
+    expect(shoutToShow(after({ seat: 2, move: 'callLast' }), after({ seat: 2, move: 'callLast' }))).toBeNull());
+  it('stays quiet for a play', () => expect(shoutToShow(after(null), after({ seat: 2, move: 'play', card: top }))).toBeNull());
+  it('stays quiet without a previous view', () => expect(shoutToShow(null, after({ seat: 2, move: 'callLast' }))).toBeNull());
 });
