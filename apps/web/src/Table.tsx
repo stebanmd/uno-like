@@ -4,12 +4,13 @@ import { Card } from './Card';
 import { cardLabel } from './cardLabel';
 import { ColorPicker } from './ColorPicker';
 import { describeAction } from './describeAction';
-import { centredRect, drawsToAnimate, playToAnimate, revealedColour } from './flight';
+import { centredRect, drawsToAnimate, playToAnimate, revealedColour, skippedSeat } from './flight';
 import { ColourReveal } from './ColourReveal';
 import { FLIGHT_MS, FlyingCard } from './FlyingCard';
 import { Hand } from './Hand';
 import { leaveRoom, socket } from './socket';
 import { RoundOver } from './RoundOver';
+import { SkipPulse } from './SkipPulse';
 import styles from './Table.module.css';
 import { TurnBar } from './TurnBar';
 import type { RoomActions } from './useRoom';
@@ -19,6 +20,7 @@ interface Props { room: RoomView; actions: RoomActions; muted: boolean; onToggle
 interface ActiveFlight { card: CardData; under: CardData; from: DOMRect; to: DOMRect }
 interface Reveal { key: number; colour: Color; delay: number }
 interface DrawFlight { key: number; from: DOMRect; to: DOMRect; delay: number }
+interface SkipHold { key: number; seat: number; delay: number }
 
 const DRAW_GAP_MS = 120;
 const FAN_CARD_RATIO = 0.28;
@@ -60,7 +62,6 @@ export function Table({ room, actions, muted, onToggleMute }: Props) {
   const cancelWild = useCallback(() => setPendingWild(null), []);
   const seatCount = room.seats.length;
   const others = Array.from({ length: seatCount - 1 }, (_, k) => (room.you + 1 + k) % seatCount);
-  const myTurn = game.turn === room.you;
   const [flight, setFlight] = useState<ActiveFlight | null>(null);
   const previousGame = useRef<GameView | null>(null);
   const lastClick = useRef<{ cardId: number; rect: DOMRect } | null>(null);
@@ -74,6 +75,10 @@ export function Table({ room, actions, muted, onToggleMute }: Props) {
   const [reveal, setReveal] = useState<Reveal | null>(null);
   const endReveal = useCallback(() => setReveal(null), []);
   const endDrawFlight = (key: number) => setDrawFlights(current => current.filter(f => f.key !== key));
+  const [skip, setSkip] = useState<SkipHold | null>(null);
+  const endSkip = useCallback(() => setSkip(null), []);
+  const turn = skip ? skip.seat : game.turn;
+  const myTurn = game.turn === room.you && !skip;
 
   useEffect(() => {
     const forgetPreviousGame = () => { previousGame.current = null; };
@@ -100,6 +105,8 @@ export function Table({ room, actions, muted, onToggleMute }: Props) {
     }
     const colour = revealedColour(previous, game, room.you);
     if (colour) setReveal({ key: nextKey.current++, colour, delay: playFlies ? FLIGHT_MS : 0 });
+    const skipped = skippedSeat(previous, game);
+    setSkip(skipped === null ? null : { key: nextKey.current++, seat: skipped, delay: playFlies ? FLIGHT_MS : 0 });
     const drawPile = drawPileRef.current?.getBoundingClientRect();
     if (!pile || !drawPile) return;
     const added = drawsToAnimate(previous, game).flatMap(({ seat, count }) => {
@@ -119,6 +126,12 @@ export function Table({ room, actions, muted, onToggleMute }: Props) {
 
   const pileCard = flight ? flight.under : game.top;
 
+  const turnText = () => {
+    if (game.winner !== null) return '';
+    if (skip) return skip.seat === room.you ? "You're skipped" : `${room.seats[skip.seat].name} is skipped`;
+    return myTurn ? 'Your turn' : `${room.seats[turn].name}'s turn`;
+  };
+
   const play = (card: CardData, from: DOMRect) => {
     lastClick.current = { cardId: card.id, rect: from };
     if (card.color) actions.move({ type: 'play', cardId: card.id });
@@ -137,12 +150,13 @@ export function Table({ room, actions, muted, onToggleMute }: Props) {
       <section className={styles.opponents}>
         {others.map((seatIndex, i) => {
           const seat = room.seats[seatIndex];
-          const active = game.turn === seatIndex && game.winner === null;
+          const active = turn === seatIndex && game.winner === null;
           return (
             <div key={seatIndex} ref={el => { seatRefs.current[seatIndex] = el; }} className={styles.seat} data-active={active} data-offline={!seat.connected} style={arcPosition(i, others.length)}>
               <span className={styles.seatName}>{seat.bot || seat.takenOver ? '🤖 ' : ''}{seat.name}</span>
               <CardFan count={game.counts[seatIndex]} />
-              {active && room.turnEndsAt && <TurnBar endsAt={room.turnEndsAt} />}
+              {active && !skip && room.turnEndsAt && <TurnBar endsAt={room.turnEndsAt} />}
+              {skip?.seat === seatIndex && <SkipPulse key={skip.key} delay={skip.delay} onDone={endSkip} />}
             </div>
           );
         })}
@@ -151,7 +165,7 @@ export function Table({ room, actions, muted, onToggleMute }: Props) {
       <section className={styles.center}>
         <DirectionSpinner direction={game.direction} />
         <div className={styles.piles}>
-          <button ref={drawPileRef} className={styles.pile} aria-label="Draw a card" disabled={!game.canDraw} onClick={() => actions.move({ type: 'draw' })}>
+          <button ref={drawPileRef} className={styles.pile} aria-label="Draw a card" disabled={!game.canDraw || skip !== null} onClick={() => actions.move({ type: 'draw' })}>
             <Card card={null} />
           </button>
           <div ref={pileRef} data-testid="discard" role="img" aria-label={`Discard pile: ${cardLabel(pileCard)}`}>
@@ -168,11 +182,12 @@ export function Table({ room, actions, muted, onToggleMute }: Props) {
       </section>
 
       <section ref={meRef} className={styles.me}>
+        {skip?.seat === room.you && <SkipPulse key={skip.key} delay={skip.delay} onDone={endSkip} />}
         {room.seats[room.you]?.takenOver && room.phase === 'playing' && (
           <p className={styles.banner}>A bot is playing for you until the next round.</p>
         )}
         <div className={styles.turnLine}>
-          <span>{game.winner !== null ? '' : myTurn ? 'Your turn' : `${room.seats[game.turn].name}'s turn`}</span>
+          <span>{turnText()}</span>
           <span className={styles.count}>{game.hand.length} {game.hand.length === 1 ? 'card' : 'cards'}</span>
           <button className={styles.leave} onClick={leaveRoom}>Leave</button>
         </div>

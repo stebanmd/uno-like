@@ -18,6 +18,13 @@ export function revealedColour(prev: GameView | null, next: GameView, you: numbe
   return play && play.card.color === null && play.fromSeat !== you ? next.color : null;
 }
 
+export function skippedSeat(prev: GameView | null, next: GameView): number | null {
+  const play = playToAnimate(prev, next);
+  if (play?.card.kind !== 'skip' || next.winner !== null) return null;
+  const seats = next.counts.length;
+  return (play.fromSeat + next.direction + seats) % seats;
+}
+
 export function centredRect(r: DOMRect, width: number): DOMRect {
   const height = width * 1.5;
   return new DOMRect(r.left + (r.width - width) / 2, r.top + (r.height - height) / 2, width, height);

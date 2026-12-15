@@ -9,7 +9,7 @@ export function Hand({ view, myTurn, onPlay }: Props) {
   return (
     <div className={styles.hand} data-my-turn={myTurn} data-testid="hand">
       {view.hand.map(card => {
-        const playable = view.playable.includes(card.id);
+        const playable = myTurn && view.playable.includes(card.id);
         return (
           <button
             key={card.id}

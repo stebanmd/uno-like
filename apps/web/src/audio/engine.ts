@@ -10,6 +10,7 @@ const MUSIC_LEVEL = 0.35;
 interface Graph { ctx: AudioContext; master: GainNode; music: GainNode; sfx: GainNode; noise: AudioBuffer }
 
 let graph: Graph | null = null;
+let no: AudioBuffer | null = null;
 let muted = loadMuted();
 let musicWanted = false;
 let pump: ReturnType<typeof setInterval> | undefined;
@@ -107,6 +108,22 @@ function stopMusic(g: Graph): void {
   }, FADE_S * 1000);
 }
 
+async function loadNo(g: Graph): Promise<void> {
+  try {
+    const response = await fetch('/sounds/no.mp3');
+    no = await g.ctx.decodeAudioData(await response.arrayBuffer());
+  } catch {
+    no = null;
+  }
+}
+
+function sample(g: Graph, buffer: AudioBuffer, at: number): void {
+  const src = g.ctx.createBufferSource();
+  src.buffer = buffer;
+  src.connect(g.sfx);
+  src.start(at);
+}
+
 export function unlockAudio(): void {
   if (graph) {
     if (graph.ctx.state !== 'running') void graph.ctx.resume();
@@ -114,6 +131,7 @@ export function unlockAudio(): void {
   }
   graph = buildGraph();
   if (musicWanted) startMusic(graph);
+  void loadNo(graph);
 }
 
 export function setMusicOn(on: boolean): void {
@@ -123,9 +141,13 @@ export function setMusicOn(on: boolean): void {
   else stopMusic(graph);
 }
 
-export function playSfx(kind: Sfx): void {
+export function playSfx(kind: Sfx, delayMs = 0): void {
   if (!graph || graph.ctx.state !== 'running') return;
-  const at = graph.ctx.currentTime + 0.01;
+  const at = graph.ctx.currentTime + 0.01 + delayMs / 1000;
+  if (kind === 'skip') {
+    if (no) sample(graph, no, at);
+    return;
+  }
   if (kind === 'tick') {
     tone(graph, graph.sfx, 'sine', 1200, at, 0.06, 0.15);
     return;

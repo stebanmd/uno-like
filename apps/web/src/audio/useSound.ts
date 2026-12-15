@@ -21,8 +21,8 @@ export function useSound(room: RoomView | null) {
   useEffect(() => setMusicOn(playing && visible), [playing, visible]);
 
   useEffect(() => {
-    const sound = room ? turnSound(previous.current, room) : null;
-    if (sound) playSfx(sound);
+    const cues = room ? turnSound(previous.current, room) : [];
+    cues.forEach(cue => playSfx(cue.sfx, cue.delayMs));
     previous.current = room;
   }, [room]);
 

@@ -1,16 +1,25 @@
-import type { GameView, Phase, RoomView } from '@lastcard/shared';
+import type { Card, GameView, Phase, RoomView } from '@lastcard/shared';
 import { loadMuted, saveMuted } from '../identity';
 import { turnSound } from './turnSound';
 
 const view = (turn: number, phase: Phase = 'playing', you = 0): RoomView =>
   ({ you, phase, game: { turn } as GameView }) as RoomView;
 
-it('chimes when the turn passes to you', () => expect(turnSound(view(3), view(0))).toBe('yourTurn'));
-it('ticks when the turn passes to someone else', () => expect(turnSound(view(0), view(1))).toBe('tick'));
-it('stays quiet when the turn does not change', () => expect(turnSound(view(1), view(1))).toBeNull());
-it('stays quiet once the round is over', () => expect(turnSound(view(1), view(0, 'finished'))).toBeNull());
-it('chimes when you open a round', () => expect(turnSound(null, view(0))).toBe('yourTurn'));
-it('stays quiet when someone else opens a round', () => expect(turnSound(view(2, 'lobby'), view(1))).toBeNull());
+const skip: Card = { id: 8, kind: 'skip', color: 'red', value: null };
+const skipped = (from: number, turn: number): RoomView =>
+  ({ you: 0, phase: 'playing', game: { turn, top: skip, lastAction: { seat: from, move: 'play', card: skip }, counts: [5, 5, 5, 5], direction: 1, winner: null } as GameView }) as RoomView;
+const before = (turn: number): RoomView =>
+  ({ you: 0, phase: 'playing', game: { turn, top: { ...skip, id: 1, kind: 'number', value: 3 } } as GameView }) as RoomView;
+
+it('chimes when the turn passes to you', () => expect(turnSound(view(3), view(0))).toEqual([{ sfx: 'yourTurn', delayMs: 0 }]));
+it('ticks when the turn passes to someone else', () => expect(turnSound(view(0), view(1))).toEqual([{ sfx: 'tick', delayMs: 0 }]));
+it('stays quiet when the turn does not change', () => expect(turnSound(view(1), view(1))).toEqual([]));
+it('stays quiet once the round is over', () => expect(turnSound(view(1), view(0, 'finished'))).toEqual([]));
+it('chimes when you open a round', () => expect(turnSound(null, view(0))).toEqual([{ sfx: 'yourTurn', delayMs: 0 }]));
+it('stays quiet when someone else opens a round', () => expect(turnSound(view(2, 'lobby'), view(1))).toEqual([]));
+it('says no when the played skip lands', () => expect(turnSound(before(0), skipped(0, 2))).toEqual([{ sfx: 'skip', delayMs: 350 }]));
+it('chimes your turn after the skip pulse ends', () =>
+  expect(turnSound(before(2), skipped(2, 0))).toEqual([{ sfx: 'skip', delayMs: 350 }, { sfx: 'yourTurn', delayMs: 950 }]));
 
 describe('mute preference', () => {
   beforeEach(() => {

@@ -1,5 +1,5 @@
 import type { Card, GameView, LastAction } from '@lastcard/shared';
-import { drawsToAnimate, playToAnimate, revealedColour } from './flight';
+import { drawsToAnimate, playToAnimate, revealedColour, skippedSeat } from './flight';
 
 const card = (id: number, color: Card['color'] = 'red'): Card => ({ id, kind: 'number', color, value: 5 });
 const game = (top: Card, lastAction: LastAction | null): GameView => ({ top, lastAction }) as GameView;
@@ -74,4 +74,16 @@ it('reveals nothing when the top card is unchanged', () => {
 
 it('reveals nothing without a previous view', () => {
   expect(revealedColour(null, wildPlayedBy(2), 0)).toBeNull();
+});
+
+describe('skippedSeat', () => {
+  const skip: Card = { id: 8, kind: 'skip', color: 'red', value: null };
+  const played = (seat: number, top: Card, extra: Partial<GameView> = {}): GameView =>
+    ({ top, lastAction: { seat, move: 'play', card: top }, counts: [5, 5, 5, 5], direction: 1, winner: null, ...extra }) as GameView;
+
+  it('skips the next seat clockwise', () => expect(skippedSeat(game(card(1), null), played(0, skip))).toBe(1));
+  it('skips the previous seat counter-clockwise', () => expect(skippedSeat(game(card(1), null), played(0, skip, { direction: -1 }))).toBe(3));
+  it('skips nobody when the skip wins the round', () => expect(skippedSeat(game(card(1), null), played(0, skip, { winner: 0 }))).toBeNull());
+  it('skips nobody for a number card', () => expect(skippedSeat(game(card(1), null), played(0, card(2)))).toBeNull());
+  it('skips nobody without a previous view', () => expect(skippedSeat(null, played(0, skip))).toBeNull());
 });
