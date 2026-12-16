@@ -73,6 +73,7 @@ export interface ClientToServerEvents {
   addBot(): void;
   removeBot(name: string): void;
   start(): void;
+  resume(): void;
   move(m: Move): void;
 }
 export interface ServerToClientEvents {

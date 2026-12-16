@@ -1,4 +1,5 @@
 import { timeline } from '@lastcard/shared';
+import { legalMoves } from './engine/game';
 import { card, makeState } from './engine/testUtils';
 import { Room, type RoomOptions } from './room';
 
@@ -116,6 +117,32 @@ it('a taken-over player who returns watches but cannot move', () => {
   room.dispose();
 });
 
+it('a taken-over player takes the seat back and gets a full turn', () => {
+  const log = vi.fn();
+  opts.log = log;
+  const room = humanRoom(['p1', 'p2']);
+  room.start('p1');
+  vi.advanceTimersByTime(dealMs + 15000);
+  expect(room.seats[1].takenOver).toBe(true);
+  room.game = { ...room.game!, turn: 1 };
+  expect(room.resume('p2')).toEqual({ ok: true });
+  expect(room.seats[1].takenOver).toBe(false);
+  expect(room.viewFor('p2').turnMsLeft).toBe(15000);
+  expect(log).toHaveBeenCalledWith(expect.objectContaining({ type: 'resume', name: 'Bea' }));
+  vi.advanceTimersByTime(14000);
+  expect(room.game!.turn).toBe(1);
+  expect(room.move('p2', { type: 'draw' }).ok).toBe(true);
+  room.dispose();
+});
+
+it('only a taken-over player can take a seat back', () => {
+  const room = humanRoom(['p1', 'p2']);
+  expect(room.resume('p2').ok).toBe(false);
+  room.start('p1');
+  expect(room.resume('p2').ok).toBe(false);
+  room.dispose();
+});
+
 it('host passes on when the host is taken over', () => {
   const room = new Room('ABCD', opts);
   room.join('p1', 'Ana');
@@ -130,6 +157,72 @@ it('host passes on when the host is taken over', () => {
   expect(room.seats[0].takenOver).toBe(true);
   expect(room.viewFor('p1').hostSeat).toBe(3);
   room.dispose();
+});
+
+function hostTakenOver(): Room {
+  const room = new Room('ABCD', opts);
+  room.join('p1', 'Ana');
+  room.join('p2', 'Bea');
+  room.addBot('p1');
+  room.addBot('p1');
+  room.start('p1');
+  for (let i = 0; i < 300 && !room.seats[0].takenOver; i++) {
+    if (room.game!.turn === 1) room.move('p2', room.viewFor('p2').game!.canDraw ? { type: 'draw' } : { type: 'pass' });
+    vi.advanceTimersByTime(1000);
+  }
+  expect(room.seats[0].takenOver).toBe(true);
+  expect(room.viewFor('p1').hostSeat).toBe(1);
+  return room;
+}
+
+function finishWithBeaPlaying(room: Room): void {
+  for (let i = 0; i < 6000 && room.phase !== 'finished'; i++) {
+    if (room.game!.turn === 1) room.move('p2', legalMoves(room.game!, 1)[0]);
+    vi.advanceTimersByTime(1000);
+  }
+  expect(room.seats[1].takenOver).toBe(false);
+}
+
+describe('a host replaced by a bot', () => {
+  it('is host again after pressing I am back', () => {
+    const room = hostTakenOver();
+    room.resume('p1');
+    expect(room.viewFor('p1').hostSeat).toBe(0);
+    room.dispose();
+  });
+
+  it('logs each change of host', () => {
+    const log = vi.fn();
+    opts.log = log;
+    const room = hostTakenOver();
+    room.resume('p1');
+    const hosts = log.mock.calls.map(([event]) => event).filter(event => event.type === 'host');
+    expect(hosts).toEqual([expect.objectContaining({ seat: 1, name: 'Bea' }), expect.objectContaining({ seat: 0, name: 'Ana' })]);
+    room.dispose();
+  });
+
+  it('is host again after reconnecting', () => {
+    const room = hostTakenOver();
+    room.disconnect('p1');
+    room.join('p1', 'Ana');
+    expect(room.viewFor('p1').hostSeat).toBe(0);
+    room.dispose();
+  });
+
+  it('is host again when the round ends, if still connected', () => {
+    const room = hostTakenOver();
+    finishWithBeaPlaying(room);
+    expect(room.viewFor('p1').hostSeat).toBe(0);
+    room.dispose();
+  });
+
+  it('stays replaced when the round ends while disconnected', () => {
+    const room = hostTakenOver();
+    room.disconnect('p1');
+    finishWithBeaPlaying(room);
+    expect(room.viewFor('p2').hostSeat).toBe(1);
+    room.dispose();
+  });
 });
 
 it('plays to a finish with bots only', () => {
@@ -299,7 +392,12 @@ it('logs the round start, every move, take-overs and the winner', () => {
     expect.objectContaining({ type: 'move', move: 'play', name: expect.any(String), counts: expect.any(Array) }),
   );
   expect(events.at(-1)).toEqual(
-    expect.objectContaining({ type: 'end', winner: room.game!.winner, name: room.seats[room.game!.winner!].name }),
+    expect.objectContaining({
+      type: 'end',
+      winner: room.game!.winner,
+      name: room.seats[room.game!.winner!].name,
+      seconds: expect.any(Number),
+    }),
   );
   room.dispose();
 });

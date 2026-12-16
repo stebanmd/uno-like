@@ -214,6 +214,7 @@ export function createAppServer(opts: AppServerOptions): {
       inRoom((room, playerId) => (typeof name === 'string' ? room.removeBot(playerId, name) : fail('Bad seat'))),
     );
     socket.on('start', () => inRoom((room, playerId) => room.start(playerId)));
+    socket.on('resume', () => inRoom((room, playerId) => room.resume(playerId)));
     socket.on('move', move => inRoom((room, playerId) => (isMove(move) ? room.move(playerId, move) : fail('Bad move'))));
     socket.on('disconnect', () => leave(socket));
   });

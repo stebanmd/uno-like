@@ -18,7 +18,7 @@ import { useTableAnimations } from './useTableAnimations';
 
 interface Props {
   room: RoomView;
-  actions: { move: (move: Move) => void; start: () => void };
+  actions: { move: (move: Move) => void; start: () => void; resume: () => void };
   muted: boolean;
   onToggleMute: () => void;
 }
@@ -175,6 +175,7 @@ export function Table({ room, actions, muted, onToggleMute }: Props) {
             >
               <span className={styles.seatName}>
                 {seat.bot || seat.takenOver ? '🤖 ' : ''}
+                {seatIndex === room.hostSeat ? '👑 ' : ''}
                 {seat.name}
               </span>
               <CardFan count={game.counts[seatIndex] - landing(seatIndex)} />
@@ -229,7 +230,12 @@ export function Table({ room, actions, muted, onToggleMute }: Props) {
         {skip?.seat === room.you && <SkipPulse key={skip.key} delay={skip.delay} onDone={endSkip} />}
         {shout?.seat === room.you && <ShoutBalloon key={shout.key} mark={shout.mark} onDone={endShout} />}
         {room.seats[room.you]?.takenOver && room.phase === 'playing' && (
-          <p className={styles.banner}>A bot is playing for you until the next round.</p>
+          <p className={styles.banner}>
+            A bot is playing for you.{' '}
+            <button className="primary" onClick={actions.resume}>
+              I'm back
+            </button>
+          </p>
         )}
         <div className={styles.turnLine}>
           <span>{turnText()}</span>

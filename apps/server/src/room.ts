@@ -63,6 +63,8 @@ const secureRandom: Rng = () => randomInt(2 ** 47) / 2 ** 47;
 export class Room {
   seats: Seat[] = [];
   hostId: string | null = null;
+  private replacedHostId: string | null = null;
+  private startedAt = 0;
   phase: Phase = 'lobby';
   game: GameState | null = null;
   turnEndsAt: number | null = null;
@@ -85,7 +87,7 @@ export class Room {
     const existing = this.seatOf(playerId);
     if (existing >= 0) {
       this.seats[existing].connected = true;
-      if (!this.hostIsConnected()) this.hostId = playerId;
+      if (!this.hostIsConnected() || this.replacedHostId === playerId) this.makeHost(playerId);
       this.opts.onUpdate();
       return OK;
     }
@@ -143,6 +145,7 @@ export class Room {
     this.timedTurn = -1;
     this.game = createGame(this.seats.length, this.rng);
     this.phase = 'playing';
+    this.startedAt = Date.now();
     this.record({
       type: 'start',
       seats: this.seats.map(({ name, bot }) => ({ name, bot })),
@@ -162,6 +165,16 @@ export class Room {
     const result = this.apply(seat, move);
     if (!result.ok) return fail(result.error);
     this.afterChange(animationsAfter(result.state.lastAction));
+    return OK;
+  }
+
+  resume(playerId: string): Ack {
+    const seat = this.seatOf(playerId);
+    if (seat < 0 || this.phase !== 'playing' || !this.seats[seat].takenOver) return fail('Your seat is not played by a bot');
+    this.seats[seat].takenOver = false;
+    if (this.replacedHostId === playerId) this.makeHost(playerId);
+    this.record({ type: 'resume', seat, name: this.seats[seat].name });
+    this.afterChange();
     return OK;
   }
 
@@ -213,7 +226,21 @@ export class Room {
     const inOrder = Array.from({ length: n }, (_, k) => this.seats[(fromSeat + k) % n]);
     const candidates = inOrder.filter(s => s.playerId && s.playerId !== this.hostId && s.connected);
     const next = candidates.find(s => !s.takenOver) ?? candidates[0];
-    if (next) this.hostId = next.playerId;
+    if (!next) return;
+    this.replacedHostId ??= this.hostId;
+    this.setHost(next.playerId!);
+  }
+
+  private makeHost(playerId: string): void {
+    this.setHost(playerId);
+    this.replacedHostId = null;
+  }
+
+  private setHost(playerId: string): void {
+    if (this.hostId === playerId) return;
+    this.hostId = playerId;
+    const seat = this.seatOf(playerId);
+    this.record({ type: 'host', seat, name: this.seats[seat].name });
   }
 
   private record(event: PlayEvent): void {
@@ -242,7 +269,10 @@ export class Room {
   private afterChange(animationsMs = 0): void {
     const winner = this.game?.winner;
     if (winner != null) {
-      this.record({ type: 'end', winner, name: this.seats[winner].name, turns: this.game!.turnCount });
+      const replacedHost = this.seats.find(s => s.playerId !== null && s.playerId === this.replacedHostId);
+      if (replacedHost?.connected) this.makeHost(replacedHost.playerId!);
+      const seconds = Math.round((Date.now() - this.startedAt) / 1000);
+      this.record({ type: 'end', winner, name: this.seats[winner].name, turns: this.game!.turnCount, seconds });
       this.phase = 'finished';
       this.clearTimers();
       this.turnEndsAt = null;

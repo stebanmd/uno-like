@@ -16,7 +16,12 @@ function ScenarioRun({ steps, onRestart }: Props & { onRestart: () => void }) {
   const last = step === steps.length - 1;
   return (
     <>
-      <Table room={room} actions={{ move: ignoreMove, start: ignoreMove }} muted={sound.muted} onToggleMute={sound.toggleMuted} />
+      <Table
+        room={room}
+        actions={{ move: ignoreMove, start: ignoreMove, resume: ignoreMove }}
+        muted={sound.muted}
+        onToggleMute={sound.toggleMuted}
+      />
       <div style={{ position: 'fixed', top: 8, left: 60, zIndex: 30, display: 'flex', gap: 8, alignItems: 'center' }}>
         <span>
           Step {step + 1} of {steps.length}
