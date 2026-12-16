@@ -1,6 +1,6 @@
 import type { Card, Color, GameView } from '@lastcard/shared';
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { socket } from './socket';
+import { useCallback, useLayoutEffect, useRef, useState } from 'react';
+import { useForgetOnReconnect } from './useForgetOnReconnect';
 import { centredRect, drawsToAnimate, playToAnimate, revealedColor, shoutToShow, skippedSeat, type Shout } from './tableEvents';
 import { FLIGHT_MS } from './timing';
 
@@ -98,15 +98,7 @@ export function useTableAnimations(game: GameView, you: number) {
     lastClick.current = { cardId, rect };
   };
 
-  useEffect(() => {
-    const forgetPreviousGame = () => {
-      previousGame.current = null;
-    };
-    socket.on('connect', forgetPreviousGame);
-    return () => {
-      socket.off('connect', forgetPreviousGame);
-    };
-  }, []);
+  useForgetOnReconnect(previousGame);
 
   useLayoutEffect(() => {
     const previous = previousGame.current;

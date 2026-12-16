@@ -40,7 +40,7 @@ For development, `pnpm dev` runs the server (port 3000) and the Vite dev server 
 
 ### Play logs
 
-The server writes one file per round, in a folder per day: `logs/2026-12-16/MLXH-143205.jsonl` (room code and the time the round started). Each line is a JSON event:
+The server writes one file per round, in a folder per day: `logs/2026-12-16/MLXH-143205.jsonl` (room code and the time the round started; the day and time are UTC). Each line is a JSON event:
 
 - `start`: seats, host, first card, who plays first;
 - `move`: who did what (`play`, `draw`, `pass`, `callLast`, `catch`), the card, the current color, every player's card count and who is next;

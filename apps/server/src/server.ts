@@ -208,8 +208,8 @@ export function createAppServer(opts: AppServerOptions): {
     });
 
     socket.on('addBot', () => inRoom((room, playerId) => room.addBot(playerId)));
-    socket.on('removeBot', seat =>
-      inRoom((room, playerId) => (Number.isInteger(seat) ? room.removeBot(playerId, seat) : fail('Bad seat'))),
+    socket.on('removeBot', name =>
+      inRoom((room, playerId) => (typeof name === 'string' ? room.removeBot(playerId, name) : fail('Bad seat'))),
     );
     socket.on('start', () => inRoom((room, playerId) => room.start(playerId)));
     socket.on('move', move => inRoom((room, playerId) => (isMove(move) ? room.move(playerId, move) : fail('Bad move'))));

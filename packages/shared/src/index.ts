@@ -70,7 +70,7 @@ export interface ClientToServerEvents {
   createRoom(p: Hello, ack: (a: Ack) => void): void;
   joinRoom(p: Hello & { code: string }, ack: (a: Ack) => void): void;
   addBot(): void;
-  removeBot(seat: number): void;
+  removeBot(name: string): void;
   start(): void;
   move(m: Move): void;
 }

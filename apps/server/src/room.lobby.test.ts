@@ -31,9 +31,20 @@ it('removes bots only', () => {
   room.join('p1', 'Ana');
   room.join('p2', 'Bea');
   room.addBot('p1');
-  expect(room.removeBot('p1', 1).ok).toBe(false);
-  expect(room.removeBot('p1', 2)).toEqual({ ok: true });
+  expect(room.removeBot('p1', 'Bea').ok).toBe(false);
+  expect(room.removeBot('p1', 'Bot 1')).toEqual({ ok: true });
   expect(room.seats.map(s => s.name)).toEqual(['Ana', 'Bea']);
+});
+
+it('removes the bot the host picked even after someone leaves', () => {
+  const room = new Room('ABCD', opts);
+  room.join('p1', 'Ana');
+  room.join('p2', 'Bea');
+  room.addBot('p1');
+  room.addBot('p1');
+  room.disconnect('p2');
+  expect(room.removeBot('p1', 'Bot 1')).toEqual({ ok: true });
+  expect(room.seats.map(s => s.name)).toEqual(['Ana', 'Bot 2']);
 });
 
 it('needs 4 to 6 seats to start', () => {

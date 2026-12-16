@@ -91,10 +91,11 @@ export class Room {
     return OK;
   }
 
-  removeBot(byPlayerId: string, seat: number): Ack {
+  removeBot(byPlayerId: string, name: string): Ack {
     if (this.hostId !== byPlayerId) return fail('Only the host can do that');
     if (this.phase !== 'lobby') return fail('The game has already started');
-    if (!this.seats[seat]?.bot) return fail('That seat is not a bot');
+    const seat = this.seats.findIndex(s => s.bot && s.name === name);
+    if (seat < 0) return fail('That seat is not a bot');
     this.seats.splice(seat, 1);
     this.opts.onUpdate();
     return OK;

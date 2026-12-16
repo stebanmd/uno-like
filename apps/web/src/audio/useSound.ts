@@ -1,6 +1,7 @@
 import type { RoomView } from '@lastcard/shared';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { loadMuted, saveMuted } from '../identity';
+import { useForgetOnReconnect } from '../useForgetOnReconnect';
 import { playSfx, setMusicOn, setMuted, stopDefeat } from './engine';
 import { turnSound } from './turnSound';
 
@@ -11,6 +12,7 @@ export function useSound(room: RoomView | null) {
   const [visible, setVisible] = useState(isVisible);
   const previous = useRef<RoomView | null>(null);
   const playing = room?.phase === 'playing';
+  useForgetOnReconnect(previous);
 
   useEffect(() => {
     const onChange = () => setVisible(isVisible());

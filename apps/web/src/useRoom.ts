@@ -76,7 +76,7 @@ export function useRoom() {
     createRoom: (name: string) => socket.emit('createRoom', hello(name), report),
     joinRoom: (code: string, name: string) => socket.emit('joinRoom', { ...hello(name), code }, report),
     addBot: () => socket.emit('addBot'),
-    removeBot: (seat: number) => socket.emit('removeBot', seat),
+    removeBot: (name: string) => socket.emit('removeBot', name),
     start: () => socket.emit('start'),
     move: (m: Move) => socket.emit('move', m),
     dismissNotice,

@@ -4,7 +4,7 @@ import { leaveRoom } from './socket';
 interface Props {
   room: RoomView;
   onAddBot: () => void;
-  onRemoveBot: (seat: number) => void;
+  onRemoveBot: (name: string) => void;
   onStart: () => void;
 }
 
@@ -29,7 +29,7 @@ export function Lobby({ room, onAddBot, onRemoveBot, onStart }: Props) {
               {i === room.you ? ' · you' : ''}
             </span>
             {isHost && seat.bot && (
-              <button className="icon" aria-label={`Remove ${seat.name}`} onClick={() => onRemoveBot(i)}>
+              <button className="icon" aria-label={`Remove ${seat.name}`} onClick={() => onRemoveBot(seat.name)}>
                 ✕
               </button>
             )}
