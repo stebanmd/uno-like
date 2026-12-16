@@ -1,4 +1,4 @@
-import type { Card as CardData, Color, GameView, RoomView } from '@lastcard/shared';
+import type { Card as CardData, Color, GameView, Move, RoomView } from '@lastcard/shared';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { Card } from './Card';
 import { cardLabel } from './cardLabel';
@@ -10,13 +10,13 @@ import { FLIGHT_MS, FlyingCard } from './FlyingCard';
 import { Hand } from './Hand';
 import { leaveRoom, socket } from './socket';
 import { RoundOver } from './RoundOver';
+import { seatPosition } from './seatLayout';
 import { ShoutBalloon } from './ShoutBalloon';
 import { SkipPulse } from './SkipPulse';
 import styles from './Table.module.css';
 import { TurnBar } from './TurnBar';
-import type { RoomActions } from './useRoom';
 
-interface Props { room: RoomView; actions: RoomActions; muted: boolean; onToggleMute: () => void }
+interface Props { room: RoomView; actions: { move: (move: Move) => void; start: () => void }; muted: boolean; onToggleMute: () => void }
 
 interface ActiveFlight { card: CardData; under: CardData; from: DOMRect; to: DOMRect }
 interface Reveal { key: number; colour: Color; delay: number }
@@ -83,9 +83,9 @@ function placeFrame(frame: HTMLElement, target: DOMRect | null): void {
   }
 }
 
-function arcPosition(index: number, count: number): CSSProperties {
-  const angle = Math.PI - ((index + 1) * Math.PI) / (count + 1);
-  return { '--x': `${50 + 44 * Math.cos(angle)}%`, '--y': `${46 - 40 * Math.sin(angle)}%` } as CSSProperties;
+function clockPosition(index: number, count: number): CSSProperties {
+  const { x, y } = seatPosition(index, count);
+  return { '--x': `${x}%`, '--y': `${y}%` } as CSSProperties;
 }
 
 export function Table({ room, actions, muted, onToggleMute }: Props) {
@@ -208,7 +208,7 @@ export function Table({ room, actions, muted, onToggleMute }: Props) {
           const seat = room.seats[seatIndex];
           const active = turn === seatIndex && game.winner === null;
           return (
-            <div key={seatIndex} ref={el => { seatRefs.current[seatIndex] = el; }} className={styles.seat} data-active={active} data-offline={!seat.connected} style={arcPosition(i, others.length)}>
+            <div key={seatIndex} ref={el => { seatRefs.current[seatIndex] = el; }} className={styles.seat} data-active={active} data-offline={!seat.connected} style={clockPosition(i, others.length)}>
               <span className={styles.seatName}>{seat.bot || seat.takenOver ? '🤖 ' : ''}{seat.name}</span>
               <CardFan count={game.counts[seatIndex]} />
               {active && !skip && room.turnEndsAt && <TurnBar endsAt={room.turnEndsAt} />}

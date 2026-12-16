@@ -18,7 +18,11 @@ export function RoundOver({ room, onPlayAgain }: Props) {
   const youWon = winnerSeat === room.you;
 
   useEffect(() => {
-    if (youWon) celebrate();
+    if (!youWon) return;
+    celebrate();
+    return () => {
+      confetti.reset();
+    };
   }, [youWon]);
 
   return (
