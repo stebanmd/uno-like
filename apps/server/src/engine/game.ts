@@ -70,7 +70,8 @@ export function legalMoves(state: GameState, seat: number): Move[] {
       if (drawn && matches(state, drawn)) moves.push(...playMoves(drawn));
       moves.push({ type: 'pass' });
     }
-    if (hand.length === 2 && !state.saidLast[seat]) moves.push({ type: 'callLast' });
+    const canPlay = moves.some(m => m.type === 'play');
+    if (hand.length === 2 && canPlay && !state.saidLast[seat]) moves.push({ type: 'callLast' });
   }
   if (state.catchable !== null) moves.push(state.catchable === seat ? { type: 'callLast' } : { type: 'catch' });
   return moves;

@@ -60,3 +60,11 @@ it('offers callLast only with exactly two cards on your turn', () => {
   const three = makeState({ hands: [[card('number', 'red', 1), card('number', 'blue', 1), card('number', 'blue', 2)], [], [], []] });
   expect(legalMoves(three, 0)).not.toContainEqual({ type: 'callLast' });
 });
+
+it('offers callLast only when one of the two cards can be played', () => {
+  const stuck = makeState({ hands: [[card('number', 'blue', 1), card('number', 'green', 2)], [], [], []] });
+  expect(legalMoves(stuck, 0)).not.toContainEqual({ type: 'callLast' });
+  const drawn = card('number', 'red', 7);
+  const drewAPlayableCard = makeState({ hands: [[card('number', 'blue', 1), drawn], [], [], []], drawnCardId: drawn.id });
+  expect(legalMoves(drewAPlayableCard, 0)).toContainEqual({ type: 'callLast' });
+});
