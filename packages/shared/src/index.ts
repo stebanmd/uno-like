@@ -1,7 +1,7 @@
 export type Color = 'red' | 'yellow' | 'green' | 'blue';
 export const COLORS: readonly Color[] = ['red', 'yellow', 'green', 'blue'];
 export const MIN_SEATS = 4;
-export const MAX_SEATS = 6;
+export const MAX_SEATS = 8;
 export type CardKind = 'number' | 'skip' | 'reverse' | 'draw2' | 'wild' | 'wild4';
 export interface Card {
   id: number;

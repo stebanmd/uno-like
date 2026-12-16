@@ -224,6 +224,33 @@ function soloRoomWithHand(rng: () => number) {
   return { room, toPlay };
 }
 
+function loggedRoom(log: RoomOptions['log'], discard: ReturnType<typeof red>[]): Room {
+  const room = new Room('ABCD', { ...opts, log });
+  room.join('p1', 'Ana');
+  while (room.seats.length < 4) room.addBot('p1');
+  room.start('p1');
+  room.game = makeState({ hands: [[red(9)], [red(3)], [red(4)], [red(6)]], turn: 0, drawPile: [], discard, color: 'blue' });
+  return room;
+}
+
+describe('logging the deck', () => {
+  it('logs a reshuffle when the draw pile runs out', () => {
+    const log = vi.fn();
+    const room = loggedRoom(log, [red(1), red(2), card('number', 'blue', 5)]);
+    room.move('p1', { type: 'draw' });
+    expect(log).toHaveBeenCalledWith(expect.objectContaining({ type: 'reshuffle', drawPile: 1 }));
+    room.dispose();
+  });
+
+  it('logs when both piles are empty and a draw comes up short', () => {
+    const log = vi.fn();
+    const room = loggedRoom(log, [card('number', 'blue', 5)]);
+    room.move('p1', { type: 'draw' });
+    expect(log).toHaveBeenCalledWith(expect.objectContaining({ type: 'deckEmpty' }));
+    room.dispose();
+  });
+});
+
 describe('catching a missing last card call', () => {
   it('a bot catches a human who forgot within 2 s', () => {
     const { room, toPlay } = soloRoomWithHand(() => 0);

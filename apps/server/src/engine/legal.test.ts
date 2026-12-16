@@ -11,6 +11,12 @@ it('deals 7 to each seat and starts on a number card', () => {
   expect(s.drawPile.length + s.discard.length + 28).toBe(108);
 });
 
+it('deals an 8-seat game from a single deck', () => {
+  const s = createGame(8, mulberry32(7));
+  expect(s.hands.map(h => h.length)).toEqual([7, 7, 7, 7, 7, 7, 7, 7]);
+  expect(s.drawPile).toHaveLength(108 - 56 - 1);
+});
+
 it('allows matching color, matching number and wilds in four colors', () => {
   const red9 = card('number', 'red', 9),
     blue5 = card('number', 'blue', 5),

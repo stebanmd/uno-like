@@ -14,6 +14,8 @@ type Story = StoryObj<typeof meta>;
 export const FourPlayers: Story = {};
 export const FivePlayers: Story = { args: { room: makeRoom({ turn: 2 }, { seats: seats(5) }) } };
 export const SixPlayers: Story = { args: { room: makeRoom({ counts: [5, 6, 6, 6, 6, 6], turn: 3 }) } };
+export const SevenPlayers: Story = { args: { room: makeRoom({ counts: [5, 6, 6, 6, 6, 6, 6], turn: 4 }) } };
+export const EightPlayers: Story = { args: { room: makeRoom({ counts: [5, 6, 6, 6, 6, 6, 6, 6], turn: 4 }) } };
 export const YourTurn: Story = { args: { room: makeRoom(yourTurn()) } };
 export const LastCardToCall: Story = {
   args: { room: makeRoom(yourTurn({ hand: [num('red', 1), num('blue', 2)], canCallLast: true })) },
