@@ -121,6 +121,21 @@ it('the next round gives connected taken-over seats back', () => {
   room.dispose();
 });
 
+it('a player who left at round end starts the next round as a bot', () => {
+  const room = humanRoom(['p1', 'p2']);
+  room.start('p1');
+  const lastCard = card('number', 'red', 1);
+  room.game = makeState({
+    hands: [[lastCard], [card('number', 'red', 2)], [card('number', 'red', 3)], [card('number', 'red', 4)]],
+    turn: 0,
+  });
+  room.move('p1', { type: 'play', cardId: lastCard.id });
+  room.disconnect('p2');
+  room.start('p1');
+  expect(room.seats[1].takenOver).toBe(true);
+  room.dispose();
+});
+
 it('host leaves at round end and the taken-over guest can start', () => {
   const room = humanRoom(['p1', 'p2']);
   room.start('p1');

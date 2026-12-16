@@ -280,6 +280,9 @@
   overflow: hidden;
   align-self: stretch;
 }
+.turnBar[data-waiting='true'] {
+  visibility: hidden;
+}
 .seat .turnBar {
   margin: 2px 0 0;
   width: 100%;

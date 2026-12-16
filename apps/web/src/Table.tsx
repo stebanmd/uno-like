@@ -85,6 +85,7 @@ export function Table({ room, actions, muted, onToggleMute }: Props) {
     endDrawShout,
   } = useTableAnimations(game, room.you);
   const myTurn = game.turn === room.you && !skip;
+  if (pendingWild !== null && !myTurn) setPendingWild(null);
 
   const pileCard = flight ? flight.under : game.top;
 
@@ -129,7 +130,9 @@ export function Table({ room, actions, muted, onToggleMute }: Props) {
                 {seat.name}
               </span>
               <CardFan count={game.counts[seatIndex]} />
-              {active && !skip && room.turnMsLeft !== null && <TurnBar key={room.turnEndsAt} msLeft={room.turnMsLeft} />}
+              {game.turn === seatIndex && room.turnMsLeft !== null && (
+                <TurnBar key={room.turnEndsAt} msLeft={room.turnMsLeft} waiting={skip !== null} />
+              )}
               {skip?.seat === seatIndex && <SkipPulse key={skip.key} delay={skip.delay} onDone={endSkip} />}
               {shout?.seat === seatIndex && <ShoutBalloon key={shout.key} mark={shout.mark} onDone={endShout} />}
             </div>
@@ -183,7 +186,9 @@ export function Table({ room, actions, muted, onToggleMute }: Props) {
             Leave
           </button>
         </div>
-        {myTurn && room.turnMsLeft !== null && <TurnBar key={room.turnEndsAt} msLeft={room.turnMsLeft} />}
+        {game.turn === room.you && room.turnMsLeft !== null && (
+          <TurnBar key={room.turnEndsAt} msLeft={room.turnMsLeft} waiting={skip !== null} />
+        )}
         <div ref={refs.actions} className={styles.actions}>
           {game.canPass && <button onClick={() => actions.move({ type: 'pass' })}>Keep card</button>}
           {game.canCallLast && (

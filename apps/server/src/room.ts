@@ -104,7 +104,7 @@ export class Room {
     if (this.hostId !== byPlayerId) return fail('Only the host can do that');
     if (this.phase === 'playing') return fail('The game has already started');
     if (this.seats.length < MIN_SEATS) return fail(`Need ${MIN_SEATS} to ${MAX_SEATS} seats`);
-    for (const s of this.seats) if (s.takenOver && s.connected) s.takenOver = false;
+    for (const s of this.seats) if (s.playerId) s.takenOver = !s.connected;
     this.clearTimers();
     this.timedTurn = -1;
     this.game = createGame(this.seats.length, this.rng);

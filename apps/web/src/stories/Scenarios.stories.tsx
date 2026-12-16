@@ -19,7 +19,10 @@ export const SkipLandsOnYou: Story = {
   args: {
     steps: [
       makeRoom({ hand, top: opening, turn: 2, counts: [5, 6, 6, 6] }),
-      makeRoom(yourTurn({ hand, top: skip, counts: [5, 6, 5, 6], lastAction: { seat: 2, move: 'play', card: skip } })),
+      makeRoom(yourTurn({ hand, top: skip, counts: [5, 6, 5, 6], lastAction: { seat: 2, move: 'play', card: skip } }), {
+        turnEndsAt: 1,
+        turnMsLeft: 15000,
+      }),
     ],
   },
   play: async ({ canvasElement }) => {
@@ -27,6 +30,21 @@ export const SkipLandsOnYou: Story = {
     await pressNext(canvasElement);
     await expect(await page.findByText('Bot 3 is skipped', {}, slow)).toBeVisible();
     await expect(await page.findByText('Your turn', {}, slow)).toBeVisible();
+    const timeRunning = canvasElement.querySelector('[class*="turnBar"] > div')!.getAnimations()[0].currentTime;
+    await expect(Number(timeRunning)).toBeGreaterThan(800);
+  },
+};
+
+export const TurnEndsWhileChoosingAColor: Story = {
+  args: {
+    steps: [makeRoom(yourTurn({ hand, top: opening })), makeRoom({ hand, top: opening, turn: 1, counts: [5, 6, 6, 6] })],
+  },
+  play: async ({ canvasElement }) => {
+    const page = within(canvasElement);
+    await userEvent.click(page.getByRole('button', { name: 'wild' }));
+    await expect(page.getByRole('dialog', { name: 'Choose a color' })).toBeVisible();
+    await pressNext(canvasElement);
+    await waitFor(() => expect(page.queryByRole('dialog', { name: 'Choose a color' })).toBeNull());
   },
 };
 
