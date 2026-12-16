@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { expect, fn } from 'storybook/test';
+import { expect, fn, within } from 'storybook/test';
 import { Table } from '../Table';
 import { makeRoom, num, seats, yourTurn } from './fixtures';
 
@@ -17,10 +17,30 @@ export const SixPlayers: Story = { args: { room: makeRoom({ counts: [5, 6, 6, 6,
 export const SevenPlayers: Story = { args: { room: makeRoom({ counts: [5, 6, 6, 6, 6, 6, 6], turn: 4 }) } };
 export const EightPlayers: Story = { args: { room: makeRoom({ counts: [5, 6, 6, 6, 6, 6, 6, 6], turn: 4 }) } };
 export const YourTurn: Story = { args: { room: makeRoom(yourTurn()) } };
+const drawnRed8 = num('red', 8);
+const afterDrawingRed8 = makeRoom({
+  hand: [num('blue', 2), num('green', 4), drawnRed8],
+  turn: 0,
+  playable: [drawnRed8.id],
+  canPass: true,
+  lastAction: { seat: 0, move: 'draw' },
+});
+export const DrewAPlayableCard: Story = {
+  args: { room: afterDrawingRed8 },
+  play: async ({ canvas, args }) => {
+    await expect(within(canvas.getByTestId('hand')).queryByRole('button', { name: 'red 8' })).toBeNull();
+    await canvas.getByRole('button', { name: 'Keep red 8' }).click();
+    await expect(args.actions.move).toHaveBeenCalledWith({ type: 'pass' });
+    await canvas.getByRole('button', { name: 'Play red 8' }).click();
+    await expect(args.actions.move).toHaveBeenCalledWith({ type: 'play', cardId: drawnRed8.id });
+  },
+};
 export const SomeoneElseHosts: Story = {
-  args: { room: makeRoom({}, { hostSeat: 2 }) },
+  args: {
+    room: makeRoom({}, { hostSeat: 2, seats: seats(4).map((s, i) => (i === 2 ? { ...s, name: 'Bea', bot: false } : s)) }),
+  },
   play: async ({ canvas }) => {
-    await expect(canvas.getByText('Bot 2', { exact: false })).toHaveTextContent('👑 Bot 2');
+    await expect(canvas.getByText('Bea', { exact: false })).toHaveTextContent(/^👑 Bea$/);
     await expect(canvas.getAllByText(/👑/)).toHaveLength(1);
   },
 };

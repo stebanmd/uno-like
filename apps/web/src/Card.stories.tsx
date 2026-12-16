@@ -1,13 +1,22 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import type { ReactNode } from 'react';
 import { Card } from './Card';
 import { card, num } from './stories/fixtures';
 
-const meta = { title: 'Cards/Card', component: Card, args: { card: num('red', 7) } } satisfies Meta<typeof Card>;
+const meta = { title: 'Cards', component: Card, args: { card: num('red', 7) } } satisfies Meta<typeof Card>;
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const Number: Story = {};
-export const FaceDown: Story = { args: { card: null } };
+const withMargin = [
+  (Story: () => ReactNode) => (
+    <div style={{ padding: 24 }}>
+      <Story />
+    </div>
+  ),
+];
+
+export const Number: Story = { decorators: withMargin };
+export const FaceDown: Story = { args: { card: null }, decorators: withMargin };
 
 const everyKind = [
   num('red', 0),

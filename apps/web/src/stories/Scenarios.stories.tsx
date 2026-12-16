@@ -55,6 +55,33 @@ export const TurnEndsWhileChoosingAColor: Story = {
 
 const forgotten = num('blue', 4);
 const justPlayed = num('red', 8);
+const nothingToPlay = [num('blue', 2), num('green', 4), num('yellow', 7)];
+const drawnGreen5 = num('green', 5);
+export const YouDrawAPlayableCard: Story = {
+  args: {
+    steps: [
+      makeRoom({ hand: nothingToPlay, top: opening, turn: 0, playable: [], canDraw: true, counts: [3, 6, 6, 6] }),
+      makeRoom({
+        hand: [...nothingToPlay, drawnGreen5],
+        top: opening,
+        turn: 0,
+        playable: [drawnGreen5.id],
+        canPass: true,
+        counts: [4, 6, 6, 6],
+        lastAction: { seat: 0, move: 'draw' },
+      }),
+    ],
+  },
+  play: async ({ canvasElement }) => {
+    await pressNext(canvasElement);
+    const page = within(canvasElement);
+    await expect(page.queryByRole('button', { name: 'Play green 5' })).toBeNull();
+    await expect(await page.findByRole('button', { name: 'Play green 5' }, slow)).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Keep green 5' })).toBeVisible();
+    await expect(within(page.getByTestId('hand')).getAllByRole('button')).toHaveLength(3);
+  },
+};
+
 export const YouGetCaught: Story = {
   args: {
     steps: [

@@ -8,20 +8,16 @@ async function playACard(page: Page): Promise<string> {
     await expect(draw).toBeEnabled({ timeout: 30000 });
     let playable = hand.getByRole('button', { disabled: false });
     if ((await playable.count()) === 0) {
-      const held = await hand.getByRole('button').count();
       await draw.click();
-      await expect(hand.getByRole('button')).toHaveCount(held + 1);
-      playable = hand.getByRole('button', { disabled: false });
+      playable = page.getByRole('button', { name: /^Play / });
+      await expect(playable.or(page.getByText(/'s turn$/))).toBeVisible({ timeout: 30000 });
     }
     if ((await playable.count()) > 0) {
-      const label = (await playable.first().getAttribute('aria-label'))!;
+      const label = (await playable.first().getAttribute('aria-label'))!.replace(/^Play /, '');
       await playable.first().click();
       if (label.startsWith('wild')) await page.getByRole('dialog').getByRole('button', { name: 'Red' }).click();
       return label;
     }
-    const keep = page.getByRole('button', { name: 'Keep card' });
-    if (await keep.isVisible()) await keep.click();
-    await expect(draw).toBeDisabled();
   }
   throw new Error('never had a card to play');
 }
@@ -65,9 +61,12 @@ test('reduced motion draws without a flight', async ({ browser }) => {
   await soloGame(page);
   const draw = page.getByRole('button', { name: 'Draw a card' });
   await expect(draw).toBeEnabled({ timeout: 30000 });
-  const hand = page.getByTestId('hand').getByRole('button');
-  const before = await hand.count();
+  const cardsHeld = page
+    .getByTestId('hand')
+    .getByRole('button')
+    .or(page.getByRole('button', { name: /^Play / }));
+  const before = await cardsHeld.count();
   await draw.click();
-  await expect(hand).toHaveCount(before + 1);
+  await expect(cardsHeld).toHaveCount(before + 1);
   await expect(page.getByTestId('draw-flight')).toHaveCount(0);
 });

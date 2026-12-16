@@ -12,5 +12,7 @@ test('both players see the table', async ({ browser }) => {
 test('an idle player is replaced by a bot and others are told', async ({ browser }) => {
   const { host, guest } = await startRoom(browser);
   await expect(host.getByRole('status').filter({ hasText: 'Bea is now played by a bot' })).toBeVisible();
-  await expect(guest.getByText('A bot is playing for you until the next round.')).toBeVisible();
+  await expect(guest.getByText('A bot is playing for you.')).toBeVisible();
+  await guest.getByRole('button', { name: "I'm back" }).click();
+  await expect(guest.getByText('A bot is playing for you.')).toBeHidden();
 });

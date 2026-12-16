@@ -184,6 +184,15 @@ function finishWithBeaPlaying(room: Room): void {
 }
 
 describe('a host replaced by a bot', () => {
+  it('stays host when no other person is in the room', () => {
+    const room = humanRoom(['p1']);
+    room.start('p1');
+    for (let i = 0; i < 300 && !room.seats[0].takenOver; i++) vi.advanceTimersByTime(1000);
+    expect(room.seats[0].takenOver).toBe(true);
+    expect(room.viewFor('p1').hostSeat).toBe(0);
+    room.dispose();
+  });
+
   it('is host again after pressing I am back', () => {
     const room = hostTakenOver();
     room.resume('p1');

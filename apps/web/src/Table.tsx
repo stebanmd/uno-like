@@ -6,7 +6,8 @@ import { ColorPicker } from './ColorPicker';
 import { describeAction } from './describeAction';
 import { ColorReveal } from './ColorReveal';
 import { FlyingCard } from './FlyingCard';
-import { Hand } from './Hand';
+import { OpponentSeat } from './OpponentSeat';
+import { PlayerHand } from './PlayerHand';
 import { leaveRoom } from './socket';
 import { RoundOver } from './RoundOver';
 import { seatPosition } from './seatLayout';
@@ -23,24 +24,7 @@ interface Props {
   onToggleMute: () => void;
 }
 
-function fanAngle(index: number, count: number): CSSProperties {
-  const step = count > 1 ? Math.min(10, 70 / (count - 1)) : 0;
-  return { '--a': `${(index - (count - 1) / 2) * step}deg` } as CSSProperties;
-}
-
 const WINNING_TILT_DEG = 10;
-
-function CardFan({ count }: { count: number }) {
-  return (
-    <div className={styles.cardFan} role="img" aria-label={`${count} ${count === 1 ? 'card' : 'cards'}`}>
-      {Array.from({ length: count }, (_, i) => (
-        <span key={i} style={fanAngle(i, count)}>
-          <Card card={null} />
-        </span>
-      ))}
-    </div>
-  );
-}
 
 interface SpinnerProps {
   direction: 1 | -1;
@@ -163,28 +147,26 @@ export function Table({ room, actions, muted, onToggleMute }: Props) {
           const seat = room.seats[seatIndex];
           const active = turn === seatIndex && game.winner === null;
           return (
-            <div
+            <OpponentSeat
               key={seatIndex}
               ref={el => {
                 refs.seats.current[seatIndex] = el;
               }}
-              className={styles.seat}
-              data-active={active}
-              data-offline={!seat.connected}
+              seat={seat}
+              host={seatIndex === room.hostSeat}
+              count={game.counts[seatIndex] - landing(seatIndex)}
+              active={active}
               style={clockPosition(i, others.length)}
+              timer={
+                game.turn === seatIndex &&
+                room.turnMsLeft !== null && (
+                  <TurnBar key={room.turnEndsAt} msLeft={room.turnMsLeft} turnMs={room.turnMs} waiting={turn !== game.turn} />
+                )
+              }
             >
-              <span className={styles.seatName}>
-                {seat.bot || seat.takenOver ? '🤖 ' : ''}
-                {seatIndex === room.hostSeat ? '👑 ' : ''}
-                {seat.name}
-              </span>
-              <CardFan count={game.counts[seatIndex] - landing(seatIndex)} />
-              {game.turn === seatIndex && room.turnMsLeft !== null && (
-                <TurnBar key={room.turnEndsAt} msLeft={room.turnMsLeft} turnMs={room.turnMs} waiting={turn !== game.turn} />
-              )}
               {skip?.seat === seatIndex && <SkipPulse key={skip.key} delay={skip.delay} onDone={endSkip} />}
               {shout?.seat === seatIndex && <ShoutBalloon key={shout.key} mark={shout.mark} onDone={endShout} />}
-            </div>
+            </OpponentSeat>
           );
         })}
       </section>
@@ -237,19 +219,21 @@ export function Table({ room, actions, muted, onToggleMute }: Props) {
             </button>
           </p>
         )}
-        <div className={styles.turnLine}>
-          <span>{turnText()}</span>
-          <span className={styles.count}>
-            {hand.length} {hand.length === 1 ? 'card' : 'cards'}
-          </span>
-        </div>
-        {game.turn === room.you && room.turnMsLeft !== null && (
-          <TurnBar key={room.turnEndsAt} msLeft={room.turnMsLeft} turnMs={room.turnMs} waiting={turn !== game.turn} />
-        )}
-        <div ref={refs.actions} className={styles.actions}>
-          {game.canPass && <button onClick={() => actions.move({ type: 'pass' })}>Keep card</button>}
-        </div>
-        <Hand ref={refs.hand} view={{ ...game, hand }} myTurn={myTurn} onPlay={play} />
+        <PlayerHand
+          view={{ ...game, hand }}
+          myTurn={myTurn}
+          turnText={turnText()}
+          timer={
+            game.turn === room.you &&
+            room.turnMsLeft !== null && (
+              <TurnBar key={room.turnEndsAt} msLeft={room.turnMsLeft} turnMs={room.turnMs} waiting={turn !== game.turn} />
+            )
+          }
+          onPlay={play}
+          onKeep={() => actions.move({ type: 'pass' })}
+          actionsRef={refs.actions}
+          handRef={refs.hand}
+        />
       </section>
 
       {game.canCallLast && (
