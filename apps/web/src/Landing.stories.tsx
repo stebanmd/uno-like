@@ -8,7 +8,7 @@ import type { Notice } from './useRoom';
 const meta = {
   title: 'Landing',
   component: Landing,
-  args: { onSolo: fn(), onCreate: fn(), onJoin: fn() },
+  args: { onSolo: fn(), onCreate: fn(), onJoin: fn(), onStats: fn() },
   parameters: { layout: 'fullscreen' },
 } satisfies Meta<typeof Landing>;
 export default meta;
@@ -40,7 +40,7 @@ function LandingWhereJoiningIsRefused({ reason }: { reason: string }) {
   const [notices, setNotices] = useState<Notice[]>([]);
   return (
     <>
-      <Landing onSolo={fn()} onCreate={fn()} onJoin={() => setNotices([{ id: 1, text: reason }])} />
+      <Landing onSolo={fn()} onCreate={fn()} onJoin={() => setNotices([{ id: 1, text: reason }])} onStats={fn()} />
       <Toasts notices={notices} onDismiss={id => setNotices(shown => shown.filter(n => n.id !== id))} />
     </>
   );
@@ -55,5 +55,12 @@ export const JoinAFullRoom: Story = {
     await userEvent.click(canvas.getByRole('button', { name: 'Join room' }));
     await expect(await canvas.findByRole('status')).toHaveTextContent('The room is full');
     await expect(canvas.getByRole('button', { name: 'Join room' })).toBeVisible();
+  },
+};
+
+export const OpenYourRecord: Story = {
+  play: async ({ canvas, args }) => {
+    await userEvent.click(canvas.getByRole('button', { name: 'Your record' }));
+    await expect(args.onStats).toHaveBeenCalled();
   },
 };

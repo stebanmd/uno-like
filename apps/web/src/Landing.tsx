@@ -8,6 +8,7 @@ interface Props {
   onSolo: (name: string) => void;
   onCreate: (name: string) => void;
   onJoin: (code: string, name: string) => void;
+  onStats: () => void;
 }
 
 type Tab = 'play' | 'join';
@@ -32,7 +33,7 @@ function ScriptLast() {
   );
 }
 
-export function Landing({ onSolo, onCreate, onJoin }: Props) {
+export function Landing({ onSolo, onCreate, onJoin, onStats }: Props) {
   const [name, setName] = useState(getName);
   const [code, setCode] = useState('');
   const [tab, setTab] = useState<Tab>('play');
@@ -113,6 +114,11 @@ export function Landing({ onSolo, onCreate, onJoin }: Props) {
           </form>
         )}
       </div>
+      <button className={styles.statsButton} aria-label="Your record" onClick={onStats}>
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M9 21V5h6v16M3 21v-10h6M15 21v-7h6v7M2 21h20" />
+        </svg>
+      </button>
     </main>
   );
 }
