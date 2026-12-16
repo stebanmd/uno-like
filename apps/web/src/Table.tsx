@@ -118,6 +118,7 @@ export function Table({ room, actions, muted, onToggleMute }: Props) {
     if (game.winner !== null) return '';
     if (skip) return skip.seat === room.you ? "You're skipped" : `${room.seats[skip.seat].name} is skipped`;
     if (turn === null) return 'Dealing…';
+    if (turn === room.you && game.pendingDraw > 0) return `Stack a ${game.top.kind === 'wild4' ? '+4' : '+2'} or draw ${game.pendingDraw}`;
     return turn === room.you ? 'Your turn' : `${room.seats[turn].name}'s turn`;
   };
 
@@ -178,12 +179,23 @@ export function Table({ room, actions, muted, onToggleMute }: Props) {
             <button
               ref={refs.drawPile}
               className={styles.pile}
-              aria-label="Draw a card"
+              aria-label={game.pendingDraw > 0 ? `Draw ${game.pendingDraw} cards` : 'Draw a card'}
               disabled={!game.canDraw || !myTurn}
               onClick={() => actions.move({ type: 'draw' })}
             >
               <Card card={null} />
             </button>
+            {game.pendingDraw > 0 && (
+              <div
+                key={game.pendingDraw}
+                className={`${styles.shout} ${styles.stackTotal}`}
+                data-mark="+"
+                data-testid="stack-total"
+                aria-hidden="true"
+              >
+                +{game.pendingDraw}
+              </div>
+            )}
             {drawShout && <ShoutBalloon key={drawShout.key} mark={drawShout.mark} delay={drawShout.delay} onDone={endDrawShout} />}
           </div>
           <div

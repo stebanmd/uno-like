@@ -913,3 +913,22 @@
     height: 58px;
   }
 }
+
+.stackTotal {
+  opacity: 1;
+  animation: stack-grow 300ms ease-out 350ms backwards;
+}
+@keyframes stack-grow {
+  from {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+  70% {
+    transform: scale(1.2) rotate(-6deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .stackTotal {
+    animation: none;
+  }
+}

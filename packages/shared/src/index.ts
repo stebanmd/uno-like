@@ -22,7 +22,13 @@ export interface LastAction {
   move: Move['type'];
   card?: Card;
   target?: number;
+  count?: number;
 }
+
+export interface Rules {
+  stacking: boolean;
+}
+export const DEFAULT_RULES: Rules = { stacking: false };
 
 export interface GameView {
   hand: Card[];
@@ -32,6 +38,7 @@ export interface GameView {
   turn: number;
   direction: 1 | -1;
   drawPileCount: number;
+  pendingDraw: number;
   winner: number | null;
   lastAction: LastAction | null;
   playable: number[];
@@ -54,6 +61,7 @@ export interface RoomView {
   hostSeat: number;
   seats: SeatView[];
   phase: Phase;
+  rules: Rules;
   game: GameView | null;
   turnEndsAt: number | null;
   turnMs: number;
@@ -67,8 +75,8 @@ export interface Hello {
 }
 
 export interface ClientToServerEvents {
-  playSolo(p: Hello, ack: (a: Ack) => void): void;
-  createRoom(p: Hello, ack: (a: Ack) => void): void;
+  playSolo(p: Hello & { rules?: Rules }, ack: (a: Ack) => void): void;
+  createRoom(p: Hello & { rules?: Rules }, ack: (a: Ack) => void): void;
   joinRoom(p: Hello & { code: string }, ack: (a: Ack) => void): void;
   addBot(): void;
   removeBot(name: string): void;

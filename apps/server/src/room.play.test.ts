@@ -419,3 +419,43 @@ it('tells players how long the turn has left, so their own clocks do not matter'
   expect(room.viewFor('p1').turnMsLeft).toBe(dealMs + 11000);
   room.dispose();
 });
+
+function stackingRoom(log: RoomOptions['log']): Room {
+  const room = new Room('ABCD', { ...opts, rules: { stacking: true }, log });
+  room.join('p1', 'Ana');
+  while (room.seats.length < 4) room.addBot('p1');
+  return room;
+}
+
+describe('house rules', () => {
+  it('shows the room rules to every player', () => {
+    const room = stackingRoom(undefined);
+    expect(room.viewFor('p1').rules).toEqual({ stacking: true });
+    expect(new Room('EFGH', opts).viewFor('p1').rules).toEqual({ stacking: false });
+    room.dispose();
+  });
+
+  it('plays the round with the room rules and logs them at the start', () => {
+    const log = vi.fn();
+    const room = stackingRoom(log);
+    room.start('p1');
+    expect(room.game!.stacking).toBe(true);
+    expect(log).toHaveBeenCalledWith(expect.objectContaining({ type: 'start', rules: { stacking: true } }));
+    room.dispose();
+  });
+
+  it('logs how many cards were drawn from a stack, without a false empty deck', () => {
+    const log = vi.fn();
+    const room = stackingRoom(log);
+    room.start('p1');
+    const plus2 = card('draw2', 'red');
+    room.game = makeState({ stacking: true, hands: [[plus2, red(9)], [red(3)], [red(4)], [red(6)]], turn: 0, color: 'red' });
+    room.move('p1', { type: 'play', cardId: plus2.id });
+    expect(room.game.pendingDraw).toBe(2);
+    room.game = { ...room.game, turn: 0, pendingDraw: 4 };
+    room.move('p1', { type: 'draw' });
+    expect(log).toHaveBeenCalledWith(expect.objectContaining({ type: 'move', move: 'draw', count: 4 }));
+    expect(log).not.toHaveBeenCalledWith(expect.objectContaining({ type: 'deckEmpty' }));
+    room.dispose();
+  });
+});

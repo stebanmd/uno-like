@@ -4,6 +4,7 @@ test('a solo game deals 7 cards and lets you play or draw', async ({ page }) => 
   await page.goto('/');
   await page.getByLabel('Your name').fill('Ana');
   await page.getByRole('button', { name: 'Play solo' }).click();
+  await page.getByRole('button', { name: 'Start game' }).click();
 
   const handCards = page.getByTestId('hand').getByRole('button');
   await expect(handCards).toHaveCount(7);

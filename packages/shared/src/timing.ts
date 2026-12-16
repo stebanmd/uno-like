@@ -12,7 +12,7 @@ export const RESULT_DELAY_MS = 1500;
 
 export type Moment =
   | { type: 'deal'; seats: number }
-  | { type: 'draw' }
+  | { type: 'draw'; count?: number }
   | { type: 'catch' }
   | { type: 'play'; kind: CardKind; draws: number; reveal: boolean };
 
@@ -34,7 +34,7 @@ export function timeline(moment: Moment): Timeline {
     case 'deal':
       return { ...quiet, drawsAt: 0, endsAt: flightsEnd(0, moment.seats * HAND_SIZE, DEAL_GAP_MS) };
     case 'draw':
-      return { ...quiet, drawsAt: 0, endsAt: FLIGHT_MS };
+      return { ...quiet, drawsAt: 0, endsAt: flightsEnd(0, moment.count ?? 1, DRAW_GAP_MS) };
     case 'catch':
       return { ...quiet, drawShoutAt: STEP_MS, drawsAt: 2 * STEP_MS, endsAt: flightsEnd(2 * STEP_MS, 2, DRAW_GAP_MS) };
     case 'play': {

@@ -1,12 +1,12 @@
 import { randomInt } from 'node:crypto';
 import { createServer, type IncomingMessage, type Server as HttpServer } from 'node:http';
 import { extname, join } from 'node:path';
-import type { Ack, ClientToServerEvents, Hello, ServerToClientEvents } from '@lastcard/shared';
+import type { Ack, ClientToServerEvents, Hello, Rules, ServerToClientEvents } from '@lastcard/shared';
 import express from 'express';
 import { Server, type Socket } from 'socket.io';
 import { roundLog } from './playLog';
 import { Room } from './room';
-import { isMove, parseCode, parseHello } from './validate';
+import { isMove, parseCode, parseHello, parseRules } from './validate';
 
 interface SocketData {
   playerId?: string;
@@ -41,6 +41,8 @@ function sameSite(req: IncomingMessage): boolean {
     return false;
   }
 }
+
+const rulesIn = (payload: unknown): Rules => parseRules((payload as { rules?: unknown } | null)?.rules);
 
 export function createAppServer(opts: AppServerOptions): {
   httpServer: HttpServer;
@@ -99,13 +101,14 @@ export function createAppServer(opts: AppServerOptions): {
     return null;
   }
 
-  function openRoom(solo: boolean): Room | null {
+  function openRoom(solo: boolean, rules: Rules): Room | null {
     const code = rooms.size < maxRooms ? newCode() : null;
     if (!code) return null;
     const room = new Room(code, {
       turnMs: opts.turnMs,
       botDelayMs: opts.botDelayMs,
       solo,
+      rules,
       onUpdate: () => broadcast(code),
       onNotice: text => io.to(code).emit('notice', text),
       log: opts.logDir ? roundLog(opts.logDir, code) : undefined,
@@ -186,7 +189,7 @@ export function createAppServer(opts: AppServerOptions): {
     socket.on('playSolo', (payload, ack) => {
       const hello = roomRequest(payload, ack);
       if (!hello) return;
-      const room = openRoom(true);
+      const room = openRoom(true, rulesIn(payload));
       if (!room) return reply(ack, serverFull);
       const result = enter(socket, room, hello);
       for (let i = 0; i < SOLO_BOTS; i++) room.addBot(hello.playerId);
@@ -197,7 +200,7 @@ export function createAppServer(opts: AppServerOptions): {
     socket.on('createRoom', (payload, ack) => {
       const hello = roomRequest(payload, ack);
       if (!hello) return;
-      const room = openRoom(false);
+      const room = openRoom(false, rulesIn(payload));
       reply(ack, room ? enter(socket, room, hello) : serverFull);
     });
 

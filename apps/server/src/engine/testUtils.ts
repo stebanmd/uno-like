@@ -29,6 +29,8 @@ export function makeState(overrides: Partial<GameState>): GameState {
     direction: 1,
     turnCount: 0,
     drawnCardId: null,
+    stacking: false,
+    pendingDraw: 0,
     saidLast: [false, false, false, false],
     catchable: null,
     winner: null,

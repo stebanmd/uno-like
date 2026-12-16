@@ -4,6 +4,7 @@ import { openAs } from './helpers';
 test('mute is remembered across reloads', async ({ browser }) => {
   const page = await openAs(browser, 'Ana');
   await page.getByRole('button', { name: 'Play solo' }).click();
+  await page.getByRole('button', { name: 'Start game' }).click();
   const mute = page.getByRole('button', { name: 'Mute sound' });
   await expect(mute).toHaveAttribute('aria-pressed', 'false');
   await mute.click();
@@ -18,6 +19,7 @@ test('reloading mid-game logs no errors, before or after the first tap', async (
   page.on('console', m => m.type() === 'error' && errors.push(m.text()));
   page.on('pageerror', e => errors.push(e.message));
   await page.getByRole('button', { name: 'Play solo' }).click();
+  await page.getByRole('button', { name: 'Start game' }).click();
   await expect(page.getByTestId('hand')).toBeVisible();
   await page.reload();
   await expect(page.getByTestId('hand')).toBeVisible();

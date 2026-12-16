@@ -24,6 +24,7 @@ async function playACard(page: Page): Promise<string> {
 
 async function soloGame(page: Page): Promise<void> {
   await page.getByRole('button', { name: 'Play solo' }).click();
+  await page.getByRole('button', { name: 'Start game' }).click();
   await expect(page.getByTestId('hand')).toBeVisible();
 }
 

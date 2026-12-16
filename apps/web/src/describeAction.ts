@@ -7,7 +7,7 @@ export function describeAction(action: LastAction, seats: SeatView[]): string {
     case 'play':
       return `${who} played ${action.card ? cardLabel(action.card) : 'a card'}`;
     case 'draw':
-      return `${who} drew a card`;
+      return action.count ? `${who} drew ${action.count} cards` : `${who} drew a card`;
     case 'pass':
       return `${who} kept their card`;
     case 'callLast':

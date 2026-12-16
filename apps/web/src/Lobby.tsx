@@ -1,4 +1,5 @@
 import { MAX_SEATS, MIN_SEATS, type RoomView } from '@lastcard/shared';
+import { HOUSE_RULES } from './rules';
 import { leaveRoom } from './socket';
 
 interface Props {
@@ -19,7 +20,7 @@ export function Lobby({ room, onAddBot, onRemoveBot, onStart }: Props) {
         {room.code}
       </p>
       <p className="hint">Friends on the same network open this page and enter the code.</p>
-      <ul className="seats">
+      <ul className="seats" aria-label="Players">
         {room.seats.map((seat, i) => (
           <li key={i}>
             <span>
@@ -36,6 +37,20 @@ export function Lobby({ room, onAddBot, onRemoveBot, onStart }: Props) {
           </li>
         ))}
       </ul>
+      <section className="houseRules" aria-label="House rules">
+        <p className="label">House rules</p>
+        <ul>
+          {HOUSE_RULES.map(rule => (
+            <li key={rule.key} data-on={room.rules[rule.key]}>
+              <span>
+                <strong>{rule.name}</strong>
+                <span className="hint">{rule.description}</span>
+              </span>
+              <span className="ruleState">{room.rules[rule.key] ? 'On' : 'Off'}</span>
+            </li>
+          ))}
+        </ul>
+      </section>
       {isHost ? (
         <div className="row">
           <button disabled={seatCount >= MAX_SEATS} onClick={onAddBot}>

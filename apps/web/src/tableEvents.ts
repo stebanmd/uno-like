@@ -53,7 +53,7 @@ export function momentOf(prev: GameView | null, next: GameView, you: number): Mo
     return { type: 'play', kind: play.card.kind, draws: mostDrawn, reveal: revealedColor(prev, next, you) !== null };
   }
   if (shoutToShow(prev, next)?.mark === '!') return { type: 'catch' };
-  if (next.lastAction?.move === 'draw' && draws.length > 0) return { type: 'draw' };
+  if (next.lastAction?.move === 'draw' && draws.length > 0) return { type: 'draw', count: draws[0].count };
   return null;
 }
 

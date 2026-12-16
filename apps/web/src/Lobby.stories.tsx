@@ -1,6 +1,6 @@
 import type { SeatView } from '@lastcard/shared';
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { expect, fn, userEvent } from 'storybook/test';
+import { expect, fn, userEvent, within } from 'storybook/test';
 import { Lobby } from './Lobby';
 import { makeRoom } from './stories/fixtures';
 
@@ -51,5 +51,14 @@ export const YouJoinedARoom: Story = {
     await expect(canvas.getByText('Bea · you')).toBeVisible();
     await expect(canvas.queryByRole('button', { name: 'Add bot' })).toBeNull();
     await expect(canvas.queryByRole('button', { name: /^Remove/ })).toBeNull();
+  },
+};
+
+export const StackingIsOn: Story = {
+  args: { room: { ...lobby([human('Ana'), human('Bea'), bot('Cleo')], 1), rules: { stacking: true } } },
+  play: async ({ canvas }) => {
+    const rules = within(canvas.getByRole('region', { name: 'House rules' }));
+    await expect(rules.getByText('Stack +2 and +4')).toBeVisible();
+    await expect(rules.getByText('On')).toBeVisible();
   },
 };

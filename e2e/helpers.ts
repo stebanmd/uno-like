@@ -10,6 +10,7 @@ export async function openAs(browser: Browser, name: string): Promise<Page> {
 export async function createAndJoin(browser: Browser): Promise<{ host: Page; guest: Page }> {
   const host = await openAs(browser, 'Ana');
   await host.getByRole('button', { name: 'Create a room' }).click();
+  await host.getByRole('button', { name: 'Create room' }).click();
   const code = (await host.getByTestId('room-code').textContent())!.trim();
   const guest = await openAs(browser, 'Bea');
   await guest.getByRole('tab', { name: 'Join' }).click();

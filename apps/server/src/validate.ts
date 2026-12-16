@@ -1,4 +1,4 @@
-import { COLORS, type Color, type Hello, type Move } from '@lastcard/shared';
+import { COLORS, DEFAULT_RULES, type Color, type Hello, type Move, type Rules } from '@lastcard/shared';
 
 const MAX_NAME = 20;
 const MAX_PLAYER_ID = 64;
@@ -14,6 +14,11 @@ export function parseHello(x: unknown): Hello | null {
   if (r.playerId.length < 1 || r.playerId.length > MAX_PLAYER_ID) return null;
   const name = [...r.name.replace(INVISIBLE, '').trim()].slice(0, MAX_NAME).join('').trim();
   return name ? { playerId: r.playerId, name } : null;
+}
+
+export function parseRules(x: unknown): Rules {
+  const r = asRecord(x);
+  return { stacking: typeof r?.stacking === 'boolean' ? r.stacking : DEFAULT_RULES.stacking };
 }
 
 export function parseCode(x: unknown): string | null {

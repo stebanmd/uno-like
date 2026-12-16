@@ -30,10 +30,26 @@ it('bot draws when nothing is playable', () => {
   expect(chooseMove(gameViewFor(s, 0))).toEqual({ type: 'draw' });
 });
 
+it('bot stacks a +2 on a +2 when it can', () => {
+  const blue2 = card('draw2', 'blue');
+  const s = makeState({
+    stacking: true,
+    pendingDraw: 2,
+    discard: [card('draw2', 'red')],
+    hands: [[card('number', 'red', 1), card('number', 'green', 4), blue2], [], [], []],
+  });
+  expect(chooseMove(gameViewFor(s, 0))).toEqual({ type: 'play', cardId: blue2.id });
+});
+
+it('bot draws the whole stack when it cannot add to it', () => {
+  const s = makeState({ stacking: true, pendingDraw: 4, discard: [card('draw2', 'red')], hands: [[card('number', 'red', 1)], [], [], []] });
+  expect(chooseMove(gameViewFor(s, 0))).toEqual({ type: 'draw' });
+});
+
 it('bots always choose legal moves and every game ends', () => {
   for (let g = 0; g < 200; g++) {
     const rng = mulberry32(g);
-    let s = createGame(4 + (g % 3), rng);
+    let s = createGame(4 + (g % 3), rng, { stacking: g % 2 === 0 });
     for (let i = 0; i < 3000 && s.winner === null; i++) {
       const r = applyMove(s, s.turn, chooseMove(gameViewFor(s, s.turn), rng), rng);
       if (!r.ok) throw new Error(`game ${g}: ${r.error}`);

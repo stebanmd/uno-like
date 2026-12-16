@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, fn, within } from 'storybook/test';
 import { Table } from '../Table';
-import { makeRoom, num, seats, yourTurn } from './fixtures';
+import { card, makeRoom, num, seats, yourTurn } from './fixtures';
 
 const meta = {
   title: 'Table/Table',
@@ -63,5 +63,26 @@ export const CatchAvailable: Story = {
   play: async ({ args, canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole('button', { name: 'Catch' }));
     await expect(args.actions.move).toHaveBeenCalledWith({ type: 'catch' });
+  },
+};
+
+const blue2 = card('draw2', 'blue');
+export const AStackComesYourWay: Story = {
+  args: {
+    room: makeRoom({
+      hand: [num('red', 3), blue2, num('green', 7)],
+      top: card('draw2', 'red'),
+      turn: 0,
+      pendingDraw: 6,
+      playable: [blue2.id],
+      canDraw: true,
+      lastAction: { seat: 3, move: 'play', card: card('draw2', 'red') },
+    }),
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByTestId('stack-total')).toHaveTextContent('+6');
+    await expect(canvas.getByText('Stack a +2 or draw 6')).toBeVisible();
+    await expect(canvas.getByRole('button', { name: 'Draw 6 cards' })).toBeEnabled();
+    await expect(within(canvas.getByTestId('hand')).getByRole('button', { name: 'blue draw two' })).toBeEnabled();
   },
 };
