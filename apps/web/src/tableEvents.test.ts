@@ -1,5 +1,5 @@
 import type { Card, GameView, LastAction } from '@lastcard/shared';
-import { drawsToAnimate, playToAnimate, revealedColour, shoutToShow, skippedSeat } from './flight';
+import { drawsToAnimate, playToAnimate, revealedColor, shoutToShow, skippedSeat } from './tableEvents';
 
 const card = (id: number, color: Card['color'] = 'red'): Card => ({ id, kind: 'number', color, value: 5 });
 const game = (top: Card, lastAction: LastAction | null): GameView => ({ top, lastAction }) as GameView;
@@ -56,34 +56,37 @@ it('flies no draws when a new round deals fresh hands', () => {
 const wild: Card = { id: 7, kind: 'wild', color: null, value: null };
 const wildPlayedBy = (seat: number): GameView => ({ ...game(wild, { seat, move: 'play', card: wild }), color: 'green' });
 
-it("reveals another player's chosen colour", () => {
-  expect(revealedColour(game(card(1), null), wildPlayedBy(2), 0)).toBe('green');
+it("reveals another player's chosen color", () => {
+  expect(revealedColor(game(card(1), null), wildPlayedBy(2), 0)).toBe('green');
 });
 
-it('does not reveal your own chosen colour', () => {
-  expect(revealedColour(game(card(1), null), wildPlayedBy(2), 2)).toBeNull();
+it('does not reveal your own chosen color', () => {
+  expect(revealedColor(game(card(1), null), wildPlayedBy(2), 2)).toBeNull();
 });
 
-it('reveals nothing for a coloured card', () => {
-  expect(revealedColour(game(card(1), null), game(card(2), { seat: 2, move: 'play', card: card(2) }), 0)).toBeNull();
+it('reveals nothing for a colored card', () => {
+  expect(revealedColor(game(card(1), null), game(card(2), { seat: 2, move: 'play', card: card(2) }), 0)).toBeNull();
 });
 
 it('reveals nothing when the top card is unchanged', () => {
-  expect(revealedColour(wildPlayedBy(2), wildPlayedBy(2), 0)).toBeNull();
+  expect(revealedColor(wildPlayedBy(2), wildPlayedBy(2), 0)).toBeNull();
 });
 
 it('reveals nothing without a previous view', () => {
-  expect(revealedColour(null, wildPlayedBy(2), 0)).toBeNull();
+  expect(revealedColor(null, wildPlayedBy(2), 0)).toBeNull();
 });
+
+const played = (seat: number, top: Card, extra: Partial<GameView> = {}): GameView =>
+  ({ top, lastAction: { seat, move: 'play', card: top }, counts: [5, 5, 5, 5], direction: 1, winner: null, ...extra }) as GameView;
 
 describe('skippedSeat', () => {
   const skip: Card = { id: 8, kind: 'skip', color: 'red', value: null };
-  const played = (seat: number, top: Card, extra: Partial<GameView> = {}): GameView =>
-    ({ top, lastAction: { seat, move: 'play', card: top }, counts: [5, 5, 5, 5], direction: 1, winner: null, ...extra }) as GameView;
 
   it('skips the next seat clockwise', () => expect(skippedSeat(game(card(1), null), played(0, skip))).toBe(1));
-  it('skips the previous seat counter-clockwise', () => expect(skippedSeat(game(card(1), null), played(0, skip, { direction: -1 }))).toBe(3));
-  it('skips nobody when the skip wins the round', () => expect(skippedSeat(game(card(1), null), played(0, skip, { winner: 0 }))).toBeNull());
+  it('skips the previous seat counter-clockwise', () =>
+    expect(skippedSeat(game(card(1), null), played(0, skip, { direction: -1 }))).toBe(3));
+  it('skips nobody when the skip wins the round', () =>
+    expect(skippedSeat(game(card(1), null), played(0, skip, { winner: 0 }))).toBeNull());
   it('skips nobody for a number card', () => expect(skippedSeat(game(card(1), null), played(0, card(2)))).toBeNull());
   it('skips nobody without a previous view', () => expect(skippedSeat(null, played(0, skip))).toBeNull());
 });
@@ -92,7 +95,8 @@ describe('shoutToShow', () => {
   const top = card(1);
   const after = (lastAction: LastAction | null) => game(top, lastAction);
 
-  it('shouts 1 for a last card call', () => expect(shoutToShow(after(null), after({ seat: 2, move: 'callLast' }))).toEqual({ seat: 2, mark: '1' }));
+  it('shouts 1 for a last card call', () =>
+    expect(shoutToShow(after(null), after({ seat: 2, move: 'callLast' }))).toEqual({ seat: 2, mark: '1' }));
   it('shouts ! from the player who catches', () =>
     expect(shoutToShow(after(null), after({ seat: 3, move: 'catch', target: 0 }))).toEqual({ seat: 3, mark: '!' }));
   it('stays quiet when the last action is unchanged', () =>

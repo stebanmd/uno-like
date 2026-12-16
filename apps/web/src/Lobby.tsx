@@ -1,4 +1,4 @@
-import type { RoomView } from '@lastcard/shared';
+import { MAX_SEATS, MIN_SEATS, type RoomView } from '@lastcard/shared';
 import { leaveRoom } from './socket';
 
 interface Props {
@@ -8,9 +8,6 @@ interface Props {
   onStart: () => void;
 }
 
-const MIN_SEATS = 4;
-const MAX_SEATS = 6;
-
 export function Lobby({ room, onAddBot, onRemoveBot, onStart }: Props) {
   const isHost = room.you === room.hostSeat;
   const seatCount = room.seats.length;
@@ -18,7 +15,9 @@ export function Lobby({ room, onAddBot, onRemoveBot, onStart }: Props) {
   return (
     <main className="screen lobby">
       <p className="label">Room code</p>
-      <p className="code" data-testid="room-code">{room.code}</p>
+      <p className="code" data-testid="room-code">
+        {room.code}
+      </p>
       <p className="hint">Friends on the same network open this page and enter the code.</p>
       <ul className="seats">
         {room.seats.map((seat, i) => (
@@ -30,22 +29,28 @@ export function Lobby({ room, onAddBot, onRemoveBot, onStart }: Props) {
               {i === room.you ? ' · you' : ''}
             </span>
             {isHost && seat.bot && (
-              <button className="icon" aria-label={`Remove ${seat.name}`} onClick={() => onRemoveBot(i)}>✕</button>
+              <button className="icon" aria-label={`Remove ${seat.name}`} onClick={() => onRemoveBot(i)}>
+                ✕
+              </button>
             )}
           </li>
         ))}
       </ul>
       {isHost ? (
         <div className="row">
-          <button disabled={seatCount >= MAX_SEATS} onClick={onAddBot}>Add bot</button>
-          <button className="primary" disabled={seatCount < MIN_SEATS || seatCount > MAX_SEATS} onClick={onStart}>
+          <button disabled={seatCount >= MAX_SEATS} onClick={onAddBot}>
+            Add bot
+          </button>
+          <button className="primary" disabled={seatCount < MIN_SEATS} onClick={onStart}>
             Start game
           </button>
         </div>
       ) : (
         <p className="hint">Waiting for the host to start…</p>
       )}
-      <p className="hint">{seatCount} of {MIN_SEATS}–{MAX_SEATS} seats</p>
+      <p className="hint">
+        {seatCount} of {MIN_SEATS}–{MAX_SEATS} seats
+      </p>
       <button onClick={leaveRoom}>Leave</button>
     </main>
   );

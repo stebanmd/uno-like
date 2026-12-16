@@ -1,10 +1,19 @@
-import type { Card, Color, LastAction, Move } from '@lastcard/shared';
-import { COLORS, createDeck, shuffle, type Rng } from './deck';
+import { COLORS, type Card, type Color, type LastAction, type Move } from '@lastcard/shared';
+import { createDeck, shuffle, type Rng } from './deck';
 
 export interface GameState {
-  hands: Card[][]; drawPile: Card[]; discard: Card[]; color: Color; turn: number; direction: 1 | -1;
-  turnCount: number; drawnCardId: number | null; saidLast: boolean[]; catchable: number | null;
-  winner: number | null; lastAction: LastAction | null;
+  hands: Card[][];
+  drawPile: Card[];
+  discard: Card[];
+  color: Color;
+  turn: number;
+  direction: 1 | -1;
+  turnCount: number;
+  drawnCardId: number | null;
+  saidLast: boolean[];
+  catchable: number | null;
+  winner: number | null;
+  lastAction: LastAction | null;
 }
 
 const HAND_SIZE = 7;
@@ -45,9 +54,7 @@ function matches(state: GameState, card: Card): boolean {
 }
 
 function playMoves(card: Card): Move[] {
-  return isWild(card)
-    ? COLORS.map(chosenColor => ({ type: 'play', cardId: card.id, chosenColor }))
-    : [{ type: 'play', cardId: card.id }];
+  return isWild(card) ? COLORS.map(chosenColor => ({ type: 'play', cardId: card.id, chosenColor })) : [{ type: 'play', cardId: card.id }];
 }
 
 export function legalMoves(state: GameState, seat: number): Move[] {
@@ -71,10 +78,11 @@ export function legalMoves(state: GameState, seat: number): Move[] {
 
 export type MoveResult = { ok: true; state: GameState } | { ok: false; error: string };
 
+const playedCardId = (m: Move) => (m.type === 'play' ? m.cardId : undefined);
+const playedColor = (m: Move) => (m.type === 'play' ? m.chosenColor : undefined);
+
 function sameMove(a: Move, b: Move): boolean {
-  const cardId = (m: Move) => (m.type === 'play' ? m.cardId : undefined);
-  const chosenColor = (m: Move) => (m.type === 'play' ? m.chosenColor : undefined);
-  return a.type === b.type && cardId(a) === cardId(b) && chosenColor(a) === chosenColor(b);
+  return a.type === b.type && playedCardId(a) === playedCardId(b) && playedColor(a) === playedColor(b);
 }
 
 function seatAfter(state: GameState, steps: number): number {
@@ -106,7 +114,10 @@ function drawCards(state: GameState, seat: number, count: number, rng: Rng): Car
 
 function play(state: GameState, seat: number, cardId: number, chosenColor: Color | undefined, rng: Rng): void {
   const hand = state.hands[seat];
-  const [card] = hand.splice(hand.findIndex(c => c.id === cardId), 1);
+  const [card] = hand.splice(
+    hand.findIndex(c => c.id === cardId),
+    1,
+  );
   state.discard.push(card);
   state.color = card.color ?? chosenColor!;
   state.lastAction = { seat, move: 'play', card };

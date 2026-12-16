@@ -28,3 +28,13 @@ it('accepts only well-formed moves', () => {
   expect(isMove({ type: 'shuffle' })).toBe(false);
   expect(isMove(null)).toBe(false);
 });
+
+it('strips control and text-direction characters from names', () => {
+  expect(parseHello({ playerId: 'x', name: 'An\u0000a\u202E\u0007' })!.name).toBe('Ana');
+});
+
+it('never cuts a name in the middle of an emoji', () => {
+  const name = parseHello({ playerId: 'x', name: `${'a'.repeat(19)}😀😀` })!.name;
+  expect([...name]).toHaveLength(20);
+  expect(name.endsWith('😀')).toBe(true);
+});

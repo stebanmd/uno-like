@@ -45,6 +45,7 @@ export function makeRoom(game: Partial<GameView> = {}, overrides: Partial<RoomVi
     phase: 'playing',
     game: makeGame(game, players),
     turnEndsAt: null,
+    turnMsLeft: null,
     ...overrides,
   };
 }
@@ -52,8 +53,17 @@ export function makeRoom(game: Partial<GameView> = {}, overrides: Partial<RoomVi
 export function yourTurn(game: Partial<GameView> = {}, players = 4): Partial<GameView> {
   const hand = game.hand ?? sampleHand();
   const top = game.top ?? num('red', 5);
-  const colour = game.color ?? top.color;
-  const matches = (c: Card) => c.color === null || c.color === colour || (c.kind === top.kind && (c.kind !== 'number' || c.value === top.value));
+  const color = game.color ?? top.color;
+  const matches = (c: Card) =>
+    c.color === null || c.color === color || (c.kind === top.kind && (c.kind !== 'number' || c.value === top.value));
   const playable = hand.filter(matches).map(c => c.id);
-  return { hand, top, turn: 0, playable, canDraw: true, counts: Array.from({ length: players }, (_, i) => (i === 0 ? hand.length : 6)), ...game };
+  return {
+    hand,
+    top,
+    turn: 0,
+    playable,
+    canDraw: true,
+    counts: Array.from({ length: players }, (_, i) => (i === 0 ? hand.length : 6)),
+    ...game,
+  };
 }

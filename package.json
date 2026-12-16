@@ -1,20 +1,26 @@
 {
   "name": "last-card",
   "private": true,
-  "packageManager": "pnpm@10.33.0",
-  "engines": {
-    "node": ">=22"
-  },
   "scripts": {
     "dev": "pnpm -r --parallel dev",
     "build": "pnpm --filter @lastcard/web build",
     "start": "pnpm --filter @lastcard/server start",
     "test": "pnpm -r test",
-    "typecheck": "pnpm -r typecheck",
-    "e2e": "playwright test"
+    "typecheck": "pnpm -r typecheck && tsc --noEmit",
+    "e2e": "playwright test",
+    "lint": "oxlint --deny-warnings",
+    "format": "oxfmt",
+    "format:check": "oxfmt --check"
   },
   "devDependencies": {
-    "@playwright/test": "^1.66.0",
+    "@playwright/test": "1.66.0",
+    "@types/node": "^22.20.8",
+    "oxfmt": "0.83.0",
+    "oxlint": "1.98.0",
     "typescript": "^7.0.2"
-  }
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "packageManager": "pnpm@10.33.0"
 }

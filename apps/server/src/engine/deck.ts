@@ -1,13 +1,10 @@
-import type { Card, CardKind, Color } from '@lastcard/shared';
+import { COLORS, type Card, type CardKind, type Color } from '@lastcard/shared';
 
 export type Rng = () => number;
 
-export const COLORS: readonly Color[] = ['red', 'yellow', 'green', 'blue'];
-
 export function createDeck(): Card[] {
   const deck: Card[] = [];
-  const add = (kind: CardKind, color: Color | null, value: number | null = null) =>
-    deck.push({ id: deck.length, kind, color, value });
+  const add = (kind: CardKind, color: Color | null, value: number | null = null) => deck.push({ id: deck.length, kind, color, value });
   for (const color of COLORS) {
     add('number', color, 0);
     for (let v = 1; v <= 9; v++) {

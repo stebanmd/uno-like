@@ -7,7 +7,13 @@ const meta = {
   title: 'Cards/Hand',
   component: Hand,
   args: { view: makeGame(yourTurn()), myTurn: true, onPlay: fn() },
-  decorators: [Story => <div style={{ paddingTop: 80 }}><Story /></div>],
+  decorators: [
+    Story => (
+      <div style={{ paddingTop: 80 }}>
+        <Story />
+      </div>
+    ),
+  ],
 } satisfies Meta<typeof Hand>;
 export default meta;
 type Story = StoryObj<typeof meta>;

@@ -12,7 +12,11 @@ export function Card({ card }: { card: CardData | null }) {
     return (
       <div className={styles.card} data-color="back" aria-hidden="true">
         <span className={styles.badge}>
-          <span className={styles.fan}><i /><i /><i /></span>
+          <span className={styles.fan}>
+            <i />
+            <i />
+            <i />
+          </span>
         </span>
       </div>
     );
@@ -21,7 +25,9 @@ export function Card({ card }: { card: CardData | null }) {
   return (
     <div className={styles.card} data-color={card.color ?? 'wild'} aria-hidden="true">
       <span className={`${styles.corner} ${styles.topLeft}`}>{g}</span>
-      <span className={styles.glyph} data-wide={g.length > 1 || undefined}>{g}</span>
+      <span className={styles.glyph} data-wide={g.length > 1 || undefined}>
+        {g}
+      </span>
       <span className={`${styles.corner} ${styles.bottomRight}`}>{g}</span>
     </div>
   );

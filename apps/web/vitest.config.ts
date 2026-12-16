@@ -16,7 +16,12 @@ export default mergeConfig(
           plugins: [storybookTest({ configDir: fileURLToPath(new URL('.storybook', import.meta.url)) })],
           test: {
             name: 'storybook',
-            browser: { enabled: true, headless: true, provider: playwright(), instances: [{ browser: 'chromium', viewport: { width: 1280, height: 800 } }] },
+            browser: {
+              enabled: true,
+              headless: true,
+              provider: playwright(),
+              instances: [{ browser: 'chromium', viewport: { width: 1280, height: 800 } }],
+            },
           },
         },
       ],

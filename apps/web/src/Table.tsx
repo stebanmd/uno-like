@@ -4,9 +4,10 @@ import { Card } from './Card';
 import { cardLabel } from './cardLabel';
 import { ColorPicker } from './ColorPicker';
 import { describeAction } from './describeAction';
-import { centredRect, drawsToAnimate, playToAnimate, revealedColour, shoutToShow, skippedSeat, type Shout } from './flight';
-import { ColourReveal } from './ColourReveal';
-import { FLIGHT_MS, FlyingCard } from './FlyingCard';
+import { centredRect, drawsToAnimate, playToAnimate, revealedColor, shoutToShow, skippedSeat, type Shout } from './tableEvents';
+import { ColorReveal } from './ColorReveal';
+import { FlyingCard } from './FlyingCard';
+import { FLIGHT_MS } from './timing';
 import { Hand } from './Hand';
 import { leaveRoom, socket } from './socket';
 import { RoundOver } from './RoundOver';
@@ -16,14 +17,43 @@ import { SkipPulse } from './SkipPulse';
 import styles from './Table.module.css';
 import { TurnBar } from './TurnBar';
 
-interface Props { room: RoomView; actions: { move: (move: Move) => void; start: () => void }; muted: boolean; onToggleMute: () => void }
+interface Props {
+  room: RoomView;
+  actions: { move: (move: Move) => void; start: () => void };
+  muted: boolean;
+  onToggleMute: () => void;
+}
 
-interface ActiveFlight { card: CardData; under: CardData; from: DOMRect; to: DOMRect }
-interface Reveal { key: number; colour: Color; delay: number }
-interface DrawFlight { key: number; from: DOMRect; to: DOMRect; delay: number }
-interface SkipHold { key: number; seat: number; delay: number }
-interface ShoutShown extends Shout { key: number }
-interface DrawShout { key: number; mark: string; delay: number }
+interface ActiveFlight {
+  card: CardData;
+  under: CardData;
+  from: DOMRect;
+  to: DOMRect;
+}
+interface Reveal {
+  key: number;
+  color: Color;
+  delay: number;
+}
+interface DrawFlight {
+  key: number;
+  from: DOMRect;
+  to: DOMRect;
+  delay: number;
+}
+interface SkipHold {
+  key: number;
+  seat: number;
+  delay: number;
+}
+interface ShoutShown extends Shout {
+  key: number;
+}
+interface DrawShout {
+  key: number;
+  mark: string;
+  delay: number;
+}
 
 const DRAW_GAP_MS = 120;
 const FAN_CARD_RATIO = 0.28;
@@ -38,14 +68,23 @@ function fanAngle(index: number, count: number): CSSProperties {
 function CardFan({ count }: { count: number }) {
   return (
     <div className={styles.cardFan} role="img" aria-label={`${count} ${count === 1 ? 'card' : 'cards'}`}>
-      {Array.from({ length: count }, (_, i) => <span key={i} style={fanAngle(i, count)}><Card card={null} /></span>)}
+      {Array.from({ length: count }, (_, i) => (
+        <span key={i} style={fanAngle(i, count)}>
+          <Card card={null} />
+        </span>
+      ))}
     </div>
   );
 }
 
 function DirectionSpinner({ direction }: { direction: 1 | -1 }) {
   return (
-    <span className={styles.direction} data-direction={direction} role="img" aria-label={direction === 1 ? 'Play goes clockwise' : 'Play goes counter-clockwise'}>
+    <span
+      className={styles.direction}
+      data-direction={direction}
+      role="img"
+      aria-label={direction === 1 ? 'Play goes clockwise' : 'Play goes counter-clockwise'}
+    >
       <svg viewBox="0 0 24 24">
         <path d="M12 4A8 8 0 1 1 5.07 8" />
         <path d="M5.85 12.43L5.07 8L0.84 9.54" />
@@ -120,9 +159,13 @@ export function Table({ room, actions, muted, onToggleMute }: Props) {
   const myTurn = game.turn === room.you && !skip;
 
   useEffect(() => {
-    const forgetPreviousGame = () => { previousGame.current = null; };
+    const forgetPreviousGame = () => {
+      previousGame.current = null;
+    };
     socket.on('connect', forgetPreviousGame);
-    return () => { socket.off('connect', forgetPreviousGame); };
+    return () => {
+      socket.off('connect', forgetPreviousGame);
+    };
   }, []);
 
   useLayoutEffect(() => {
@@ -142,8 +185,8 @@ export function Table({ room, actions, muted, onToggleMute }: Props) {
     } else {
       setFlight(current => (current?.card.id === game.top.id ? current : null));
     }
-    const colour = revealedColour(previous, game, room.you);
-    if (colour) setReveal({ key: nextKey.current++, colour, delay: playFlies ? FLIGHT_MS : 0 });
+    const color = revealedColor(previous, game, room.you);
+    if (color) setReveal({ key: nextKey.current++, color, delay: playFlies ? FLIGHT_MS : 0 });
     const skipped = skippedSeat(previous, game);
     setSkip(skipped === null ? null : { key: nextKey.current++, seat: skipped, delay: playFlies ? FLIGHT_MS : 0 });
     const shouted = shoutToShow(previous, game);
@@ -173,7 +216,7 @@ export function Table({ room, actions, muted, onToggleMute }: Props) {
     if (!frame) return;
     const place = () => {
       const target = turn === room.you ? playArea(actionsRef.current, handRef.current) : seatRefs.current[turn]?.getBoundingClientRect();
-      placeFrame(frame, game.winner === null ? target ?? null : null);
+      placeFrame(frame, game.winner === null ? (target ?? null) : null);
     };
     place();
     addEventListener('resize', place);
@@ -208,10 +251,22 @@ export function Table({ room, actions, muted, onToggleMute }: Props) {
           const seat = room.seats[seatIndex];
           const active = turn === seatIndex && game.winner === null;
           return (
-            <div key={seatIndex} ref={el => { seatRefs.current[seatIndex] = el; }} className={styles.seat} data-active={active} data-offline={!seat.connected} style={clockPosition(i, others.length)}>
-              <span className={styles.seatName}>{seat.bot || seat.takenOver ? '🤖 ' : ''}{seat.name}</span>
+            <div
+              key={seatIndex}
+              ref={el => {
+                seatRefs.current[seatIndex] = el;
+              }}
+              className={styles.seat}
+              data-active={active}
+              data-offline={!seat.connected}
+              style={clockPosition(i, others.length)}
+            >
+              <span className={styles.seatName}>
+                {seat.bot || seat.takenOver ? '🤖 ' : ''}
+                {seat.name}
+              </span>
               <CardFan count={game.counts[seatIndex]} />
-              {active && !skip && room.turnEndsAt && <TurnBar endsAt={room.turnEndsAt} />}
+              {active && !skip && room.turnMsLeft !== null && <TurnBar key={room.turnEndsAt} msLeft={room.turnMsLeft} />}
               {skip?.seat === seatIndex && <SkipPulse key={skip.key} delay={skip.delay} onDone={endSkip} />}
               {shout?.seat === seatIndex && <ShoutBalloon key={shout.key} mark={shout.mark} onDone={endShout} />}
             </div>
@@ -223,7 +278,13 @@ export function Table({ room, actions, muted, onToggleMute }: Props) {
         <DirectionSpinner direction={game.direction} />
         <div className={styles.piles}>
           <div className={styles.drawPile}>
-            <button ref={drawPileRef} className={styles.pile} aria-label="Draw a card" disabled={!game.canDraw || skip !== null} onClick={() => actions.move({ type: 'draw' })}>
+            <button
+              ref={drawPileRef}
+              className={styles.pile}
+              aria-label="Draw a card"
+              disabled={!game.canDraw || skip !== null}
+              onClick={() => actions.move({ type: 'draw' })}
+            >
               <Card card={null} />
             </button>
             {drawShout && <ShoutBalloon key={drawShout.key} mark={drawShout.mark} delay={drawShout.delay} onDone={endDrawShout} />}
@@ -231,10 +292,13 @@ export function Table({ room, actions, muted, onToggleMute }: Props) {
           <div ref={pileRef} data-testid="discard" role="img" aria-label={`Discard pile: ${cardLabel(pileCard)}`}>
             <Card card={pileCard} />
           </div>
-          {reveal && <ColourReveal key={reveal.key} colour={reveal.colour} delay={reveal.delay} onDone={endReveal} />}
+          {reveal && <ColorReveal key={reveal.key} color={reveal.color} delay={reveal.delay} onDone={endReveal} />}
         </div>
         <div className={styles.status}>
-          <span className={styles.pill}><span className={styles.dot} data-color={game.color} />{game.color}</span>
+          <span className={styles.pill}>
+            <span className={styles.dot} data-color={game.color} />
+            {game.color}
+          </span>
         </div>
         <p className={styles.lastAction} data-testid="last-action" aria-live="polite">
           {game.lastAction ? describeAction(game.lastAction, room.seats) : ' '}
@@ -249,20 +313,37 @@ export function Table({ room, actions, muted, onToggleMute }: Props) {
         )}
         <div className={styles.turnLine}>
           <span>{turnText()}</span>
-          <span className={styles.count}>{game.hand.length} {game.hand.length === 1 ? 'card' : 'cards'}</span>
-          <button className={styles.leave} onClick={leaveRoom}>Leave</button>
+          <span className={styles.count}>
+            {game.hand.length} {game.hand.length === 1 ? 'card' : 'cards'}
+          </span>
+          <button className={styles.leave} onClick={leaveRoom}>
+            Leave
+          </button>
         </div>
-        {myTurn && room.turnEndsAt && <TurnBar endsAt={room.turnEndsAt} />}
+        {myTurn && room.turnMsLeft !== null && <TurnBar key={room.turnEndsAt} msLeft={room.turnMsLeft} />}
         <div ref={actionsRef} className={styles.actions}>
           {game.canPass && <button onClick={() => actions.move({ type: 'pass' })}>Keep card</button>}
-          {game.canCallLast && <button className="primary" onClick={() => actions.move({ type: 'callLast' })}>LAST CARD!</button>}
-          {game.canCatch && <button className={styles.catch} onClick={() => actions.move({ type: 'catch' })}><span className={styles.catchMark} aria-hidden="true">!</span>Catch!</button>}
+          {game.canCallLast && (
+            <button className="primary" onClick={() => actions.move({ type: 'callLast' })}>
+              LAST CARD!
+            </button>
+          )}
+          {game.canCatch && (
+            <button className={styles.catch} onClick={() => actions.move({ type: 'catch' })}>
+              <span className={styles.catchMark} aria-hidden="true">
+                !
+              </span>
+              Catch!
+            </button>
+          )}
         </div>
         <Hand ref={handRef} view={game} myTurn={myTurn} onPlay={play} />
       </section>
 
       <div ref={frameRef} className={styles.turnFrame} aria-hidden="true" />
-      {drawFlights.map(f => <FlyingCard key={f.key} card={null} from={f.from} to={f.to} delay={f.delay} onDone={() => endDrawFlight(f.key)} />)}
+      {drawFlights.map(f => (
+        <FlyingCard key={f.key} card={null} from={f.from} to={f.to} delay={f.delay} onDone={() => endDrawFlight(f.key)} />
+      ))}
       {flight && <FlyingCard key={flight.card.id} card={flight.card} from={flight.from} to={flight.to} onDone={endFlight} />}
       {pendingWild !== null && <ColorPicker onPick={pickColor} onCancel={cancelWild} />}
       {room.phase === 'finished' && <RoundOver room={room} onPlayAgain={actions.start} />}

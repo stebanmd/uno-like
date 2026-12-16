@@ -3,8 +3,14 @@ import { useCallback, useEffect, useReducer } from 'react';
 import { clearRoomCode, getName, getPlayerId, getRoomCode, setName, setRoomCode } from './identity';
 import { socket } from './socket';
 
-export interface Notice { id: number; text: string }
-interface State { room: RoomView | null; notices: Notice[] }
+export interface Notice {
+  id: number;
+  text: string;
+}
+interface State {
+  room: RoomView | null;
+  notices: Notice[];
+}
 type Action = { type: 'room'; room: RoomView } | { type: 'notice'; text: string } | { type: 'dismiss'; id: number } | { type: 'reset' };
 
 let nextNoticeId = 1;
@@ -20,6 +26,11 @@ function reducer(state: State, action: Action): State {
     case 'reset':
       return { ...state, room: null };
   }
+}
+
+function hello(name: string) {
+  setName(name.trim());
+  return { playerId: getPlayerId(), name: name.trim() };
 }
 
 export function useRoom() {
@@ -55,10 +66,6 @@ export function useRoom() {
     };
   }, []);
 
-  const hello = (name: string) => {
-    setName(name.trim());
-    return { playerId: getPlayerId(), name: name.trim() };
-  };
   const report = (ack: Ack) => {
     if (!ack.ok) dispatch({ type: 'notice', text: ack.error });
   };
@@ -75,5 +82,3 @@ export function useRoom() {
     dismissNotice,
   };
 }
-
-export type RoomActions = ReturnType<typeof useRoom>;

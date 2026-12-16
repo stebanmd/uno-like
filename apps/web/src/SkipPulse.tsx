@@ -1,8 +1,11 @@
 import type { CSSProperties } from 'react';
-import { SKIP_HOLD_MS } from './audio/turnSound';
+import { SKIP_HOLD_MS } from './timing';
 import styles from './Table.module.css';
 
-interface Props { delay: number; onDone: () => void }
+interface Props {
+  delay: number;
+  onDone: () => void;
+}
 
 export function SkipPulse({ delay, onDone }: Props) {
   return (

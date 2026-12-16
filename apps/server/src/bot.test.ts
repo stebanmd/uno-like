@@ -13,13 +13,13 @@ it('bot sometimes forgets to call last card', () => {
   expect(chooseMove(gameViewFor(twoCards(), 0), () => 0.9)).toMatchObject({ type: 'play' });
 });
 
-it('bot prefers a matching colour over a wild', () => {
+it('bot prefers a matching color over a wild', () => {
   const red2 = card('number', 'red', 2);
   const s = makeState({ hands: [[card('wild', null), red2, card('number', 'green', 4)], [], [], []] });
   expect(chooseMove(gameViewFor(s, 0))).toEqual({ type: 'play', cardId: red2.id });
 });
 
-it('bot picks the colour it holds most for a wild', () => {
+it('bot picks the color it holds most for a wild', () => {
   const wild = card('wild', null);
   const s = makeState({ hands: [[wild, card('number', 'blue', 1), card('number', 'blue', 2), card('number', 'green', 3)], [], [], []] });
   expect(chooseMove(gameViewFor(s, 0))).toEqual({ type: 'play', cardId: wild.id, chosenColor: 'blue' });

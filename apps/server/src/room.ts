@@ -1,21 +1,33 @@
-import type { Ack, Move, Phase, RoomView } from '@lastcard/shared';
+import { MAX_SEATS, MIN_SEATS, type Ack, type Move, type Phase, type RoomView } from '@lastcard/shared';
+import { randomInt } from 'node:crypto';
 import type { Rng } from './engine/deck';
 import { chooseMove } from './bot';
-import { applyMove, createGame, legalMoves, type GameState } from './engine/game';
+import { applyMove, createGame, legalMoves, type GameState, type MoveResult } from './engine/game';
 import { gameViewFor } from './engine/view';
+import type { PlayEvent, PlayLogger } from './playLog';
 
 export interface RoomOptions {
-  turnMs: number; botDelayMs: [number, number]; solo?: boolean; rng?: Rng;
-  onUpdate: () => void; onNotice: (text: string) => void;
+  turnMs: number;
+  botDelayMs: [number, number];
+  solo?: boolean;
+  rng?: Rng;
+  onUpdate: () => void;
+  onNotice: (text: string) => void;
+  log?: PlayLogger;
 }
 
-export interface Seat { playerId: string | null; name: string; bot: boolean; takenOver: boolean; connected: boolean }
+interface Seat {
+  playerId: string | null;
+  name: string;
+  bot: boolean;
+  takenOver: boolean;
+  connected: boolean;
+}
 
-const MIN_SEATS = 4;
 const BOT_CATCH_MS: [number, number] = [1000, 2000];
-const MAX_SEATS = 6;
 const OK: Ack = { ok: true };
 const fail = (error: string): Ack => ({ ok: false, error });
+const secureRandom: Rng = () => randomInt(2 ** 47) / 2 ** 47;
 
 export class Room {
   seats: Seat[] = [];
@@ -30,8 +42,11 @@ export class Room {
   private catchTimer: ReturnType<typeof setTimeout> | null = null;
   private readonly rng: Rng;
 
-  constructor(readonly code: string, private readonly opts: RoomOptions) {
-    this.rng = opts.rng ?? Math.random;
+  constructor(
+    readonly code: string,
+    private readonly opts: RoomOptions,
+  ) {
+    this.rng = opts.rng ?? secureRandom;
   }
 
   join(playerId: string, name: string): Ack {
@@ -42,7 +57,7 @@ export class Room {
       this.opts.onUpdate();
       return OK;
     }
-    if (this.opts.solo && this.seats.length > 0) return fail('This is a private game');
+    if (this.opts.solo && this.seats.length > 0) return fail('No room with that code');
     if (this.phase !== 'lobby') return fail('The game has already started');
     if (this.seats.length >= MAX_SEATS) return fail('The room is full');
     this.seats.push({ playerId, name, bot: false, takenOver: false, connected: true });
@@ -88,12 +103,20 @@ export class Room {
   start(byPlayerId: string): Ack {
     if (this.hostId !== byPlayerId) return fail('Only the host can do that');
     if (this.phase === 'playing') return fail('The game has already started');
-    if (this.seats.length < MIN_SEATS || this.seats.length > MAX_SEATS) return fail(`Need ${MIN_SEATS} to ${MAX_SEATS} seats`);
+    if (this.seats.length < MIN_SEATS) return fail(`Need ${MIN_SEATS} to ${MAX_SEATS} seats`);
     for (const s of this.seats) if (s.takenOver && s.connected) s.takenOver = false;
     this.clearTimers();
     this.timedTurn = -1;
     this.game = createGame(this.seats.length, this.rng);
     this.phase = 'playing';
+    this.record({
+      type: 'start',
+      seats: this.seats.map(({ name, bot }) => ({ name, bot })),
+      host: this.seats[this.seatOf(byPlayerId)].name,
+      top: this.game.discard.at(-1),
+      color: this.game.color,
+      next: this.seats[this.game.turn].name,
+    });
     this.afterChange();
     return OK;
   }
@@ -102,9 +125,8 @@ export class Room {
     const seat = this.seatOf(playerId);
     if (seat < 0 || this.phase !== 'playing' || !this.game) return fail('There is no game to play');
     if (this.seats[seat].takenOver) return fail('A bot is playing for you until the next round');
-    const result = applyMove(this.game, seat, move, this.rng);
+    const result = this.apply(seat, move);
     if (!result.ok) return fail(result.error);
-    this.game = result.state;
     this.afterChange();
     return OK;
   }
@@ -123,7 +145,16 @@ export class Room {
       phase: this.phase,
       game,
       turnEndsAt: this.turnEndsAt,
+      turnMsLeft: this.turnEndsAt === null ? null : Math.max(0, this.turnEndsAt - Date.now()),
     };
+  }
+
+  holdsSeat(playerId: string): boolean {
+    return this.seatOf(playerId) >= 0;
+  }
+
+  hasOtherHumans(playerId: string): boolean {
+    return this.seats.some(s => s.playerId !== null && s.playerId !== playerId);
   }
 
   connectedHumans(): number {
@@ -150,8 +181,30 @@ export class Room {
     if (next) this.hostId = next.playerId;
   }
 
+  private record(event: PlayEvent): void {
+    this.opts.log?.(event);
+  }
+
+  private apply(seat: number, move: Move): MoveResult {
+    const result = applyMove(this.game!, seat, move, this.rng);
+    if (!result.ok) return result;
+    const game = (this.game = result.state);
+    this.record({
+      type: 'move',
+      ...game.lastAction,
+      name: this.seats[seat].name,
+      bot: this.isBot(seat),
+      color: game.color,
+      counts: game.hands.map(hand => hand.length),
+      next: this.seats[game.turn].name,
+    });
+    return result;
+  }
+
   private afterChange(): void {
-    if (this.game?.winner != null) {
+    const winner = this.game?.winner;
+    if (winner != null) {
+      this.record({ type: 'end', winner, name: this.seats[winner].name, turns: this.game!.turnCount });
       this.phase = 'finished';
       this.clearTimers();
       this.turnEndsAt = null;
@@ -167,8 +220,7 @@ export class Room {
     if (this.botTimer) clearTimeout(this.botTimer);
     this.botTimer = null;
     this.scheduleBotCatch(game);
-    const seat = this.seats[game.turn];
-    if (seat.bot || seat.takenOver) {
+    if (this.isBot(game.turn)) {
       this.clearTurnTimer();
       const [min, max] = this.opts.botDelayMs;
       this.botTimer = setTimeout(() => this.playBot(), min + this.rng() * (max - min));
@@ -185,9 +237,7 @@ export class Room {
     this.botTimer = null;
     const game = this.game!;
     const seat = game.turn;
-    let result = applyMove(game, seat, chooseMove(gameViewFor(game, seat), this.rng), this.rng);
-    if (!result.ok) result = applyMove(game, seat, legalMoves(game, seat)[0], this.rng);
-    if (result.ok) this.game = result.state;
+    if (!this.apply(seat, chooseMove(gameViewFor(game, seat), this.rng)).ok) this.apply(seat, legalMoves(game, seat)[0]);
     this.afterChange();
   }
 
@@ -208,9 +258,7 @@ export class Room {
 
   private botCatch(seat: number): void {
     this.catchTimer = null;
-    const result = applyMove(this.game!, seat, { type: 'catch' }, this.rng);
-    if (!result.ok) return;
-    this.game = result.state;
+    if (!this.apply(seat, { type: 'catch' }).ok) return;
     this.afterChange();
   }
 
@@ -223,6 +271,7 @@ export class Room {
     this.turnTimer = null;
     const seat = this.seats[seatIndex];
     seat.takenOver = true;
+    this.record({ type: 'takeOver', seat: seatIndex, name: seat.name });
     this.opts.onNotice(`${seat.name} is now played by a bot`);
     if (this.hostId === seat.playerId) this.handOverHost(seatIndex + 1);
     this.afterChange();

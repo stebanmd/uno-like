@@ -1,7 +1,10 @@
+import { mkdtempSync, writeFileSync } from 'node:fs';
 import type { AddressInfo } from 'node:net';
+import { tmpdir } from 'node:os';
+import { join as joinPath } from 'node:path';
 import type { Ack, ClientToServerEvents, RoomView, ServerToClientEvents } from '@lastcard/shared';
 import { io as connect, type Socket } from 'socket.io-client';
-import { createAppServer } from './server';
+import { createAppServer, type AppServerOptions } from './server';
 
 type Client = Socket<ServerToClientEvents, ClientToServerEvents>;
 
@@ -9,18 +12,24 @@ let app: ReturnType<typeof createAppServer>;
 let url: string;
 let clients: Client[];
 
-beforeEach(async () => {
-  app = createAppServer({ turnMs: 50, botDelayMs: [0, 0], roomIdleMs: 100 });
+async function serve(extra: Partial<AppServerOptions> = {}): Promise<void> {
+  app = createAppServer({ turnMs: 50, botDelayMs: [0, 0], roomIdleMs: 100, ...extra });
   await new Promise<void>(resolve => app.httpServer.listen(0, resolve));
   url = `http://localhost:${(app.httpServer.address() as AddressInfo).port}`;
-  clients = [];
-});
+}
 
-afterEach(async () => {
+async function stop(): Promise<void> {
   clients.forEach(c => c.disconnect());
   for (const room of app.rooms.values()) room.dispose();
   await app.io.close();
+}
+
+beforeEach(async () => {
+  clients = [];
+  await serve();
 });
+
+afterEach(stop);
 
 function client(): Client {
   const c: Client = connect(url, { transports: ['websocket'], forceNew: true });
@@ -71,7 +80,7 @@ it('plays a room to the end with timed-out humans and bots', async () => {
   c.emit('start');
   const v = await finished;
   expect(v.game!.winner).not.toBeNull();
-  expect(notices.some(n => /is now played by a bot$/.test(n))).toBe(true);
+  expect(notices.some(n => n.endsWith('is now played by a bot'))).toBe(true);
 });
 
 it('joins by a code typed in lower case with spaces', async () => {
@@ -120,4 +129,115 @@ it('starts a solo game with three bots', async () => {
   const v = await playing;
   expect(v.seats.map(s => s.bot)).toEqual([false, true, true, true]);
   expect(v.game!.hand).toHaveLength(7);
+});
+
+function solo(c: Client, playerId: string, name: string): Promise<Ack> {
+  return new Promise(resolve => c.emit('playSolo', { playerId, name }, resolve));
+}
+
+async function restartWith(extra: Partial<AppServerOptions>): Promise<void> {
+  await stop();
+  await serve(extra);
+}
+
+it('refuses new rooms once the server is full', async () => {
+  await restartWith({ maxRooms: 2 });
+  expect(await create(client(), 'p1', 'Ana')).toEqual({ ok: true });
+  expect(await create(client(), 'p2', 'Bea')).toEqual({ ok: true });
+  expect(await create(client(), 'p3', 'Cid')).toEqual({ ok: false, error: 'The server is full, try again later' });
+});
+
+it('closes the empty room you leave behind when you open another', async () => {
+  const c = client();
+  await create(c, 'p1', 'Ana');
+  await create(c, 'p1', 'Ana');
+  await solo(c, 'p1', 'Ana');
+  expect(app.rooms.size).toBe(1);
+});
+
+it('limits how often one address can open or join rooms', async () => {
+  await restartWith({ roomRequestsPerMinute: 3 });
+  const c = client();
+  for (let i = 0; i < 3; i++) expect(await create(c, 'p1', 'Ana')).toEqual({ ok: true });
+  expect(await join(client(), 'p2', 'Bea', 'ABCD')).toEqual({ ok: false, error: 'Too many attempts, wait a minute' });
+});
+
+it('keeps your seat when joining another room fails', async () => {
+  const ana = client();
+  const code = await createAndGetCode(ana, 'p1', 'Ana');
+  const bea = client();
+  const started = await createAndGetCode(bea, 'p2', 'Bea');
+  for (let i = 0; i < 3; i++) bea.emit('addBot');
+  const playing = nextRoom(bea, v => v.phase === 'playing');
+  bea.emit('start');
+  await playing;
+  expect((await join(ana, 'p1', 'Ana', started)).ok).toBe(false);
+  expect(app.rooms.get(code)!.seats[0].connected).toBe(true);
+});
+
+it('treats a solo game as if its code did not exist', async () => {
+  const owner = client();
+  const playing = nextRoom(owner, v => v.phase === 'playing');
+  await solo(owner, 'p1', 'Ana');
+  const { code } = await playing;
+  expect(await join(client(), 'p2', 'Bea', code)).toEqual({ ok: false, error: 'No room with that code' });
+});
+
+it('refuses sockets opened by other websites', async () => {
+  const stranger: Client = connect(url, { transports: ['websocket'], forceNew: true, extraHeaders: { Origin: 'http://evil.example' } });
+  clients.push(stranger);
+  await expect(
+    new Promise((resolve, reject) => {
+      stranger.on('connect', () => resolve(true));
+      stranger.on('connect_error', reject);
+    }),
+  ).rejects.toThrow('websocket error');
+});
+
+it('refuses oversized messages', async () => {
+  const c = client();
+  const dropped = new Promise(resolve => c.on('disconnect', resolve));
+  c.emit('createRoom', { playerId: 'p1', name: 'a'.repeat(100_000) }, () => {});
+  expect(await dropped).toBeTruthy();
+});
+
+it('serves the app page only to page requests and does not name its framework', async () => {
+  const staticDir = mkdtempSync(joinPath(tmpdir(), 'lastcard-'));
+  writeFileSync(joinPath(staticDir, 'index.html'), '<!doctype html>');
+  await restartWith({ staticDir });
+  const page = await fetch(`${url}/room/ABCD`, { headers: { Accept: 'text/html' } });
+  expect(page.status).toBe(200);
+  expect(page.headers.get('x-powered-by')).toBeNull();
+  expect(page.headers.get('x-content-type-options')).toBe('nosniff');
+  expect((await fetch(`${url}/assets/missing.js`, { headers: { Accept: '*/*' } })).status).toBe(404);
+  expect((await fetch(`${url}/`, { method: 'POST' })).status).toBe(404);
+});
+
+it('never rate-limits a player reconnecting to their seat in a running game', async () => {
+  await restartWith({ roomRequestsPerMinute: 3 });
+  const ana = client();
+  const code = await createAndGetCode(ana, 'p1', 'Ana');
+  const bea = client();
+  expect(await join(bea, 'p2', 'Bea', code)).toEqual({ ok: true });
+  expect((await join(client(), 'p3', 'Cid', 'ZZZZ')).ok).toBe(false);
+  for (let i = 0; i < 2; i++) ana.emit('addBot');
+  const playing = nextRoom(ana, v => v.phase === 'playing');
+  ana.emit('start');
+  await playing;
+  bea.disconnect();
+  expect(await join(client(), 'p2', 'Bea', code)).toEqual({ ok: true });
+});
+
+it('keeps a room while someone in it is only briefly offline', async () => {
+  const ana = client();
+  const code = await createAndGetCode(ana, 'p1', 'Ana');
+  const bea = client();
+  await join(bea, 'p2', 'Bea', code);
+  for (let i = 0; i < 2; i++) ana.emit('addBot');
+  const playing = nextRoom(ana, v => v.phase === 'playing');
+  ana.emit('start');
+  await playing;
+  bea.disconnect();
+  await create(ana, 'p1', 'Ana');
+  expect(app.rooms.has(code)).toBe(true);
 });

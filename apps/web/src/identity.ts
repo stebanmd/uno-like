@@ -24,5 +24,4 @@ export const clearRoomCode = (): void => localStorage.removeItem(ROOM);
 
 const MUTED = 'lc.muted';
 export const loadMuted = (): boolean => localStorage.getItem(MUTED) === '1';
-export const saveMuted = (muted: boolean): void =>
-  muted ? localStorage.setItem(MUTED, '1') : localStorage.removeItem(MUTED);
+export const saveMuted = (muted: boolean): void => (muted ? localStorage.setItem(MUTED, '1') : localStorage.removeItem(MUTED));

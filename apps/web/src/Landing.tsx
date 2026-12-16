@@ -48,7 +48,9 @@ export function Landing({ onSolo, onCreate, onJoin }: Props) {
     <main className={styles.landing}>
       <div className={styles.floating} aria-hidden="true">
         {FLOATING.map(card => (
-          <div key={card.id} className={styles.float}><Card card={card} /></div>
+          <div key={card.id} className={styles.float}>
+            <Card card={card} />
+          </div>
         ))}
       </div>
       <h1 className={styles.title}>Last Card</h1>
@@ -78,13 +80,15 @@ export function Landing({ onSolo, onCreate, onJoin }: Props) {
                 className={styles.code}
                 value={code}
                 onChange={e => setCode(e.target.value.toUpperCase().replace(/\s/g, ''))}
-                maxLength={6}
+                maxLength={4}
                 autoCapitalize="characters"
                 autoComplete="off"
                 spellCheck={false}
               />
             </label>
-            <button className="primary" disabled={!hasName || code.length !== 4}>Join room</button>
+            <button className="primary" disabled={!hasName || code.length !== 4}>
+              Join room
+            </button>
           </form>
         )}
       </div>

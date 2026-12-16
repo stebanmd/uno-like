@@ -163,18 +163,18 @@ it('a solo game never times out the human', () => {
   room.dispose();
 });
 
+const red = (value: number) => card('number', 'red', value);
+
+function soloRoomWithHand(rng: () => number) {
+  opts = { ...opts, botDelayMs: [5000, 5000], rng };
+  const room = humanRoom(['p1']);
+  room.start('p1');
+  const toPlay = red(1);
+  room.game = makeState({ hands: [[toPlay, red(2)], [red(3), red(4)], [red(5)], [red(6)]], turn: 0 });
+  return { room, toPlay };
+}
+
 describe('catching a missing last card call', () => {
-  const red = (value: number) => card('number', 'red', value);
-
-  function soloRoomWithHand(rng: () => number) {
-    opts = { ...opts, botDelayMs: [5000, 5000], rng };
-    const room = humanRoom(['p1']);
-    room.start('p1');
-    const toPlay = red(1);
-    room.game = makeState({ hands: [[toPlay, red(2)], [red(3), red(4)], [red(5)], [red(6)]], turn: 0 });
-    return { room, toPlay };
-  }
-
   it('a bot catches a human who forgot within 2 s', () => {
     const { room, toPlay } = soloRoomWithHand(() => 0);
     room.move('p1', { type: 'play', cardId: toPlay.id });
@@ -204,4 +204,34 @@ describe('catching a missing last card call', () => {
     expect(room.game!.hands[1]).toHaveLength(1);
     room.dispose();
   });
+});
+
+it('logs the round start, every move, take-overs and the winner', () => {
+  const log = vi.fn();
+  opts.log = log;
+  const room = humanRoom(['p1', 'p2']);
+  room.start('p1');
+  playUntilFinished(room);
+  const events = log.mock.calls.map(([event]) => event);
+  expect(events[0]).toMatchObject({
+    type: 'start',
+    seats: [{ name: 'Ana', bot: false }, { name: 'Bea', bot: false }, { bot: true }, { bot: true }],
+  });
+  expect(events).toContainEqual(expect.objectContaining({ type: 'takeOver', name: 'Bea' }));
+  expect(events).toContainEqual(
+    expect.objectContaining({ type: 'move', move: 'play', name: expect.any(String), counts: expect.any(Array) }),
+  );
+  expect(events.at(-1)).toEqual(
+    expect.objectContaining({ type: 'end', winner: room.game!.winner, name: room.seats[room.game!.winner!].name }),
+  );
+  room.dispose();
+});
+
+it('tells players how long the turn has left, so their own clocks do not matter', () => {
+  const room = humanRoom(['p1', 'p2']);
+  room.start('p1');
+  expect(room.viewFor('p1').turnMsLeft).toBe(15000);
+  vi.advanceTimersByTime(4000);
+  expect(room.viewFor('p1').turnMsLeft).toBe(11000);
+  room.dispose();
 });

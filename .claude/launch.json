@@ -4,9 +4,7 @@
     {
       "name": "last-card",
       "runtimeExecutable": "pnpm",
-      "runtimeArgs": [
-        "start"
-      ],
+      "runtimeArgs": ["start"],
       "env": {
         "PORT": "3200"
       },
@@ -15,11 +13,7 @@
     {
       "name": "storybook",
       "runtimeExecutable": "pnpm",
-      "runtimeArgs": [
-        "--filter",
-        "@lastcard/web",
-        "storybook"
-      ],
+      "runtimeArgs": ["--filter", "@lastcard/web", "storybook"],
       "port": 6006
     }
   ]

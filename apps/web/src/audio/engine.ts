@@ -7,10 +7,16 @@ const PUMP_MS = 25;
 const FADE_S = 1;
 const MUSIC_LEVEL = 0.35;
 
-interface Graph { ctx: AudioContext; master: GainNode; music: GainNode; sfx: GainNode; noise: AudioBuffer }
+interface Graph {
+  ctx: AudioContext;
+  master: GainNode;
+  music: GainNode;
+  sfx: GainNode;
+  noise: AudioBuffer;
+}
 
 let graph: Graph | null = null;
-let no: AudioBuffer | null = null;
+let skipClip: AudioBuffer | null = null;
 let defeat: AudioBuffer | null = null;
 let defeatPlaying: AudioBufferSourceNode | null = null;
 let muted = loadMuted();
@@ -35,7 +41,9 @@ function buildGraph(): Graph {
   const sfx = ctx.createGain();
   sfx.connect(master);
   const noise = ctx.createBuffer(1, ctx.sampleRate / 10, ctx.sampleRate);
-  noise.getChannelData(0).forEach((_, i, data) => { data[i] = Math.random() * 2 - 1; });
+  noise.getChannelData(0).forEach((_, i, data) => {
+    data[i] = Math.random() * 2 - 1;
+  });
   return { ctx, master, music, sfx, noise };
 }
 
@@ -138,7 +146,10 @@ export function stopDefeat(): void {
 }
 
 function whistle(g: Graph, at: number): void {
-  for (const [start, duration] of [[0, 0.12], [0.16, 0.34]]) {
+  for (const [start, duration] of [
+    [0, 0.12],
+    [0.16, 0.34],
+  ]) {
     const osc = g.ctx.createOscillator();
     osc.frequency.value = 2900;
     const trill = g.ctx.createOscillator();
@@ -169,8 +180,12 @@ export function unlockAudio(): void {
   }
   graph = buildGraph();
   if (musicWanted) startMusic(graph);
-  void loadSample(graph, '/sounds/no.mp3').then(buffer => { no = buffer; });
-  void loadSample(graph, '/sounds/defeat.mp3').then(buffer => { defeat = buffer; });
+  void loadSample(graph, '/sounds/no.mp3').then(buffer => {
+    skipClip = buffer;
+  });
+  void loadSample(graph, '/sounds/defeat.mp3').then(buffer => {
+    defeat = buffer;
+  });
 }
 
 export function setMusicOn(on: boolean): void {
@@ -192,7 +207,7 @@ export function playSfx(kind: Sfx, delayMs = 0): void {
   }
   if (kind === 'lastCard') return alarm(graph, at);
   if (kind === 'skip') {
-    if (no) sample(graph, no, at);
+    if (skipClip) sample(graph, skipClip, at);
     return;
   }
   if (kind === 'tick') {

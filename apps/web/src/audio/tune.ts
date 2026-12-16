@@ -1,7 +1,19 @@
-export type Voice = 'bass' | 'chord' | 'lead' | 'hat';
-export interface Note { voice: Voice; beat: number; length: number; midi: number }
-export interface Tune { bpm: number; beats: number; notes: Note[] }
-export interface ScheduledNote extends Note { time: number; duration: number }
+type Voice = 'bass' | 'chord' | 'lead' | 'hat';
+interface Note {
+  voice: Voice;
+  beat: number;
+  length: number;
+  midi: number;
+}
+interface Tune {
+  bpm: number;
+  beats: number;
+  notes: Note[];
+}
+export interface ScheduledNote extends Note {
+  time: number;
+  duration: number;
+}
 
 const BEATS_PER_BAR = 4;
 const HOLD = '_';
@@ -9,7 +21,12 @@ const REST = '.';
 type Slot = number | typeof HOLD | typeof REST;
 
 const BASS_ROOTS = [48, 45, 41, 43];
-const CHORDS = [[60, 64, 67], [57, 60, 64], [53, 57, 60], [55, 59, 62]];
+const CHORDS = [
+  [60, 64, 67],
+  [57, 60, 64],
+  [53, 57, 60],
+  [55, 59, 62],
+];
 const LEAD: Slot[][] = [
   [76, 79, HOLD, 76, 74, 72, 74, 76],
   [72, HOLD, 69, HOLD, 72, 76, 74, REST],
@@ -57,8 +74,9 @@ function leadBar(slots: Slot[], bar: number): Note[] {
 export const TUNE: Tune = {
   bpm: 110,
   beats: LEAD.length * BEATS_PER_BAR,
-  notes: LEAD.flatMap((slots, bar) => [...bassBar(bar), ...chordBar(bar), ...hatBar(bar), ...leadBar(slots, bar)])
-    .sort((a, b) => a.beat - b.beat),
+  notes: LEAD.flatMap((slots, bar) => [...bassBar(bar), ...chordBar(bar), ...hatBar(bar), ...leadBar(slots, bar)]).toSorted(
+    (a, b) => a.beat - b.beat,
+  ),
 };
 
 const secondsPerBeat = (tune: Tune): number => 60 / tune.bpm;

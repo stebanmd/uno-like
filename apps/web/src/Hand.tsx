@@ -4,7 +4,12 @@ import { Card } from './Card';
 import { cardLabel } from './cardLabel';
 import styles from './Table.module.css';
 
-interface Props { view: GameView; myTurn: boolean; onPlay: (card: CardData, from: DOMRect) => void; ref?: Ref<HTMLDivElement> }
+interface Props {
+  view: GameView;
+  myTurn: boolean;
+  onPlay: (card: CardData, from: DOMRect) => void;
+  ref?: Ref<HTMLDivElement>;
+}
 
 export function Hand({ view, myTurn, onPlay, ref }: Props) {
   return (

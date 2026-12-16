@@ -45,9 +45,11 @@ it('draw two makes the next seat draw 2 and skips it', () => {
   expect(next.turn).toBe(2);
 });
 
-it('wild four sets colour, gives 4, skips', () => {
+it('wild four sets color, gives 4, skips', () => {
   const c = card('wild4', null);
-  const next = ok(applyMove(makeState({ hands: [[c, card('number', 'blue', 1)], [], [], []] }), 0, { type: 'play', cardId: c.id, chosenColor: 'green' }));
+  const next = ok(
+    applyMove(makeState({ hands: [[c, card('number', 'blue', 1)], [], [], []] }), 0, { type: 'play', cardId: c.id, chosenColor: 'green' }),
+  );
   expect(next.color).toBe('green');
   expect(next.hands[1]).toHaveLength(4);
   expect(next.turn).toBe(2);
@@ -55,7 +57,9 @@ it('wild four sets colour, gives 4, skips', () => {
 
 it('wraps backwards with direction -1', () => {
   const c = card('number', 'red', 2);
-  const next = ok(applyMove(makeState({ direction: -1, hands: [[c, card('number', 'blue', 1)], [], [], []] }), 0, { type: 'play', cardId: c.id }));
+  const next = ok(
+    applyMove(makeState({ direction: -1, hands: [[c, card('number', 'blue', 1)], [], [], []] }), 0, { type: 'play', cardId: c.id }),
+  );
   expect(next.turn).toBe(3);
 });
 
@@ -83,7 +87,11 @@ it('keeps the turn after drawing a playable card, then pass moves on', () => {
 
 it('reshuffles the discard when the pile is empty', () => {
   const top = card('number', 'red', 5);
-  const s = makeState({ drawPile: [], discard: [card('number', 'blue', 1), card('number', 'blue', 2), top], hands: [[card('number', 'green', 9)], [], [], []] });
+  const s = makeState({
+    drawPile: [],
+    discard: [card('number', 'blue', 1), card('number', 'blue', 2), top],
+    hands: [[card('number', 'green', 9)], [], [], []],
+  });
   const next = ok(applyMove(s, 0, { type: 'draw' }));
   expect(next.discard).toEqual([top]);
   expect(next.drawPile.length + next.hands[0].length).toBe(3);

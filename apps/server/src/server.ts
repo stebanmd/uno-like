@@ -1,19 +1,45 @@
-import { createServer, type Server as HttpServer } from 'node:http';
-import { join } from 'node:path';
+import { randomInt } from 'node:crypto';
+import { createServer, type IncomingMessage, type Server as HttpServer } from 'node:http';
+import { extname, join } from 'node:path';
 import type { Ack, ClientToServerEvents, Hello, ServerToClientEvents } from '@lastcard/shared';
 import express from 'express';
 import { Server, type Socket } from 'socket.io';
+import { roundLog } from './playLog';
 import { Room } from './room';
 import { isMove, parseCode, parseHello } from './validate';
 
-interface SocketData { playerId?: string; code?: string }
+interface SocketData {
+  playerId?: string;
+  code?: string;
+}
 type AppSocket = Socket<ClientToServerEvents, ServerToClientEvents, Record<string, never>, SocketData>;
 
-export interface AppServerOptions { turnMs: number; botDelayMs: [number, number]; roomIdleMs?: number; staticDir?: string }
+export interface AppServerOptions {
+  turnMs: number;
+  botDelayMs: [number, number];
+  roomIdleMs?: number;
+  staticDir?: string;
+  maxRooms?: number;
+  roomRequestsPerMinute?: number;
+  logDir?: string;
+}
 
 const SOLO_BOTS = 3;
 const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 const fail = (error: string): Ack => ({ ok: false, error });
+const CODE_ATTEMPTS = 100;
+const MAX_MESSAGE_BYTES = 16_384;
+const MINUTE_MS = 60_000;
+
+function sameSite(req: IncomingMessage): boolean {
+  const origin = req.headers.origin;
+  if (!origin) return true;
+  try {
+    return new URL(origin).host === req.headers.host;
+  } catch {
+    return false;
+  }
+}
 
 export function createAppServer(opts: AppServerOptions): {
   httpServer: HttpServer;
@@ -21,16 +47,39 @@ export function createAppServer(opts: AppServerOptions): {
   rooms: Map<string, Room>;
 } {
   const app = express();
+  app.disable('x-powered-by');
+  app.use((_req, res, next) => {
+    res.set({ 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY', 'Referrer-Policy': 'no-referrer' });
+    next();
+  });
   if (opts.staticDir) {
     const staticDir = opts.staticDir;
     app.use(express.static(staticDir));
-    app.use((_req, res) => res.sendFile(join(staticDir, 'index.html')));
+    app.get('/{*page}', (req, res, next) => {
+      if (extname(req.path) || !req.accepts('html')) return next();
+      res.sendFile(join(staticDir, 'index.html'), error => error && res.status(404).end());
+    });
   }
   const httpServer = createServer(app);
-  const io = new Server<ClientToServerEvents, ServerToClientEvents, Record<string, never>, SocketData>(httpServer);
+  const io = new Server<ClientToServerEvents, ServerToClientEvents, Record<string, never>, SocketData>(httpServer, {
+    maxHttpBufferSize: MAX_MESSAGE_BYTES,
+    allowRequest: (req, callback) => callback(null, sameSite(req)),
+  });
   const rooms = new Map<string, Room>();
   const idleTimers = new Map<string, ReturnType<typeof setTimeout>>();
-  const roomIdleMs = opts.roomIdleMs ?? 5 * 60_000;
+  const roomIdleMs = opts.roomIdleMs ?? 5 * MINUTE_MS;
+  const maxRooms = opts.maxRooms ?? 200;
+  const roomRequestsPerMinute = opts.roomRequestsPerMinute ?? 20;
+  const roomRequests = new Map<string, number[]>();
+
+  function allowRoomRequest(address: string): boolean {
+    const now = Date.now();
+    const recent = (roomRequests.get(address) ?? []).filter(at => now - at < MINUTE_MS);
+    const allowed = recent.length < roomRequestsPerMinute;
+    if (allowed) recent.push(now);
+    roomRequests.set(address, recent);
+    return allowed;
+  }
 
   const socketsIn = (code: string): AppSocket[] =>
     [...(io.sockets.adapter.rooms.get(code) ?? [])].flatMap(id => io.sockets.sockets.get(id) ?? []);
@@ -41,21 +90,24 @@ export function createAppServer(opts: AppServerOptions): {
     for (const s of socketsIn(code)) if (s.data.playerId) s.emit('room', room.viewFor(s.data.playerId));
   }
 
-  function newCode(): string {
-    let code: string;
-    do code = Array.from({ length: 4 }, () => LETTERS[Math.floor(Math.random() * LETTERS.length)]).join('');
-    while (rooms.has(code));
-    return code;
+  function newCode(): string | null {
+    for (let attempt = 0; attempt < CODE_ATTEMPTS; attempt++) {
+      const code = Array.from({ length: 4 }, () => LETTERS[randomInt(LETTERS.length)]).join('');
+      if (!rooms.has(code)) return code;
+    }
+    return null;
   }
 
-  function openRoom(solo: boolean): Room {
-    const code = newCode();
+  function openRoom(solo: boolean): Room | null {
+    const code = rooms.size < maxRooms ? newCode() : null;
+    if (!code) return null;
     const room = new Room(code, {
       turnMs: opts.turnMs,
       botDelayMs: opts.botDelayMs,
       solo,
       onUpdate: () => broadcast(code),
       onNotice: text => io.to(code).emit('notice', text),
+      log: opts.logDir ? roundLog(opts.logDir, code) : undefined,
     });
     rooms.set(code, room);
     return room;
@@ -63,17 +115,23 @@ export function createAppServer(opts: AppServerOptions): {
 
   function closeIfEmpty(code: string): void {
     if (idleTimers.has(code)) return;
-    idleTimers.set(code, setTimeout(() => {
-      idleTimers.delete(code);
-      const room = rooms.get(code);
-      if (room && room.connectedHumans() === 0) {
-        room.dispose();
-        rooms.delete(code);
-      }
-    }, roomIdleMs));
+    idleTimers.set(
+      code,
+      setTimeout(() => {
+        idleTimers.delete(code);
+        if (rooms.get(code)?.connectedHumans() === 0) close(code);
+      }, roomIdleMs),
+    );
   }
 
-  function leave(socket: AppSocket): void {
+  function close(code: string): void {
+    clearTimeout(idleTimers.get(code));
+    idleTimers.delete(code);
+    rooms.get(code)?.dispose();
+    rooms.delete(code);
+  }
+
+  function leave(socket: AppSocket, closeNow = false): void {
     const { code, playerId } = socket.data;
     if (!code || !playerId) return;
     socket.leave(code);
@@ -81,16 +139,18 @@ export function createAppServer(opts: AppServerOptions): {
     const room = rooms.get(code);
     if (!room) return;
     if (!socketsIn(code).some(s => s.data.playerId === playerId)) room.disconnect(playerId);
-    if (room.connectedHumans() === 0) closeIfEmpty(code);
+    if (room.connectedHumans() > 0) return;
+    if (closeNow && !room.hasOtherHumans(playerId)) close(code);
+    else closeIfEmpty(code);
   }
 
   function enter(socket: AppSocket, room: Room, hello: Hello): Ack {
-    leave(socket);
     const result = room.join(hello.playerId, hello.name);
     if (!result.ok) {
       if (room.connectedHumans() === 0) closeIfEmpty(room.code);
       return result;
     }
+    if (socket.data.code !== room.code) leave(socket, true);
     socket.data.playerId = hello.playerId;
     socket.data.code = room.code;
     socket.join(room.code);
@@ -112,10 +172,20 @@ export function createAppServer(opts: AppServerOptions): {
       if (!result.ok) socket.emit('error', result.error);
     };
 
-    socket.on('playSolo', (payload, ack) => {
+    const roomRequest = (payload: unknown, ack: unknown, returning: (hello: Hello) => boolean = () => false): Hello | null => {
       const hello = parseHello(payload);
-      if (!hello) return reply(ack, fail('Please enter a name'));
+      if (!hello) reply(ack, fail('Please enter a name'));
+      else if (!returning(hello) && !allowRoomRequest(socket.handshake.address)) reply(ack, fail('Too many attempts, wait a minute'));
+      else return hello;
+      return null;
+    };
+    const serverFull = fail('The server is full, try again later');
+
+    socket.on('playSolo', (payload, ack) => {
+      const hello = roomRequest(payload, ack);
+      if (!hello) return;
       const room = openRoom(true);
+      if (!room) return reply(ack, serverFull);
       const result = enter(socket, room, hello);
       for (let i = 0; i < SOLO_BOTS; i++) room.addBot(hello.playerId);
       room.start(hello.playerId);
@@ -123,22 +193,24 @@ export function createAppServer(opts: AppServerOptions): {
     });
 
     socket.on('createRoom', (payload, ack) => {
-      const hello = parseHello(payload);
-      if (!hello) return reply(ack, fail('Please enter a name'));
-      reply(ack, enter(socket, openRoom(false), hello));
+      const hello = roomRequest(payload, ack);
+      if (!hello) return;
+      const room = openRoom(false);
+      reply(ack, room ? enter(socket, room, hello) : serverFull);
     });
 
     socket.on('joinRoom', (payload, ack) => {
-      const hello = parseHello(payload);
-      if (!hello) return reply(ack, fail('Please enter a name'));
       const code = parseCode((payload as { code?: unknown } | null)?.code);
       const room = code ? rooms.get(code) : undefined;
+      const hello = roomRequest(payload, ack, ({ playerId }) => room?.holdsSeat(playerId) ?? false);
+      if (!hello) return;
       reply(ack, room ? enter(socket, room, hello) : fail('No room with that code'));
     });
 
     socket.on('addBot', () => inRoom((room, playerId) => room.addBot(playerId)));
     socket.on('removeBot', seat =>
-      inRoom((room, playerId) => (Number.isInteger(seat) ? room.removeBot(playerId, seat) : fail('Bad seat'))));
+      inRoom((room, playerId) => (Number.isInteger(seat) ? room.removeBot(playerId, seat) : fail('Bad seat'))),
+    );
     socket.on('start', () => inRoom((room, playerId) => room.start(playerId)));
     socket.on('move', move => inRoom((room, playerId) => (isMove(move) ? room.move(playerId, move) : fail('Bad move'))));
     socket.on('disconnect', () => leave(socket));

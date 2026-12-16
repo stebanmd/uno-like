@@ -19,6 +19,7 @@ export function chooseMove(view: GameView, rng: Rng = Math.random): Move {
     playable.find(c => c.color !== null) ??
     playable.find(c => c.kind === 'wild') ??
     playable.find(c => c.kind === 'wild4');
-  if (pick) return pick.color ? { type: 'play', cardId: pick.id } : { type: 'play', cardId: pick.id, chosenColor: favouriteColor(view, pick) };
+  if (pick)
+    return pick.color ? { type: 'play', cardId: pick.id } : { type: 'play', cardId: pick.id, chosenColor: favouriteColor(view, pick) };
   return view.canDraw ? { type: 'draw' } : { type: 'pass' };
 }

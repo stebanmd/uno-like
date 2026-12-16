@@ -3,7 +3,9 @@ import { useState } from 'react';
 import { useSound } from '../audio/useSound';
 import { Table } from '../Table';
 
-interface Props { steps: RoomView[] }
+interface Props {
+  steps: RoomView[];
+}
 
 const ignoreMove = () => {};
 
@@ -16,8 +18,12 @@ function ScenarioRun({ steps, onRestart }: Props & { onRestart: () => void }) {
     <>
       <Table room={room} actions={{ move: ignoreMove, start: ignoreMove }} muted={sound.muted} onToggleMute={sound.toggleMuted} />
       <div style={{ position: 'fixed', top: 8, left: 8, zIndex: 30, display: 'flex', gap: 8, alignItems: 'center' }}>
-        <span>Step {step + 1} of {steps.length}</span>
-        <button className="primary" disabled={last} onClick={() => setStep(step + 1)}>Next</button>
+        <span>
+          Step {step + 1} of {steps.length}
+        </span>
+        <button className="primary" disabled={last} onClick={() => setStep(step + 1)}>
+          Next
+        </button>
         <button onClick={onRestart}>Restart</button>
       </div>
     </>

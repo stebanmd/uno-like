@@ -4,7 +4,10 @@ import { useEffect } from 'react';
 import { leaveRoom } from './socket';
 import styles from './Table.module.css';
 
-interface Props { room: RoomView; onPlayAgain: () => void }
+interface Props {
+  room: RoomView;
+  onPlayAgain: () => void;
+}
 
 function celebrate(): void {
   const burst = { particleCount: 90, spread: 70, startVelocity: 55, disableForReducedMotion: true, zIndex: 20 };
@@ -31,7 +34,9 @@ export function RoundOver({ room, onPlayAgain }: Props) {
         <h2>{youWon ? 'You win!' : winner ? `${winner.name} wins` : 'Round over'}</h2>
         {!youWon && winner && <p className={styles.consolation}>Better luck next time…</p>}
         {room.you === room.hostSeat ? (
-          <button className="primary" autoFocus onClick={onPlayAgain}>Play again</button>
+          <button className="primary" autoFocus onClick={onPlayAgain}>
+            Play again
+          </button>
         ) : (
           <p className={styles.waiting}>Waiting for the host…</p>
         )}

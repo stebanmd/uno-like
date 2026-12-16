@@ -8,7 +8,15 @@ function ok(r: MoveResult): GameState {
 
 function uncalledLastCard(): GameState {
   const r1 = card('number', 'red', 1);
-  return ok(applyMove(makeState({ hands: [[r1, card('number', 'blue', 2)], [card('number', 'red', 8), card('number', 'red', 9), card('number', 'blue', 9)], [], []] }), 0, { type: 'play', cardId: r1.id }));
+  return ok(
+    applyMove(
+      makeState({
+        hands: [[r1, card('number', 'blue', 2)], [card('number', 'red', 8), card('number', 'red', 9), card('number', 'blue', 9)], [], []],
+      }),
+      0,
+      { type: 'play', cardId: r1.id },
+    ),
+  );
 }
 
 it('a called last card cannot be caught', () => {
@@ -56,7 +64,11 @@ it('a late call closes the window', () => {
 });
 
 it('drawing resets an earlier call', () => {
-  const s = makeState({ saidLast: [true, false, false, false], drawPile: [card('number', 'green', 2)], hands: [[card('number', 'blue', 1), card('number', 'blue', 2)], [], [], []] });
+  const s = makeState({
+    saidLast: [true, false, false, false],
+    drawPile: [card('number', 'green', 2)],
+    hands: [[card('number', 'blue', 1), card('number', 'blue', 2)], [], [], []],
+  });
   const next = ok(applyMove(s, 0, { type: 'draw' }));
   expect(next.saidLast[0]).toBe(false);
 });

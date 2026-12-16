@@ -1,7 +1,11 @@
 import type { CSSProperties } from 'react';
 import styles from './Table.module.css';
 
-interface Props { mark: string; delay?: number; onDone: () => void }
+interface Props {
+  mark: string;
+  delay?: number;
+  onDone: () => void;
+}
 
 export function ShoutBalloon({ mark, delay = 0, onDone }: Props) {
   return (

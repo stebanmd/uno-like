@@ -11,11 +11,14 @@ it('deals 7 to each seat and starts on a number card', () => {
   expect(s.drawPile.length + s.discard.length + 28).toBe(108);
 });
 
-it('allows matching colour, matching number and wilds in four colours', () => {
-  const red9 = card('number', 'red', 9), blue5 = card('number', 'blue', 5), green7 = card('number', 'green', 7), wild = card('wild', null);
+it('allows matching color, matching number and wilds in four colors', () => {
+  const red9 = card('number', 'red', 9),
+    blue5 = card('number', 'blue', 5),
+    green7 = card('number', 'green', 7),
+    wild = card('wild', null);
   const moves = legalMoves(makeState({ hands: [[red9, blue5, green7, wild], [], [], []] }), 0);
   const plays = moves.flatMap(m => (m.type === 'play' ? [m.cardId] : []));
-  expect(plays.sort()).toEqual([red9.id, blue5.id, wild.id, wild.id, wild.id, wild.id].sort());
+  expect(plays.toSorted()).toEqual([red9.id, blue5.id, wild.id, wild.id, wild.id, wild.id].toSorted());
   expect(moves).toContainEqual({ type: 'draw' });
   expect(moves).not.toContainEqual({ type: 'pass' });
 });
@@ -26,20 +29,21 @@ it('matches action cards by kind', () => {
   expect(legalMoves(s, 0)).toContainEqual({ type: 'play', cardId: blueSkip.id });
 });
 
-it('follows the chosen colour after a wild', () => {
+it('follows the chosen color after a wild', () => {
   const g = card('number', 'green', 2);
   const s = makeState({ discard: [card('wild', null)], color: 'green', hands: [[g], [], [], []] });
   expect(legalMoves(s, 0)).toContainEqual({ type: 'play', cardId: g.id });
 });
 
-it('allows wild draw four even when holding the current colour', () => {
+it('allows wild draw four even when holding the current color', () => {
   const w4 = card('wild4', null);
   const s = makeState({ hands: [[card('number', 'red', 1), w4], [], [], []] });
   expect(legalMoves(s, 0)).toContainEqual({ type: 'play', cardId: w4.id, chosenColor: 'blue' });
 });
 
 it('after drawing offers only that card or pass', () => {
-  const drawn = card('number', 'red', 3), other = card('number', 'red', 4);
+  const drawn = card('number', 'red', 3),
+    other = card('number', 'red', 4);
   const s = makeState({ hands: [[other, drawn], [], [], []], drawnCardId: drawn.id });
   expect(legalMoves(s, 0)).toEqual(expect.arrayContaining([{ type: 'play', cardId: drawn.id }, { type: 'pass' }]));
   expect(legalMoves(s, 0)).not.toContainEqual({ type: 'play', cardId: other.id });

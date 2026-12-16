@@ -19,6 +19,6 @@ it('builds the 108-card deck', () => {
 it('shuffle returns a permutation and leaves the input alone', () => {
   const input = [1, 2, 3, 4, 5];
   const out = shuffle(input, mulberry32(1));
-  expect([...out].sort()).toEqual(input);
+  expect(out.toSorted()).toEqual(input);
   expect(input).toEqual([1, 2, 3, 4, 5]);
 });

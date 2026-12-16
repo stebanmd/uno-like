@@ -2,12 +2,22 @@ import type { Card, GameView, LastAction, Phase, RoomView } from '@lastcard/shar
 import { loadMuted, saveMuted } from '../identity';
 import { turnSound } from './turnSound';
 
-const view = (turn: number, phase: Phase = 'playing', you = 0): RoomView =>
-  ({ you, phase, game: { turn } as GameView }) as RoomView;
+const view = (turn: number, phase: Phase = 'playing', you = 0): RoomView => ({ you, phase, game: { turn } as GameView }) as RoomView;
 
 const skip: Card = { id: 8, kind: 'skip', color: 'red', value: null };
 const skipped = (from: number, turn: number): RoomView =>
-  ({ you: 0, phase: 'playing', game: { turn, top: skip, lastAction: { seat: from, move: 'play', card: skip }, counts: [5, 5, 5, 5], direction: 1, winner: null } as GameView }) as RoomView;
+  ({
+    you: 0,
+    phase: 'playing',
+    game: {
+      turn,
+      top: skip,
+      lastAction: { seat: from, move: 'play', card: skip },
+      counts: [5, 5, 5, 5],
+      direction: 1,
+      winner: null,
+    } as GameView,
+  }) as RoomView;
 const before = (turn: number): RoomView =>
   ({ you: 0, phase: 'playing', game: { turn, top: { ...skip, id: 1, kind: 'number', value: 3 } } as GameView }) as RoomView;
 
@@ -19,10 +29,12 @@ it('chimes when you open a round', () => expect(turnSound(null, view(0))).toEqua
 it('stays quiet when someone else opens a round', () => expect(turnSound(view(2, 'lobby'), view(1))).toEqual([]));
 it('says no when the played skip lands', () => expect(turnSound(before(0), skipped(0, 2))).toEqual([{ sfx: 'skip', delayMs: 350 }]));
 it('chimes your turn after the skip pulse ends', () =>
-  expect(turnSound(before(2), skipped(2, 0))).toEqual([{ sfx: 'skip', delayMs: 350 }, { sfx: 'yourTurn', delayMs: 950 }]));
+  expect(turnSound(before(2), skipped(2, 0))).toEqual([
+    { sfx: 'skip', delayMs: 350 },
+    { sfx: 'yourTurn', delayMs: 950 },
+  ]));
 
-const shouted = (lastAction: LastAction): RoomView =>
-  ({ you: 0, phase: 'playing', game: { turn: 1, lastAction } as GameView }) as RoomView;
+const shouted = (lastAction: LastAction): RoomView => ({ you: 0, phase: 'playing', game: { turn: 1, lastAction } as GameView }) as RoomView;
 const quiet = shouted({ seat: 1, move: 'draw' });
 
 it('sounds the alarm when someone else calls last card', () =>

@@ -1,7 +1,13 @@
 import type { Card, Color, GameView } from '@lastcard/shared';
 
-export interface Flight { card: Card; fromSeat: number }
-export interface Draw { seat: number; count: number }
+interface Flight {
+  card: Card;
+  fromSeat: number;
+}
+export interface Draw {
+  seat: number;
+  count: number;
+}
 
 export function playToAnimate(prev: GameView | null, next: GameView): Flight | null {
   if (!prev || next.lastAction?.move !== 'play' || next.top.id === prev.top.id) return null;
@@ -13,7 +19,7 @@ export function drawsToAnimate(prev: GameView | null, next: GameView): Draw[] {
   return next.counts.flatMap((count, seat) => (count > prev.counts[seat] ? [{ seat, count: count - prev.counts[seat] }] : []));
 }
 
-export function revealedColour(prev: GameView | null, next: GameView, you: number): Color | null {
+export function revealedColor(prev: GameView | null, next: GameView, you: number): Color | null {
   const play = playToAnimate(prev, next);
   return play && play.card.color === null && play.fromSeat !== you ? next.color : null;
 }
@@ -25,7 +31,10 @@ export function skippedSeat(prev: GameView | null, next: GameView): number | nul
   return (play.fromSeat + next.direction + seats) % seats;
 }
 
-export interface Shout { seat: number; mark: '1' | '!' }
+export interface Shout {
+  seat: number;
+  mark: '1' | '!';
+}
 
 export function shoutToShow(prev: GameView | null, next: GameView): Shout | null {
   const action = next.lastAction;

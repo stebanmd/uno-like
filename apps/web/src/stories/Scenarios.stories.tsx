@@ -35,8 +35,21 @@ const justPlayed = num('red', 8);
 export const YouGetCaught: Story = {
   args: {
     steps: [
-      makeRoom({ hand: [forgotten], top: justPlayed, turn: 1, counts: [1, 6, 6, 6], canCallLast: true, lastAction: { seat: 0, move: 'play', card: justPlayed } }),
-      makeRoom({ hand: [forgotten, num('green', 2), num('yellow', 6)], top: justPlayed, turn: 1, counts: [3, 6, 6, 6], lastAction: { seat: 1, move: 'catch', target: 0 } }),
+      makeRoom({
+        hand: [forgotten],
+        top: justPlayed,
+        turn: 1,
+        counts: [1, 6, 6, 6],
+        canCallLast: true,
+        lastAction: { seat: 0, move: 'play', card: justPlayed },
+      }),
+      makeRoom({
+        hand: [forgotten, num('green', 2), num('yellow', 6)],
+        top: justPlayed,
+        turn: 1,
+        counts: [3, 6, 6, 6],
+        lastAction: { seat: 1, move: 'catch', target: 0 },
+      }),
     ],
   },
   play: async ({ canvasElement }) => {
@@ -52,7 +65,14 @@ export const DrawFourOnABot: Story = {
   args: {
     steps: [
       makeRoom({ hand, top: opening, turn: 1, counts: [5, 6, 6, 6] }),
-      makeRoom({ hand, top: drawFour, color: 'blue', turn: 3, counts: [5, 5, 10, 6], lastAction: { seat: 1, move: 'play', card: drawFour } }),
+      makeRoom({
+        hand,
+        top: drawFour,
+        color: 'blue',
+        turn: 3,
+        counts: [5, 5, 10, 6],
+        lastAction: { seat: 1, move: 'play', card: drawFour },
+      }),
     ],
   },
   play: async ({ canvasElement }) => {
@@ -66,14 +86,27 @@ export const BotCallsLastCard: Story = {
   args: {
     steps: [
       makeRoom({ hand, top: opening, turn: 2, counts: [5, 6, 2, 6] }),
-      makeRoom({ hand, top: secondLast, turn: 3, counts: [5, 6, 1, 6], canCatch: true, lastAction: { seat: 2, move: 'play', card: secondLast } }),
+      makeRoom({
+        hand,
+        top: secondLast,
+        turn: 3,
+        counts: [5, 6, 1, 6],
+        canCatch: true,
+        lastAction: { seat: 2, move: 'play', card: secondLast },
+      }),
       makeRoom({ hand, top: secondLast, turn: 3, counts: [5, 6, 1, 6], lastAction: { seat: 2, move: 'callLast' } }),
     ],
   },
   play: async ({ canvasElement }) => {
     await pressNext(canvasElement);
     await pressNext(canvasElement);
-    await waitFor(() => expect(within(canvasElement).getAllByTestId('shout').map(s => s.textContent)).toContain('1'));
+    await waitFor(() =>
+      expect(
+        within(canvasElement)
+          .getAllByTestId('shout')
+          .map(s => s.textContent),
+      ).toContain('1'),
+    );
   },
 };
 
@@ -82,7 +115,10 @@ export const YouWin: Story = {
   args: {
     steps: [
       makeRoom(yourTurn({ hand: [winningCard], top: opening, counts: [1, 6, 6, 6] })),
-      makeRoom({ hand: [], top: winningCard, turn: 0, counts: [0, 6, 6, 6], winner: 0, lastAction: { seat: 0, move: 'play', card: winningCard } }, { phase: 'finished' }),
+      makeRoom(
+        { hand: [], top: winningCard, turn: 0, counts: [0, 6, 6, 6], winner: 0, lastAction: { seat: 0, move: 'play', card: winningCard } },
+        { phase: 'finished' },
+      ),
     ],
   },
   play: async ({ canvasElement }) => {
@@ -96,7 +132,17 @@ export const YouLose: Story = {
   args: {
     steps: [
       makeRoom({ hand, top: opening, turn: 3, counts: [5, 6, 6, 1] }),
-      makeRoom({ hand, top: botWinningCard, turn: 3, counts: [5, 6, 6, 0], winner: 3, lastAction: { seat: 3, move: 'play', card: botWinningCard } }, { phase: 'finished' }),
+      makeRoom(
+        {
+          hand,
+          top: botWinningCard,
+          turn: 3,
+          counts: [5, 6, 6, 0],
+          winner: 3,
+          lastAction: { seat: 3, move: 'play', card: botWinningCard },
+        },
+        { phase: 'finished' },
+      ),
     ],
   },
   play: async ({ canvasElement }) => {

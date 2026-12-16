@@ -1,6 +1,14 @@
 export type Color = 'red' | 'yellow' | 'green' | 'blue';
+export const COLORS: readonly Color[] = ['red', 'yellow', 'green', 'blue'];
+export const MIN_SEATS = 4;
+export const MAX_SEATS = 6;
 export type CardKind = 'number' | 'skip' | 'reverse' | 'draw2' | 'wild' | 'wild4';
-export interface Card { id: number; kind: CardKind; color: Color | null; value: number | null }
+export interface Card {
+  id: number;
+  kind: CardKind;
+  color: Color | null;
+  value: number | null;
+}
 
 export type Move =
   | { type: 'play'; cardId: number; chosenColor?: Color }
@@ -9,23 +17,53 @@ export type Move =
   | { type: 'callLast' }
   | { type: 'catch' };
 
-export interface LastAction { seat: number; move: Move['type']; card?: Card; target?: number }
-
-export interface GameView {
-  hand: Card[]; counts: number[]; top: Card; color: Color; turn: number; direction: 1 | -1;
-  drawPileCount: number; winner: number | null; lastAction: LastAction | null;
-  playable: number[]; canDraw: boolean; canPass: boolean; canCallLast: boolean; canCatch: boolean;
+export interface LastAction {
+  seat: number;
+  move: Move['type'];
+  card?: Card;
+  target?: number;
 }
 
-export interface SeatView { name: string; bot: boolean; takenOver: boolean; connected: boolean }
+export interface GameView {
+  hand: Card[];
+  counts: number[];
+  top: Card;
+  color: Color;
+  turn: number;
+  direction: 1 | -1;
+  drawPileCount: number;
+  winner: number | null;
+  lastAction: LastAction | null;
+  playable: number[];
+  canDraw: boolean;
+  canPass: boolean;
+  canCallLast: boolean;
+  canCatch: boolean;
+}
+
+export interface SeatView {
+  name: string;
+  bot: boolean;
+  takenOver: boolean;
+  connected: boolean;
+}
 export type Phase = 'lobby' | 'playing' | 'finished';
 export interface RoomView {
-  code: string; you: number; hostSeat: number; seats: SeatView[];
-  phase: Phase; game: GameView | null; turnEndsAt: number | null;
+  code: string;
+  you: number;
+  hostSeat: number;
+  seats: SeatView[];
+  phase: Phase;
+  game: GameView | null;
+  turnEndsAt: number | null;
+  turnMsLeft: number | null;
 }
 
 export type Ack = { ok: true } | { ok: false; error: string };
-export interface Hello { playerId: string; name: string }
+export interface Hello {
+  playerId: string;
+  name: string;
+}
 
 export interface ClientToServerEvents {
   playSolo(p: Hello, ack: (a: Ack) => void): void;

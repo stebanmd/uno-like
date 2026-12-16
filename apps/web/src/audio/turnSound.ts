@@ -1,11 +1,12 @@
 import type { RoomView } from '@lastcard/shared';
-import { shoutToShow, skippedSeat } from '../flight';
-import { FLIGHT_MS } from '../FlyingCard';
+import { shoutToShow, skippedSeat } from '../tableEvents';
+import { FLIGHT_MS, SKIP_HOLD_MS } from '../timing';
 
 export type Sfx = 'tick' | 'yourTurn' | 'skip' | 'lastCard' | 'whistle' | 'victory' | 'defeat';
-export interface Cue { sfx: Sfx; delayMs: number }
-
-export const SKIP_HOLD_MS = 600;
+interface Cue {
+  sfx: Sfx;
+  delayMs: number;
+}
 
 export function turnSound(prev: RoomView | null, next: RoomView): Cue[] {
   const winner = next.game?.winner;

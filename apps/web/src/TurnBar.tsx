@@ -1,9 +1,11 @@
+import { useState } from 'react';
 import styles from './Table.module.css';
 
-export function TurnBar({ endsAt }: { endsAt: number }) {
+export function TurnBar({ msLeft }: { msLeft: number }) {
+  const [duration] = useState(msLeft);
   return (
     <div className={styles.turnBar} aria-hidden="true">
-      <div key={endsAt} style={{ animationDuration: `${Math.max(0, endsAt - Date.now())}ms` }} />
+      <div style={{ animationDuration: `${duration}ms` }} />
     </div>
   );
 }

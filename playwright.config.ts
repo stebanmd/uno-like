@@ -1,3 +1,4 @@
+import { resolve } from 'node:path';
 import { defineConfig, devices } from '@playwright/test';
 
 export default defineConfig({
@@ -7,7 +8,7 @@ export default defineConfig({
   webServer: {
     command: 'pnpm build && pnpm start',
     url: 'http://localhost:3100',
-    env: { PORT: '3100', LASTCARD_TURN_MS: '2000' },
+    env: { PORT: '3100', LASTCARD_TURN_MS: '2000', LASTCARD_LOG_DIR: resolve('test-results/logs') },
     reuseExistingServer: false,
     timeout: 120000,
   },
