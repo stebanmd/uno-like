@@ -1,4 +1,5 @@
 import {
+  DEFAULT_RULES,
   MAX_SEATS,
   MIN_SEATS,
   timeline,
@@ -8,6 +9,7 @@ import {
   type Move,
   type Phase,
   type RoomView,
+  type Rules,
 } from '@lastcard/shared';
 import { randomInt } from 'node:crypto';
 import { BOT_NAMES } from './botNames';
@@ -21,6 +23,7 @@ export interface RoomOptions {
   turnMs: number;
   botDelayMs: [number, number];
   solo?: boolean;
+  rules?: Rules;
   rng?: Rng;
   onUpdate: () => void;
   onNotice: (text: string) => void;
@@ -42,19 +45,24 @@ const CARDS_GIVEN: Partial<Record<CardKind, number>> = { draw2: 2, wild4: 4 };
 
 const cardsInHands = (state: GameState) => state.hands.reduce((total, hand) => total + hand.length, 0);
 
-function handGrowthOwed(action: LastAction | null): number {
-  if (action?.move === 'draw') return 1;
+const cardsGiven = (action: LastAction, state: GameState) => (state.stacking ? 0 : (CARDS_GIVEN[action.card!.kind] ?? 0));
+
+function handGrowthOwed(state: GameState): number {
+  const action = state.lastAction;
+  if (action?.move === 'draw') return action.count ?? 1;
   if (action?.move === 'catch') return 2;
-  if (action?.move === 'play' && action.card) return (CARDS_GIVEN[action.card.kind] ?? 0) - 1;
+  if (action?.move === 'play' && action.card) return cardsGiven(action, state) - 1;
   return 0;
 }
 
-function animationsAfter(action: LastAction | null): number {
+function animationsAfter(state: GameState): number {
+  const action = state.lastAction;
   if (!action) return 0;
-  if (action.move === 'catch' || action.move === 'draw') return timeline({ type: action.move }).endsAt;
+  if (action.move === 'draw') return timeline({ type: 'draw', count: action.count }).endsAt;
+  if (action.move === 'catch') return timeline({ type: 'catch' }).endsAt;
   if (action.move !== 'play' || !action.card) return 0;
   const { kind, color } = action.card;
-  return timeline({ type: 'play', kind, draws: CARDS_GIVEN[kind] ?? 0, reveal: color === null }).endsAt;
+  return timeline({ type: 'play', kind, draws: cardsGiven(action, state), reveal: color === null }).endsAt;
 }
 const OK: Ack = { ok: true };
 const fail = (error: string): Ack => ({ ok: false, error });
@@ -74,6 +82,7 @@ export class Room {
   private catchTimer: ReturnType<typeof setTimeout> | null = null;
   private readonly rng: Rng;
   private readonly botNames: string[];
+  readonly rules: Rules;
 
   constructor(
     readonly code: string,
@@ -81,6 +90,7 @@ export class Room {
   ) {
     this.rng = opts.rng ?? secureRandom;
     this.botNames = shuffle(BOT_NAMES, this.rng);
+    this.rules = opts.rules ?? DEFAULT_RULES;
   }
 
   join(playerId: string, name: string): Ack {
@@ -143,13 +153,14 @@ export class Room {
     for (const s of this.seats) if (s.playerId) s.takenOver = !s.connected;
     this.clearTimers();
     this.timedTurn = -1;
-    this.game = createGame(this.seats.length, this.rng);
+    this.game = createGame(this.seats.length, this.rng, this.rules);
     this.phase = 'playing';
     this.startedAt = Date.now();
     this.record({
       type: 'start',
       seats: this.seats.map(({ name, bot }) => ({ name, bot })),
       host: this.seats[this.seatOf(byPlayerId)].name,
+      rules: this.rules,
       top: this.game.discard.at(-1),
       color: this.game.color,
       next: this.seats[this.game.turn].name,
@@ -164,7 +175,7 @@ export class Room {
     if (this.seats[seat].takenOver) return fail('A bot is playing for you until the next round');
     const result = this.apply(seat, move);
     if (!result.ok) return fail(result.error);
-    this.afterChange(animationsAfter(result.state.lastAction));
+    this.afterChange(animationsAfter(result.state));
     return OK;
   }
 
@@ -190,6 +201,7 @@ export class Room {
       hostSeat: this.hostId === null ? -1 : this.seatOf(this.hostId),
       seats: this.seats.map(({ name, bot, takenOver, connected }) => ({ name, bot, takenOver, connected })),
       phase: this.phase,
+      rules: this.rules,
       game,
       turnEndsAt: this.turnEndsAt,
       turnMs: this.opts.turnMs,
@@ -253,7 +265,7 @@ export class Room {
     if (!result.ok) return result;
     const game = (this.game = result.state);
     if (game.drawPile.length > before.drawPile.length) this.record({ type: 'reshuffle', drawPile: game.drawPile.length });
-    if (cardsInHands(game) - cardsInHands(before) < handGrowthOwed(game.lastAction)) this.record({ type: 'deckEmpty' });
+    if (cardsInHands(game) - cardsInHands(before) < handGrowthOwed(game)) this.record({ type: 'deckEmpty' });
     this.record({
       type: 'move',
       ...game.lastAction,
@@ -309,7 +321,7 @@ export class Room {
     const game = this.game!;
     const seat = game.turn;
     if (!this.apply(seat, chooseMove(gameViewFor(game, seat), this.rng)).ok) this.apply(seat, legalMoves(game, seat)[0]);
-    this.afterChange(animationsAfter(this.game!.lastAction));
+    this.afterChange(animationsAfter(this.game!));
   }
 
   private isBot(seat: number): boolean {
@@ -330,7 +342,7 @@ export class Room {
   private botCatch(seat: number): void {
     this.catchTimer = null;
     if (!this.apply(seat, { type: 'catch' }).ok) return;
-    this.afterChange(animationsAfter(this.game!.lastAction));
+    this.afterChange(animationsAfter(this.game!));
   }
 
   private clearCatchTimer(): void {

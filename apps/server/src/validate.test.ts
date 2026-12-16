@@ -1,4 +1,4 @@
-import { isMove, parseCode, parseHello } from './validate';
+import { isMove, parseCode, parseHello, parseRules } from './validate';
 
 it('rejects blank names and trims long ones to 20 characters', () => {
   expect(parseHello({ playerId: 'x', name: '   ' })).toBeNull();
@@ -37,4 +37,11 @@ it('never cuts a name in the middle of an emoji', () => {
   const name = parseHello({ playerId: 'x', name: `${'a'.repeat(19)}😀😀` })!.name;
   expect([...name]).toHaveLength(20);
   expect(name.endsWith('😀')).toBe(true);
+});
+
+it('reads house rules and falls back to the standard rules', () => {
+  expect(parseRules({ stacking: true })).toEqual({ stacking: true });
+  expect(parseRules({ stacking: false })).toEqual({ stacking: false });
+  expect(parseRules({ stacking: 'yes' })).toEqual({ stacking: false });
+  expect(parseRules(undefined)).toEqual({ stacking: false });
 });

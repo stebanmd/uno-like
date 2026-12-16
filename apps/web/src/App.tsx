@@ -1,7 +1,10 @@
+import type { Rules } from '@lastcard/shared';
 import { useState } from 'react';
 import { useSound } from './audio/useSound';
 import { Landing } from './Landing';
 import { Lobby } from './Lobby';
+import { loadRules, saveRules } from './rules';
+import { Setup } from './Setup';
 import { loadStats, useRecordRounds } from './stats';
 import { StatsScreen } from './StatsScreen';
 import { Table } from './Table';
@@ -13,9 +16,26 @@ export function App() {
   const sound = useSound(r.room);
   const [showStats, setShowStats] = useState(false);
   useRecordRounds(r.room);
+  const [setup, setSetup] = useState<{ mode: 'solo' | 'room'; name: string } | null>(null);
+  const confirmSetup = (rules: Rules) => {
+    saveRules(rules);
+    if (setup!.mode === 'solo') r.playSolo(setup!.name, rules);
+    else r.createRoom(setup!.name, rules);
+    setSetup(null);
+  };
   let screen;
   if (!r.room && showStats) screen = <StatsScreen stats={loadStats()} onBack={() => setShowStats(false)} />;
-  else if (!r.room) screen = <Landing onSolo={r.playSolo} onCreate={r.createRoom} onJoin={r.joinRoom} onStats={() => setShowStats(true)} />;
+  else if (!r.room && setup)
+    screen = <Setup mode={setup.mode} initialRules={loadRules()} onConfirm={confirmSetup} onBack={() => setSetup(null)} />;
+  else if (!r.room)
+    screen = (
+      <Landing
+        onSolo={name => setSetup({ mode: 'solo', name })}
+        onCreate={name => setSetup({ mode: 'room', name })}
+        onJoin={r.joinRoom}
+        onStats={() => setShowStats(true)}
+      />
+    );
   else if (r.room.phase === 'lobby') screen = <Lobby room={r.room} onAddBot={r.addBot} onRemoveBot={r.removeBot} onStart={r.start} />;
   else screen = <Table room={r.room} actions={r} muted={sound.muted} onToggleMute={sound.toggleMuted} />;
   return (

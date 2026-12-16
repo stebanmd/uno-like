@@ -16,6 +16,7 @@ it('shows only your own cards', () => {
     'drawPileCount',
     'hand',
     'lastAction',
+    'pendingDraw',
     'playable',
     'top',
     'turn',

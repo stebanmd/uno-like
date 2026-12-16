@@ -14,6 +14,7 @@ test('a guest can leave a lobby and stays out after a reload', async ({ browser 
 test('a solo player can leave mid-game', async ({ browser }) => {
   const page = await openAs(browser, 'Ana');
   await page.getByRole('button', { name: 'Play solo' }).click();
+  await page.getByRole('button', { name: 'Start game' }).click();
   await expect(page.getByTestId('hand')).toBeVisible();
   await page.getByRole('button', { name: 'Leave' }).click();
   await expect(page.getByRole('button', { name: 'Play solo' })).toBeVisible();

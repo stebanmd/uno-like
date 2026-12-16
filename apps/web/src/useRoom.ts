@@ -1,4 +1,4 @@
-import type { Ack, Move, RoomView } from '@lastcard/shared';
+import type { Ack, Move, RoomView, Rules } from '@lastcard/shared';
 import { useCallback, useEffect, useReducer } from 'react';
 import { clearRoomCode, getName, getPlayerId, getRoomCode, setName, setRoomCode } from './identity';
 import { socket } from './socket';
@@ -72,8 +72,8 @@ export function useRoom() {
 
   return {
     ...state,
-    playSolo: (name: string) => socket.emit('playSolo', hello(name), report),
-    createRoom: (name: string) => socket.emit('createRoom', hello(name), report),
+    playSolo: (name: string, rules: Rules) => socket.emit('playSolo', { ...hello(name), rules }, report),
+    createRoom: (name: string, rules: Rules) => socket.emit('createRoom', { ...hello(name), rules }, report),
     joinRoom: (code: string, name: string) => socket.emit('joinRoom', { ...hello(name), code }, report),
     addBot: () => socket.emit('addBot'),
     removeBot: (name: string) => socket.emit('removeBot', name),

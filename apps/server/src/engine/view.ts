@@ -12,6 +12,7 @@ export function gameViewFor(state: GameState, seat: number): GameView {
     turn: state.turn,
     direction: state.direction,
     drawPileCount: state.drawPile.length,
+    pendingDraw: state.pendingDraw,
     winner: state.winner,
     lastAction: state.lastAction,
     playable: [...new Set(moves.flatMap(m => (m.type === 'play' ? [m.cardId] : [])))],

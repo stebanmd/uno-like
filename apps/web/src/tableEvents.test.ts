@@ -135,6 +135,14 @@ describe('the moment to play out', () => {
   });
 
   it('flies the card someone drew', () => {
-    expect(momentOf(viewOf({}), viewOf({ counts: [5, 6, 5, 5], lastAction: { seat: 1, move: 'draw' } }), 0)).toEqual({ type: 'draw' });
+    expect(momentOf(viewOf({}), viewOf({ counts: [5, 6, 5, 5], lastAction: { seat: 1, move: 'draw' } }), 0)).toEqual({
+      type: 'draw',
+      count: 1,
+    });
+  });
+
+  it('flies every card of a stack someone drew', () => {
+    const drewStack = viewOf({ counts: [5, 11, 5, 5], lastAction: { seat: 1, move: 'draw', count: 6 } });
+    expect(momentOf(viewOf({}), drewStack, 0)).toEqual({ type: 'draw', count: 6 });
   });
 });

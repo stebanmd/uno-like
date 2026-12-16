@@ -1,4 +1,4 @@
-import { COLORS, HAND_SIZE, type Card, type Color, type LastAction, type Move } from '@lastcard/shared';
+import { COLORS, DEFAULT_RULES, HAND_SIZE, type Card, type Color, type LastAction, type Move, type Rules } from '@lastcard/shared';
 import { createDeck, shuffle, type Rng } from './deck';
 
 export interface GameState {
@@ -10,13 +10,15 @@ export interface GameState {
   direction: 1 | -1;
   turnCount: number;
   drawnCardId: number | null;
+  stacking: boolean;
+  pendingDraw: number;
   saidLast: boolean[];
   catchable: number | null;
   winner: number | null;
   lastAction: LastAction | null;
 }
 
-export function createGame(seatCount: number, rng: Rng = Math.random): GameState {
+export function createGame(seatCount: number, rng: Rng = Math.random, rules: Rules = DEFAULT_RULES): GameState {
   let pile = shuffle(createDeck(), rng);
   const hands = Array.from({ length: seatCount }, () => pile.splice(0, HAND_SIZE));
   while (pile[0].kind !== 'number') pile = shuffle(pile, rng);
@@ -30,6 +32,8 @@ export function createGame(seatCount: number, rng: Rng = Math.random): GameState
     direction: 1,
     turnCount: 0,
     drawnCardId: null,
+    stacking: rules.stacking,
+    pendingDraw: 0,
     saidLast: hands.map(() => false),
     catchable: null,
     winner: null,
@@ -51,6 +55,12 @@ function matches(state: GameState, card: Card): boolean {
   return card.kind === 'number' ? top.kind === 'number' && top.value === card.value : top.kind === card.kind;
 }
 
+const CARDS_GIVEN: Partial<Record<Card['kind'], number>> = { draw2: 2, wild4: 4 };
+
+function stacksOn(state: GameState, card: Card): boolean {
+  return card.kind === topCard(state).kind;
+}
+
 function playMoves(card: Card): Move[] {
   return isWild(card) ? COLORS.map(chosenColor => ({ type: 'play', cardId: card.id, chosenColor })) : [{ type: 'play', cardId: card.id }];
 }
@@ -60,7 +70,10 @@ export function legalMoves(state: GameState, seat: number): Move[] {
   const moves: Move[] = [];
   if (seat === state.turn) {
     const hand = state.hands[seat];
-    if (state.drawnCardId === null) {
+    if (state.pendingDraw > 0) {
+      for (const card of hand) if (stacksOn(state, card)) moves.push(...playMoves(card));
+      moves.push({ type: 'draw' });
+    } else if (state.drawnCardId === null) {
       for (const card of hand) if (matches(state, card)) moves.push(...playMoves(card));
       moves.push({ type: 'draw' });
     } else {
@@ -127,6 +140,11 @@ function play(state: GameState, seat: number, cardId: number, chosenColor: Color
     state.drawnCardId = null;
     return;
   }
+  const given = CARDS_GIVEN[card.kind];
+  if (given && state.stacking) {
+    state.pendingDraw += given;
+    return advance(state, 1);
+  }
   switch (card.kind) {
     case 'reverse':
       state.direction = state.direction === 1 ? -1 : 1;
@@ -134,10 +152,8 @@ function play(state: GameState, seat: number, cardId: number, chosenColor: Color
     case 'skip':
       return advance(state, 2);
     case 'draw2':
-      drawCards(state, seatAfter(state, 1), 2, rng);
-      return advance(state, 2);
     case 'wild4':
-      drawCards(state, seatAfter(state, 1), 4, rng);
+      drawCards(state, seatAfter(state, 1), given!, rng);
       return advance(state, 2);
     default:
       return advance(state, 1);
@@ -155,6 +171,14 @@ export function applyMove(state: GameState, seat: number, move: Move, rng: Rng =
     case 'draw': {
       next.catchable = null;
       next.saidLast[seat] = false;
+      if (next.pendingDraw > 0) {
+        const count = next.pendingDraw;
+        drawCards(next, seat, count, rng);
+        next.pendingDraw = 0;
+        next.lastAction = { seat, move: 'draw', count };
+        advance(next, 1);
+        break;
+      }
       const [card] = drawCards(next, seat, 1, rng);
       next.lastAction = { seat, move: 'draw' };
       if (card && matches(next, card)) next.drawnCardId = card.id;
