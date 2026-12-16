@@ -22,6 +22,7 @@ export interface AppServerOptions {
   maxRooms?: number;
   roomRequestsPerMinute?: number;
   logDir?: string;
+  waitForAnimations?: boolean;
 }
 
 const SOLO_BOTS = 3;
@@ -108,6 +109,7 @@ export function createAppServer(opts: AppServerOptions): {
       onUpdate: () => broadcast(code),
       onNotice: text => io.to(code).emit('notice', text),
       log: opts.logDir ? roundLog(opts.logDir, code) : undefined,
+      waitForAnimations: opts.waitForAnimations,
     });
     rooms.set(code, room);
     return room;

@@ -56,6 +56,7 @@ export interface RoomView {
   phase: Phase;
   game: GameView | null;
   turnEndsAt: number | null;
+  turnMs: number;
   turnMsLeft: number | null;
 }
 
@@ -79,3 +80,4 @@ export interface ServerToClientEvents {
   notice(text: string): void;
   error(message: string): void;
 }
+export * from './timing';

@@ -1,7 +1,9 @@
+import { timeline } from '@lastcard/shared';
 import { card, makeState } from './engine/testUtils';
 import { Room, type RoomOptions } from './room';
 
 const NAMES = ['Ana', 'Bea', 'Cid', 'Dee'];
+const dealMs = timeline({ type: 'deal', seats: 4 }).endsAt;
 let opts: RoomOptions;
 
 beforeEach(() => {
@@ -21,13 +23,46 @@ function playUntilFinished(room: Room): void {
   for (let i = 0; i < 6000 && room.phase !== 'finished'; i++) vi.advanceTimersByTime(1000);
 }
 
+describe('waiting for the animations', () => {
+  it('bots wait until the cards are dealt', () => {
+    const room = humanRoom(['p1']);
+    room.start('p1');
+    vi.advanceTimersByTime(dealMs);
+    expect(room.game!.lastAction).toBeNull();
+    vi.advanceTimersByTime(1000);
+    expect(room.game!.lastAction?.seat).toBe(1);
+    room.dispose();
+  });
+
+  it('starts the turn clock once the cards are dealt', () => {
+    const room = humanRoom(['p1', 'p2']);
+    room.start('p1');
+    expect(room.viewFor('p2')).toMatchObject({ turnMs: 15000, turnMsLeft: dealMs + 15000 });
+    room.dispose();
+  });
+
+  it('starts the next turn clock once a draw four has played out', () => {
+    const room = humanRoom(['p1', 'p2', 'p3', 'p4']);
+    room.start('p1');
+    const drawFour = card('wild4', null);
+    room.game = makeState({
+      hands: [[card('number', 'red', 1)], [drawFour, card('number', 'red', 2)], [card('number', 'red', 3)], [card('number', 'red', 4)]],
+      turn: 1,
+    });
+    room.move('p2', { type: 'play', cardId: drawFour.id, chosenColor: 'blue' });
+    const sequence = timeline({ type: 'play', kind: 'wild4', draws: 4, reveal: true }).endsAt;
+    expect(room.viewFor('p4').turnMsLeft).toBe(sequence + 15000);
+    room.dispose();
+  });
+});
+
 it('bots move after their delay', () => {
   const room = humanRoom(['p1']);
   room.start('p1');
   expect(room.game!.turn).toBe(1);
   vi.mocked(opts.onUpdate).mockClear();
-  vi.advanceTimersByTime(1800);
-  expect(room.game!.turnCount).toBeGreaterThanOrEqual(1);
+  vi.advanceTimersByTime(dealMs + 1000);
+  expect(room.game!.lastAction?.seat).toBe(1);
   expect(opts.onUpdate).toHaveBeenCalled();
   room.dispose();
 });
@@ -35,14 +70,14 @@ it('bots move after their delay', () => {
 it('an idle human is taken over after the turn timer with a notice', () => {
   const room = humanRoom(['p1', 'p2']);
   room.start('p1');
-  expect(room.turnEndsAt).toBe(Date.now() + 15000);
-  vi.advanceTimersByTime(14999);
+  expect(room.turnEndsAt).toBe(Date.now() + dealMs + 15000);
+  vi.advanceTimersByTime(dealMs + 14999);
   expect(room.seats[1].takenOver).toBe(false);
   vi.advanceTimersByTime(1);
   expect(room.seats[1].takenOver).toBe(true);
   expect(opts.onNotice).toHaveBeenCalledWith('Bea is now played by a bot');
   vi.advanceTimersByTime(1800);
-  expect(room.game!.turnCount).toBeGreaterThanOrEqual(1);
+  expect(room.game!.lastAction?.seat).toBe(1);
   room.dispose();
 });
 
@@ -72,7 +107,7 @@ it('a taken-over player who returns watches but cannot move', () => {
   const room = humanRoom(['p1', 'p2']);
   room.start('p1');
   room.disconnect('p2');
-  vi.advanceTimersByTime(15000);
+  vi.advanceTimersByTime(dealMs + 15000);
   expect(room.join('p2', 'Bea').ok).toBe(true);
   expect(room.seats[1]).toMatchObject({ connected: true, takenOver: true });
   expect(room.move('p2', { type: 'draw' }).ok).toBe(false);
@@ -245,8 +280,8 @@ it('logs the round start, every move, take-overs and the winner', () => {
 it('tells players how long the turn has left, so their own clocks do not matter', () => {
   const room = humanRoom(['p1', 'p2']);
   room.start('p1');
-  expect(room.viewFor('p1').turnMsLeft).toBe(15000);
+  expect(room.viewFor('p1').turnMsLeft).toBe(dealMs + 15000);
   vi.advanceTimersByTime(4000);
-  expect(room.viewFor('p1').turnMsLeft).toBe(11000);
+  expect(room.viewFor('p1').turnMsLeft).toBe(dealMs + 11000);
   room.dispose();
 });

@@ -23,7 +23,7 @@ export function Card({ card }: { card: CardData | null }) {
   }
   const g = glyph(card);
   return (
-    <div className={styles.card} data-color={card.color ?? 'wild'} aria-hidden="true">
+    <div className={styles.card} data-color={card.color ?? 'wild'} data-kind={card.kind} aria-hidden="true">
       <span className={`${styles.corner} ${styles.topLeft}`}>{g}</span>
       <span className={styles.glyph} data-wide={g.length > 1 || undefined}>
         {g}

@@ -1,4 +1,4 @@
-import { COLORS, type Card, type Color, type LastAction, type Move } from '@lastcard/shared';
+import { COLORS, HAND_SIZE, type Card, type Color, type LastAction, type Move } from '@lastcard/shared';
 import { createDeck, shuffle, type Rng } from './deck';
 
 export interface GameState {
@@ -15,8 +15,6 @@ export interface GameState {
   winner: number | null;
   lastAction: LastAction | null;
 }
-
-const HAND_SIZE = 7;
 
 export function createGame(seatCount: number, rng: Rng = Math.random): GameState {
   let pile = shuffle(createDeck(), rng);

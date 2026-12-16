@@ -17,7 +17,7 @@ function ScenarioRun({ steps, onRestart }: Props & { onRestart: () => void }) {
   return (
     <>
       <Table room={room} actions={{ move: ignoreMove, start: ignoreMove }} muted={sound.muted} onToggleMute={sound.toggleMuted} />
-      <div style={{ position: 'fixed', top: 8, left: 8, zIndex: 30, display: 'flex', gap: 8, alignItems: 'center' }}>
+      <div style={{ position: 'fixed', top: 8, left: 60, zIndex: 30, display: 'flex', gap: 8, alignItems: 'center' }}>
         <span>
           Step {step + 1} of {steps.length}
         </span>

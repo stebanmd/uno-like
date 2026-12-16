@@ -11,7 +11,7 @@
   justify-content: center;
   flex-wrap: wrap;
   gap: 6px;
-  padding: 10px 56px 0 8px;
+  padding: 58px 8px 0;
 }
 .mute {
   position: absolute;
@@ -139,6 +139,31 @@
   background: rgba(0, 0, 0, 0.35);
   font-size: 13px;
 }
+.spinPulse {
+  display: inline-flex;
+}
+.spinPulse[data-pulsing='true'] {
+  position: relative;
+  z-index: 5;
+  animation-name: spinPulse;
+  animation-timing-function: ease-in-out;
+}
+@keyframes spinPulse {
+  50% {
+    scale: 3.2;
+    rotate: var(--roll);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .spinPulse[data-pulsing='true'] {
+    animation-name: spinGlow;
+  }
+}
+@keyframes spinGlow {
+  50% {
+    filter: brightness(1.8);
+  }
+}
 .direction {
   display: inline-flex;
   width: 52px;
@@ -206,14 +231,24 @@
   gap: 12px;
   padding: 0 8px 0 14px;
   font-weight: 700;
+  margin-bottom: 1rem;
 }
 .turnLine > :first-child {
   flex: 1;
 }
 .leave {
-  padding: 0 14px;
-  font-size: 14px;
-  background: rgba(0, 0, 0, 0.3);
+  right: auto;
+  left: 8px;
+  display: grid;
+  place-items: center;
+}
+.leave svg {
+  width: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 .actions {
   display: flex;
@@ -224,22 +259,75 @@
   flex-wrap: wrap;
   padding: 0 8px;
 }
-.catch {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  background: var(--red);
+.actions:empty {
+  min-height: 12px;
 }
-.catchMark {
+.corner {
+  position: fixed;
+  bottom: max(12px, env(safe-area-inset-bottom));
+  z-index: 6;
   display: grid;
   place-items: center;
-  width: 24px;
-  height: 24px;
+  width: 56px;
+  height: 56px;
+  padding: 0;
+  background: none;
+  box-shadow: none;
+  filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.45));
+}
+.lastCard {
+  --w: 30px;
+  rotate: -10deg;
+  left: max(12px, env(safe-area-inset-left));
+  bottom: max(27px, env(safe-area-inset-bottom));
+}
+.lastCardBalloon {
+  position: absolute;
+  top: 6px;
+  right: 5px;
+  width: 18px;
+  height: 14px;
   border-radius: 50%;
   background: #fff;
-  color: var(--red);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+}
+.lastCardBalloon::after {
+  content: '';
+  position: absolute;
+  bottom: -4px;
+  left: 3px;
+  border: 4px solid transparent;
+  border-top-color: #fff;
+  border-bottom: 0;
+  rotate: 25deg;
+}
+.catch {
+  right: max(8px, env(safe-area-inset-right));
+  width: 80px;
+  height: 80px;
+}
+.catch svg {
+  width: 100%;
+  overflow: visible;
+}
+.catch pattern {
+  fill: #0b1224;
+}
+.catch polygon:not([transform]) {
+  fill: var(--red);
+  stroke: #1d1f2e;
+  stroke-width: 3.5;
+  stroke-linejoin: round;
+}
+.catch text {
+  fill: #fff;
+  stroke: #1d1f2e;
+  stroke-width: 2;
+  paint-order: stroke;
+  font-size: 60px;
   font-weight: 900;
-  line-height: 1;
+  text-anchor: middle;
+  dominant-baseline: central;
 }
 
 .hand {
@@ -249,7 +337,8 @@
   overflow-x: auto;
   max-width: 100%;
   padding: 18px 14px 8px;
-  scrollbar-width: none;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.35) transparent;
 }
 .hand > button {
   padding: 0;
@@ -290,7 +379,7 @@
 .turnBar > div {
   height: 100%;
   background: var(--yellow);
-  animation: shrink linear forwards;
+  animation: shrink linear both;
   transform-origin: left;
 }
 @keyframes shrink {
@@ -421,13 +510,122 @@
   border-radius: 50%;
   background: rgba(8, 20, 16, 0.82);
   box-shadow: 0 8px 30px rgba(0, 0, 0, 0.5);
-  animation: reveal 1.2s ease-out backwards;
+  animation: reveal 1.4s ease-out var(--delay) backwards;
+}
+.reveal .petal,
+.reveal .crossCentre,
+.reveal .crossName,
+.revealCursor {
+  animation-duration: 1.4s;
+  animation-delay: var(--delay);
+  animation-fill-mode: backwards;
+  animation-timing-function: ease-in-out;
 }
 .reveal .petal[data-chosen='false'] {
   opacity: 0.3;
+  animation-name: petalDim;
 }
 .reveal .petal[data-chosen='true'] {
   transform: scale(1.25);
+  animation-name: petalPick;
+}
+.reveal .crossCentre {
+  animation-name: centreFill;
+}
+.reveal .crossName {
+  animation-name: nameShow;
+}
+.revealCursor {
+  --to: calc(var(--dx) * var(--petal) * 1.25 - 50%) calc(var(--dy) * var(--petal) * 1.25 - 50%);
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: calc(var(--petal) * 1.25 + 10px);
+  height: calc(var(--petal) * 1.25 + 10px);
+  border: 3px solid #fff;
+  border-radius: 50%;
+  box-shadow: 0 0 12px rgba(255, 255, 255, 0.7);
+  translate: var(--to);
+  opacity: 0;
+  animation-name: cursorMove;
+}
+.revealCursor[data-color='red'] {
+  --dx: 0;
+  --dy: -1;
+}
+.revealCursor[data-color='yellow'] {
+  --dx: 1;
+  --dy: 0;
+}
+.revealCursor[data-color='green'] {
+  --dx: 0;
+  --dy: 1;
+}
+.revealCursor[data-color='blue'] {
+  --dx: -1;
+  --dy: 0;
+}
+@keyframes petalDim {
+  0%,
+  45% {
+    opacity: 1;
+  }
+  55% {
+    opacity: 0.3;
+  }
+}
+@keyframes petalPick {
+  0%,
+  45% {
+    transform: scale(1);
+  }
+  55% {
+    transform: scale(1.25);
+  }
+}
+@keyframes centreFill {
+  0%,
+  45% {
+    background: #5b6470;
+  }
+  50% {
+    background: var(--c);
+  }
+}
+@keyframes nameShow {
+  0%,
+  45% {
+    opacity: 0;
+  }
+  55% {
+    opacity: 1;
+  }
+}
+@keyframes cursorMove {
+  0%,
+  12% {
+    translate: -50% -50%;
+    opacity: 0;
+  }
+  18% {
+    translate: -50% -50%;
+    opacity: 1;
+  }
+  42%,
+  80% {
+    translate: var(--to);
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .reveal .petal,
+  .reveal .crossCentre,
+  .reveal .crossName {
+    animation-name: none;
+  }
+  .revealCursor {
+    display: none;
+  }
 }
 @keyframes reveal {
   0% {
@@ -613,6 +811,9 @@
 }
 
 @media (min-width: 480px) {
+  .opponents {
+    padding: 10px 56px 0;
+  }
   .banner {
     margin: 0 12px 6px;
     padding: 8px 12px;

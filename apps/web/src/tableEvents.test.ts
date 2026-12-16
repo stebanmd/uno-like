@@ -1,5 +1,5 @@
 import type { Card, GameView, LastAction } from '@lastcard/shared';
-import { drawsToAnimate, playToAnimate, revealedColor, shoutToShow, skippedSeat } from './tableEvents';
+import { drawsToAnimate, momentOf, playToAnimate, revealedColor, shoutToShow, skippedSeat } from './tableEvents';
 
 const card = (id: number, color: Card['color'] = 'red'): Card => ({ id, kind: 'number', color, value: 5 });
 const game = (top: Card, lastAction: LastAction | null): GameView => ({ top, lastAction }) as GameView;
@@ -103,4 +103,38 @@ describe('shoutToShow', () => {
     expect(shoutToShow(after({ seat: 2, move: 'callLast' }), after({ seat: 2, move: 'callLast' }))).toBeNull());
   it('stays quiet for a play', () => expect(shoutToShow(after(null), after({ seat: 2, move: 'play', card: top }))).toBeNull());
   it('stays quiet without a previous view', () => expect(shoutToShow(null, after({ seat: 2, move: 'callLast' }))).toBeNull());
+});
+
+const viewOf = (overrides: Partial<GameView>): GameView =>
+  ({ top: card(1), lastAction: null, counts: [5, 5, 5, 5], winner: null, turn: 0, color: 'red', ...overrides }) as GameView;
+
+describe('the moment to play out', () => {
+  it('deals when a round opens', () => {
+    expect(momentOf(null, viewOf({ counts: [7, 7, 7, 7] }), 0)).toEqual({ type: 'deal', seats: 4 });
+  });
+
+  it('deals again when the next round opens', () => {
+    const lastRound = viewOf({ winner: 2, lastAction: { seat: 2, move: 'play', card: card(1) } });
+    expect(momentOf(lastRound, viewOf({ top: card(9), counts: [7, 7, 7, 7] }), 0)).toEqual({ type: 'deal', seats: 4 });
+  });
+
+  it('does not deal again when nothing has been played yet', () => {
+    expect(momentOf(viewOf({}), viewOf({}), 0)).toBeNull();
+  });
+
+  it('plays a draw four with its color shown to the others', () => {
+    const drawFour: Card = { id: 8, kind: 'wild4', color: null, value: null };
+    const next = viewOf({ top: drawFour, color: 'blue', counts: [5, 4, 9, 5], lastAction: { seat: 1, move: 'play', card: drawFour } });
+    expect(momentOf(viewOf({}), next, 0)).toEqual({ type: 'play', kind: 'wild4', draws: 4, reveal: true });
+    expect(momentOf(viewOf({}), next, 1)).toEqual({ type: 'play', kind: 'wild4', draws: 4, reveal: false });
+  });
+
+  it('plays out a catch', () => {
+    const next = viewOf({ counts: [7, 5, 5, 5], lastAction: { seat: 1, move: 'catch', target: 0 } });
+    expect(momentOf(viewOf({}), next, 0)).toEqual({ type: 'catch' });
+  });
+
+  it('flies the card someone drew', () => {
+    expect(momentOf(viewOf({}), viewOf({ counts: [5, 6, 5, 5], lastAction: { seat: 1, move: 'draw' } }), 0)).toEqual({ type: 'draw' });
+  });
 });

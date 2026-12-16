@@ -166,6 +166,21 @@ function whistle(g: Graph, at: number): void {
   }
 }
 
+function swoosh(g: Graph, at: number): void {
+  for (const [start, from, to] of [
+    [0, 380, 1140],
+    [0.16, 1140, 380],
+  ] as const) {
+    const osc = g.ctx.createOscillator();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(from, at + start);
+    osc.frequency.exponentialRampToValueAtTime(to, at + start + 0.15);
+    osc.connect(envelope(g, g.sfx, at + start, 0.18, 0.25));
+    osc.start(at + start);
+    osc.stop(at + start + 0.2);
+  }
+}
+
 function alarm(g: Graph, at: number): void {
   for (const start of [0, 0.26]) {
     tone(g, g.sfx, 'square', 660, at + start, 0.11, 0.12);
@@ -206,6 +221,7 @@ export function playSfx(kind: Sfx, delayMs = 0): void {
     return;
   }
   if (kind === 'lastCard') return alarm(graph, at);
+  if (kind === 'reverse') return swoosh(graph, at);
   if (kind === 'skip') {
     if (skipClip) sample(graph, skipClip, at);
     return;

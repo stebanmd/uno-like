@@ -13,7 +13,7 @@ let url: string;
 let clients: Client[];
 
 async function serve(extra: Partial<AppServerOptions> = {}): Promise<void> {
-  app = createAppServer({ turnMs: 50, botDelayMs: [0, 0], roomIdleMs: 100, ...extra });
+  app = createAppServer({ turnMs: 50, botDelayMs: [0, 0], roomIdleMs: 100, waitForAnimations: false, ...extra });
   await new Promise<void>(resolve => app.httpServer.listen(0, resolve));
   url = `http://localhost:${(app.httpServer.address() as AddressInfo).port}`;
 }

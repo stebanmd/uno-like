@@ -5,6 +5,7 @@ export default defineConfig({
   testDir: 'e2e',
   forbidOnly: Boolean(process.env.CI),
   retries: process.env.CI ? 1 : 0,
+  timeout: 60000,
   expect: { timeout: 15000 },
   use: { baseURL: 'http://localhost:3100' },
   webServer: {

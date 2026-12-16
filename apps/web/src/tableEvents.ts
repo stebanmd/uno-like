@@ -1,4 +1,4 @@
-import type { Card, Color, GameView } from '@lastcard/shared';
+import type { Card, Color, GameView, Moment } from '@lastcard/shared';
 
 interface Flight {
   card: Card;
@@ -41,6 +41,19 @@ export function shoutToShow(prev: GameView | null, next: GameView): Shout | null
   if (!prev || !action || JSON.stringify(action) === JSON.stringify(prev.lastAction)) return null;
   if (action.move === 'callLast') return { seat: action.seat, mark: '1' };
   if (action.move === 'catch') return { seat: action.seat, mark: '!' };
+  return null;
+}
+
+export function momentOf(prev: GameView | null, next: GameView, you: number): Moment | null {
+  if (next.lastAction === null && prev?.lastAction !== null) return { type: 'deal', seats: next.counts.length };
+  const draws = drawsToAnimate(prev, next);
+  const play = playToAnimate(prev, next);
+  if (play) {
+    const mostDrawn = Math.max(0, ...draws.map(d => d.count));
+    return { type: 'play', kind: play.card.kind, draws: mostDrawn, reveal: revealedColor(prev, next, you) !== null };
+  }
+  if (shoutToShow(prev, next)?.mark === '!') return { type: 'catch' };
+  if (next.lastAction?.move === 'draw' && draws.length > 0) return { type: 'draw' };
   return null;
 }
 

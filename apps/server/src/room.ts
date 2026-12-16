@@ -1,4 +1,14 @@
-import { MAX_SEATS, MIN_SEATS, type Ack, type Move, type Phase, type RoomView } from '@lastcard/shared';
+import {
+  MAX_SEATS,
+  MIN_SEATS,
+  timeline,
+  type Ack,
+  type CardKind,
+  type LastAction,
+  type Move,
+  type Phase,
+  type RoomView,
+} from '@lastcard/shared';
 import { randomInt } from 'node:crypto';
 import type { Rng } from './engine/deck';
 import { chooseMove } from './bot';
@@ -14,6 +24,7 @@ export interface RoomOptions {
   onUpdate: () => void;
   onNotice: (text: string) => void;
   log?: PlayLogger;
+  waitForAnimations?: boolean;
 }
 
 interface Seat {
@@ -25,6 +36,16 @@ interface Seat {
 }
 
 const BOT_CATCH_MS: [number, number] = [1000, 2000];
+const BOT_PAUSE_AFTER_ANIMATIONS_MS = 700;
+const CARDS_GIVEN: Partial<Record<CardKind, number>> = { draw2: 2, wild4: 4 };
+
+function animationsAfter(action: LastAction | null): number {
+  if (!action) return 0;
+  if (action.move === 'catch' || action.move === 'draw') return timeline({ type: action.move }).endsAt;
+  if (action.move !== 'play' || !action.card) return 0;
+  const { kind, color } = action.card;
+  return timeline({ type: 'play', kind, draws: CARDS_GIVEN[kind] ?? 0, reveal: color === null }).endsAt;
+}
 const OK: Ack = { ok: true };
 const fail = (error: string): Ack => ({ ok: false, error });
 const secureRandom: Rng = () => randomInt(2 ** 47) / 2 ** 47;
@@ -118,7 +139,7 @@ export class Room {
       color: this.game.color,
       next: this.seats[this.game.turn].name,
     });
-    this.afterChange();
+    this.afterChange(timeline({ type: 'deal', seats: this.seats.length }).endsAt);
     return OK;
   }
 
@@ -128,7 +149,7 @@ export class Room {
     if (this.seats[seat].takenOver) return fail('A bot is playing for you until the next round');
     const result = this.apply(seat, move);
     if (!result.ok) return fail(result.error);
-    this.afterChange();
+    this.afterChange(animationsAfter(result.state.lastAction));
     return OK;
   }
 
@@ -146,6 +167,7 @@ export class Room {
       phase: this.phase,
       game,
       turnEndsAt: this.turnEndsAt,
+      turnMs: this.opts.turnMs,
       turnMsLeft: this.turnEndsAt === null ? null : Math.max(0, this.turnEndsAt - Date.now()),
     };
   }
@@ -202,7 +224,7 @@ export class Room {
     return result;
   }
 
-  private afterChange(): void {
+  private afterChange(animationsMs = 0): void {
     const winner = this.game?.winner;
     if (winner != null) {
       this.record({ type: 'end', winner, name: this.seats[winner].name, turns: this.game!.turnCount });
@@ -210,12 +232,12 @@ export class Room {
       this.clearTimers();
       this.turnEndsAt = null;
     } else {
-      this.schedule();
+      this.schedule(this.opts.waitForAnimations === false ? 0 : animationsMs);
     }
     this.opts.onUpdate();
   }
 
-  private schedule(): void {
+  private schedule(animations: number): void {
     const game = this.game;
     if (this.phase !== 'playing' || !game) return;
     if (this.botTimer) clearTimeout(this.botTimer);
@@ -224,13 +246,16 @@ export class Room {
     if (this.isBot(game.turn)) {
       this.clearTurnTimer();
       const [min, max] = this.opts.botDelayMs;
-      this.botTimer = setTimeout(() => this.playBot(), min + this.rng() * (max - min));
+      const afterAnimations = animations > 0 ? animations + BOT_PAUSE_AFTER_ANIMATIONS_MS : 0;
+      const delay = Math.max(min + this.rng() * (max - min), afterAnimations);
+      this.botTimer = setTimeout(() => this.playBot(), delay);
     } else if (!this.opts.solo && game.turnCount !== this.timedTurn) {
       this.clearTurnTimer();
       const turnSeat = game.turn;
+      const turnMs = animations + this.opts.turnMs;
       this.timedTurn = game.turnCount;
-      this.turnEndsAt = Date.now() + this.opts.turnMs;
-      this.turnTimer = setTimeout(() => this.takeOver(turnSeat), this.opts.turnMs);
+      this.turnEndsAt = Date.now() + turnMs;
+      this.turnTimer = setTimeout(() => this.takeOver(turnSeat), turnMs);
     }
   }
 
@@ -239,7 +264,7 @@ export class Room {
     const game = this.game!;
     const seat = game.turn;
     if (!this.apply(seat, chooseMove(gameViewFor(game, seat), this.rng)).ok) this.apply(seat, legalMoves(game, seat)[0]);
-    this.afterChange();
+    this.afterChange(animationsAfter(this.game!.lastAction));
   }
 
   private isBot(seat: number): boolean {
@@ -260,7 +285,7 @@ export class Room {
   private botCatch(seat: number): void {
     this.catchTimer = null;
     if (!this.apply(seat, { type: 'catch' }).ok) return;
-    this.afterChange();
+    this.afterChange(animationsAfter(this.game!.lastAction));
   }
 
   private clearCatchTimer(): void {

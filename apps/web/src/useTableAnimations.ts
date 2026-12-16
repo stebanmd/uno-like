@@ -1,8 +1,7 @@
-import type { Card, Color, GameView } from '@lastcard/shared';
-import { useCallback, useLayoutEffect, useRef, useState } from 'react';
+import { DEAL_GAP_MS, DRAW_GAP_MS, HAND_SIZE, timeline, type Card, type Color, type GameView } from '@lastcard/shared';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { centredRect, drawsToAnimate, momentOf, playToAnimate, revealedColor, shoutToShow, skippedSeat, type Shout } from './tableEvents';
 import { useForgetOnReconnect } from './useForgetOnReconnect';
-import { centredRect, drawsToAnimate, playToAnimate, revealedColor, shoutToShow, skippedSeat, type Shout } from './tableEvents';
-import { FLIGHT_MS } from './timing';
 
 interface PlayFlight {
   card: Card;
@@ -12,6 +11,7 @@ interface PlayFlight {
 }
 interface DrawFlight {
   key: number;
+  seat: number;
   from: DOMRect;
   to: DOMRect;
   delay: number;
@@ -34,8 +34,17 @@ interface DrawShout {
   mark: string;
   delay: number;
 }
+interface Spin {
+  key: number;
+  delay: number;
+}
+interface HeldTurn {
+  key: number;
+  seat: number | null;
+  ms: number;
+  onVictim?: { seat: number; ms: number };
+}
 
-const DRAW_GAP_MS = 120;
 const FAN_CARD_RATIO = 0.28;
 const HAND_FRAME_INSET = 12;
 
@@ -92,7 +101,17 @@ export function useTableAnimations(game: GameView, you: number) {
   const endShout = useCallback(() => setShout(null), []);
   const [drawShout, setDrawShout] = useState<DrawShout | null>(null);
   const endDrawShout = useCallback(() => setDrawShout(null), []);
-  const turn = skip ? skip.seat : game.turn;
+  const [spin, setSpin] = useState<Spin | null>(null);
+  const endSpin = useCallback(() => setSpin(null), []);
+  const [held, setHeld] = useState<HeldTurn | null>(null);
+  const turn = skip ? skip.seat : held ? held.seat : game.turn;
+  const landing = (seat: number) => drawFlights.filter(f => f.seat === seat).length;
+
+  useEffect(() => {
+    if (!held) return;
+    const timer = setTimeout(() => setHeld(held.onVictim ? { key: held.key, ...held.onVictim } : null), held.ms);
+    return () => clearTimeout(timer);
+  }, [held]);
 
   const rememberClick = (cardId: number, rect: DOMRect) => {
     lastClick.current = { cardId, rect };
@@ -103,6 +122,8 @@ export function useTableAnimations(game: GameView, you: number) {
   useLayoutEffect(() => {
     const previous = previousGame.current;
     previousGame.current = game;
+    const moment = momentOf(previous, game, you);
+    const times = moment ? timeline(moment) : null;
     const next = playToAnimate(previous, game);
     const click = lastClick.current;
     const clicked = next && click?.cardId === next.card.id ? click.rect : null;
@@ -110,8 +131,6 @@ export function useTableAnimations(game: GameView, you: number) {
     const pile = prefersReducedMotion() ? undefined : pileRef.current?.getBoundingClientRect();
     const seatEl = (seat: number) => (seat === you ? meRef.current : seatRefs.current[seat]);
     const startEl = next && seatEl(next.fromSeat);
-    const playFlies = Boolean(next && previous && startEl && pile);
-    const afterPlay = playFlies ? FLIGHT_MS : 0;
     if (next && previous && startEl && pile) {
       const from = clicked ?? centredRect(startEl.getBoundingClientRect(), pile.width);
       setFlight({ card: next.card, under: previous.top, from, to: pile });
@@ -119,23 +138,37 @@ export function useTableAnimations(game: GameView, you: number) {
       setFlight(current => (current?.card.id === game.top.id ? current : null));
     }
     const color = revealedColor(previous, game, you);
-    if (color) setReveal({ key: nextKey.current++, color, delay: afterPlay });
+    if (color && times?.revealAt != null) setReveal({ key: nextKey.current++, color, delay: times.revealAt });
     const skipped = skippedSeat(previous, game);
-    setSkip(skipped === null ? null : { key: nextKey.current++, seat: skipped, delay: afterPlay });
+    setSkip(skipped === null || times?.skipAt == null ? null : { key: nextKey.current++, seat: skipped, delay: times.skipAt });
+    if (times?.spinAt != null) setSpin({ key: nextKey.current++, delay: times.spinAt });
     const shouted = shoutToShow(previous, game);
     if (shouted) setShout({ ...shouted, key: nextKey.current++ });
-    const draws = drawsToAnimate(previous, game);
+    const dealing = moment?.type === 'deal';
+    const draws = dealing ? [] : drawsToAnimate(previous, game);
     const mostDrawn = Math.max(0, ...draws.map(d => d.count));
-    if (mostDrawn > 1) setDrawShout({ key: nextKey.current++, mark: `+${mostDrawn}`, delay: afterPlay });
+    if (mostDrawn > 1 && times?.drawShoutAt != null)
+      setDrawShout({ key: nextKey.current++, mark: `+${mostDrawn}`, delay: times.drawShoutAt });
+    if (dealing) setHeld({ key: nextKey.current++, seat: null, ms: times!.endsAt });
+    else if (previous && previous.turn !== game.turn) {
+      const victim = draws[0]?.seat;
+      const onVictim = times?.victimAt != null && victim !== undefined ? { seat: victim, ms: times.endsAt - times.victimAt } : undefined;
+      setHeld(times ? { key: nextKey.current++, seat: previous.turn, ms: times.victimAt ?? times.endsAt, onVictim } : null);
+    }
     const drawPile = drawPileRef.current?.getBoundingClientRect();
     if (!pile || !drawPile) return;
-    const added = draws.flatMap(({ seat, count }) => {
+    const flightTo = (seat: number, delay: number): DrawFlight[] => {
       const target = seatEl(seat);
       if (!target) return [];
       const width = seat === you ? pile.width : pile.width * FAN_CARD_RATIO;
-      const to = centredRect(target.getBoundingClientRect(), width);
-      return Array.from({ length: count }, (_, i) => ({ key: nextKey.current++, from: drawPile, to, delay: afterPlay + i * DRAW_GAP_MS }));
-    });
+      return [{ key: nextKey.current++, seat, from: drawPile, to: centredRect(target.getBoundingClientRect(), width), delay }];
+    };
+    const seats = game.counts.length;
+    const added = dealing
+      ? Array.from({ length: seats * HAND_SIZE }, (_, i) => flightTo((you + 1 + i) % seats, i * DEAL_GAP_MS)).flat()
+      : draws.flatMap(({ seat, count }) =>
+          Array.from({ length: count }, (_, i) => flightTo(seat, (times?.drawsAt ?? 0) + i * DRAW_GAP_MS)).flat(),
+        );
     if (added.length > 0) setDrawFlights(current => [...current, ...added]);
   }, [game, you]);
 
@@ -143,7 +176,12 @@ export function useTableAnimations(game: GameView, you: number) {
     const frame = frameRef.current;
     if (!frame) return;
     const place = () => {
-      const target = turn === you ? playArea(actionsRef.current, handRef.current) : seatRefs.current[turn]?.getBoundingClientRect();
+      const target =
+        turn === null
+          ? null
+          : turn === you
+            ? playArea(actionsRef.current, handRef.current)
+            : seatRefs.current[turn]?.getBoundingClientRect();
       placeFrame(frame, game.winner === null ? (target ?? null) : null);
     };
     place();
@@ -167,5 +205,8 @@ export function useTableAnimations(game: GameView, you: number) {
     endShout,
     drawShout,
     endDrawShout,
+    spin,
+    endSpin,
+    landing,
   };
 }

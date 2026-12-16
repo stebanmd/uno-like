@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react';
-import { SKIP_HOLD_MS } from './timing';
+import { SKIP_HOLD_MS } from '@lastcard/shared';
 import styles from './Table.module.css';
 
 interface Props {

@@ -8,7 +8,11 @@ const meta = { title: 'Table/ColorPicker', component: ColorPicker, args: { onPic
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const Open: Story = {};
+export const Open: Story = {
+  play: async ({ canvasElement }) => {
+    await expect(within(canvasElement.ownerDocument.body).queryByTestId('cross-centre')).toBeNull();
+  },
+};
 
 export const HoverNamesTheColor: Story = {
   play: async ({ canvasElement, args }) => {

@@ -25,7 +25,7 @@ export function makeGame(overrides: Partial<GameView> = {}, players = 4): GameVi
     direction: 1,
     drawPileCount: 60,
     winner: null,
-    lastAction: null,
+    lastAction: { seat: 3, move: 'draw' },
     playable: [],
     canDraw: false,
     canPass: false,
@@ -46,6 +46,7 @@ export function makeRoom(game: Partial<GameView> = {}, overrides: Partial<RoomVi
     game: makeGame(game, players),
     turnEndsAt: null,
     turnMsLeft: null,
+    turnMs: 15000,
     ...overrides,
   };
 }

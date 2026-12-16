@@ -9,7 +9,7 @@ test('a solo game deals 7 cards and lets you play or draw', async ({ page }) => 
   await expect(handCards).toHaveCount(7);
 
   const draw = page.getByRole('button', { name: 'Draw a card' });
-  await expect(draw).toBeEnabled({ timeout: 20000 });
+  await expect(draw).toBeEnabled({ timeout: 30000 });
   const before = await handCards.count();
   const playable = page.getByTestId('hand').getByRole('button', { disabled: false });
   if ((await playable.count()) > 0) {

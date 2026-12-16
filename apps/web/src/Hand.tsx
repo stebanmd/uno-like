@@ -13,7 +13,15 @@ interface Props {
 
 export function Hand({ view, myTurn, onPlay, ref }: Props) {
   return (
-    <div ref={ref} className={styles.hand} data-my-turn={myTurn} data-testid="hand">
+    <div
+      ref={ref}
+      className={styles.hand}
+      data-my-turn={myTurn}
+      data-testid="hand"
+      onWheel={e => {
+        e.currentTarget.scrollLeft += e.deltaY;
+      }}
+    >
       {view.hand.map(card => {
         const playable = myTurn && view.playable.includes(card.id);
         return (

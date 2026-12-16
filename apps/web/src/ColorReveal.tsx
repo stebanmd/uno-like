@@ -13,7 +13,7 @@ export function ColorReveal({ color, delay, onDone }: Props) {
   return (
     <div
       className={`${styles.cross} ${styles.reveal}`}
-      style={{ animationDelay: `${delay}ms` } as CSSProperties}
+      style={{ '--delay': `${delay}ms` } as CSSProperties}
       aria-hidden="true"
       data-testid="color-reveal"
       onAnimationEnd={e => e.target === e.currentTarget && onDone()}
@@ -22,8 +22,9 @@ export function ColorReveal({ color, delay, onDone }: Props) {
         <span key={petal} className={styles.petal} data-color={petal} data-chosen={petal === color} />
       ))}
       <span className={styles.crossCentre} data-color={color}>
-        {colorName(color)}
+        <span className={styles.crossName}>{colorName(color)}</span>
       </span>
+      <span className={styles.revealCursor} data-color={color} />
     </div>
   );
 }

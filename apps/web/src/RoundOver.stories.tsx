@@ -11,9 +11,11 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
+const slow = { timeout: 3000 };
+
 export const YouWin: Story = {
   play: async ({ canvasElement }) => {
-    await expect(within(canvasElement.ownerDocument.body).getByRole('heading')).toHaveTextContent('You win!');
+    await expect(await within(canvasElement.ownerDocument.body).findByRole('heading', {}, slow)).toHaveTextContent('You win!');
   },
 };
 
@@ -23,7 +25,7 @@ export const SomeoneElseWins: Story = {
   args: { room: makeRoom({ winner: 2 }, { phase: 'finished' }) },
   play: async ({ canvasElement }) => {
     const page = within(canvasElement.ownerDocument.body);
-    await expect(page.getByRole('heading')).toHaveTextContent('Bot 2 wins');
+    await expect(await page.findByRole('heading', {}, slow)).toHaveTextContent('Bot 2 wins');
     await expect(page.getByText('Better luck next time…')).toBeVisible();
   },
 };

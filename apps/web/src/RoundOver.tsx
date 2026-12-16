@@ -1,6 +1,6 @@
-import type { RoomView } from '@lastcard/shared';
+import { RESULT_DELAY_MS, type RoomView } from '@lastcard/shared';
 import confetti from 'canvas-confetti';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { leaveRoom } from './socket';
 import styles from './Table.module.css';
 
@@ -19,15 +19,22 @@ export function RoundOver({ room, onPlayAgain }: Props) {
   const winnerSeat = room.game?.winner ?? -1;
   const winner = room.seats[winnerSeat];
   const youWon = winnerSeat === room.you;
+  const [shown, setShown] = useState(false);
 
   useEffect(() => {
-    if (!youWon) return;
+    const timer = setTimeout(() => setShown(true), RESULT_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, []);
+
+  useEffect(() => {
+    if (!youWon || !shown) return;
     celebrate();
     return () => {
       confetti.reset();
     };
-  }, [youWon]);
+  }, [youWon, shown]);
 
+  if (!shown) return null;
   return (
     <div className={styles.backdrop}>
       <div role="dialog" aria-modal="true" aria-label="Round over" className={`${styles.sheet} ${styles.roundOver}`} data-won={youWon}>
