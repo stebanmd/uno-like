@@ -49,7 +49,21 @@ it('bot draws the whole stack when it cannot add to it', () => {
 it('bots always choose legal moves and every game ends', () => {
   for (let g = 0; g < 200; g++) {
     const rng = mulberry32(g);
-    let s = createGame(4 + (g % 3), rng, { stacking: g % 2 === 0 });
+    let s = createGame(4 + (g % 3), rng, { stacking: g % 2 === 0, drawUntilMatch: false });
+    for (let i = 0; i < 3000 && s.winner === null; i++) {
+      const r = applyMove(s, s.turn, chooseMove(gameViewFor(s, s.turn), rng), rng);
+      if (!r.ok) throw new Error(`game ${g}: ${r.error}`);
+      s = r.state;
+      expect(s.hands.flat().length + s.drawPile.length + s.discard.length).toBe(108);
+    }
+    expect(s.winner).not.toBeNull();
+  }
+});
+
+it('bots finish every game when drawing until they match', () => {
+  for (let g = 0; g < 50; g++) {
+    const rng = mulberry32(g);
+    let s = createGame(4 + (g % 3), rng, { stacking: false, drawUntilMatch: true });
     for (let i = 0; i < 3000 && s.winner === null; i++) {
       const r = applyMove(s, s.turn, chooseMove(gameViewFor(s, s.turn), rng), rng);
       if (!r.ok) throw new Error(`game ${g}: ${r.error}`);

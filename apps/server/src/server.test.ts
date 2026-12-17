@@ -134,11 +134,11 @@ it('starts a solo game with three bots', async () => {
 it('opens rooms with the house rules the player chose', async () => {
   const c = client();
   const playing = nextRoom(c, v => v.phase === 'playing');
-  c.emit('playSolo', { playerId: 'p1', name: 'Ana', rules: { stacking: true } }, () => {});
-  expect((await playing).rules).toEqual({ stacking: true });
+  c.emit('playSolo', { playerId: 'p1', name: 'Ana', rules: { stacking: true, drawUntilMatch: false } }, () => {});
+  expect((await playing).rules).toEqual({ stacking: true, drawUntilMatch: false });
   const lobby = nextRoom(c, v => v.phase === 'lobby');
-  c.emit('createRoom', { playerId: 'p1', name: 'Ana', rules: { stacking: false } }, () => {});
-  expect((await lobby).rules).toEqual({ stacking: false });
+  c.emit('createRoom', { playerId: 'p1', name: 'Ana', rules: { stacking: false, drawUntilMatch: false } }, () => {});
+  expect((await lobby).rules).toEqual({ stacking: false, drawUntilMatch: false });
 });
 
 function solo(c: Client, playerId: string, name: string): Promise<Ack> {

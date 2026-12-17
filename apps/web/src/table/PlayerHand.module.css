@@ -27,13 +27,21 @@
   min-height: 12px;
 }
 .drawn {
-  display: flex;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
   align-items: center;
   gap: 16px;
+  width: min(100%, 380px);
   padding: 10px 0 4px;
 }
 .drawn button {
   min-width: 84px;
+}
+.drawn button:first-child {
+  justify-self: end;
+}
+.drawn button:last-child {
+  justify-self: start;
 }
 .drawnCard {
   --w: 88px;

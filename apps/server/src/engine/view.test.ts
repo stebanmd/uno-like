@@ -14,6 +14,7 @@ it('shows only your own cards', () => {
     'counts',
     'direction',
     'drawPileCount',
+    'drawnCardId',
     'hand',
     'lastAction',
     'pendingDraw',

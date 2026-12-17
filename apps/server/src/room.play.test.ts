@@ -421,7 +421,7 @@ it('tells players how long the turn has left, so their own clocks do not matter'
 });
 
 function stackingRoom(log: RoomOptions['log']): Room {
-  const room = new Room('ABCD', { ...opts, rules: { stacking: true }, log });
+  const room = new Room('ABCD', { ...opts, rules: { stacking: true, drawUntilMatch: false }, log });
   room.join('p1', 'Ana');
   while (room.seats.length < 4) room.addBot('p1');
   return room;
@@ -430,8 +430,8 @@ function stackingRoom(log: RoomOptions['log']): Room {
 describe('house rules', () => {
   it('shows the room rules to every player', () => {
     const room = stackingRoom(undefined);
-    expect(room.viewFor('p1').rules).toEqual({ stacking: true });
-    expect(new Room('EFGH', opts).viewFor('p1').rules).toEqual({ stacking: false });
+    expect(room.viewFor('p1').rules).toEqual({ stacking: true, drawUntilMatch: false });
+    expect(new Room('EFGH', opts).viewFor('p1').rules).toEqual({ stacking: false, drawUntilMatch: false });
     room.dispose();
   });
 
@@ -440,7 +440,7 @@ describe('house rules', () => {
     const room = stackingRoom(log);
     room.start('p1');
     expect(room.game!.stacking).toBe(true);
-    expect(log).toHaveBeenCalledWith(expect.objectContaining({ type: 'start', rules: { stacking: true } }));
+    expect(log).toHaveBeenCalledWith(expect.objectContaining({ type: 'start', rules: { stacking: true, drawUntilMatch: false } }));
     room.dispose();
   });
 
@@ -456,6 +456,42 @@ describe('house rules', () => {
     room.move('p1', { type: 'draw' });
     expect(log).toHaveBeenCalledWith(expect.objectContaining({ type: 'move', move: 'draw', count: 4 }));
     expect(log).not.toHaveBeenCalledWith(expect.objectContaining({ type: 'deckEmpty' }));
+    room.dispose();
+  });
+});
+
+describe('draw until you match', () => {
+  function drawingRoom(log?: RoomOptions['log']): Room {
+    const room = new Room('ABCD', { ...opts, rules: { stacking: false, drawUntilMatch: true }, log });
+    room.join('p1', 'Ana');
+    while (room.seats.length < 4) room.addBot('p1');
+    room.start('p1');
+    const match = card('number', 'red', 9);
+    room.game = makeState({
+      drawUntilMatch: true,
+      turn: 0,
+      hands: [[card('number', 'blue', 1), card('number', 'yellow', 2)], [red(3)], [red(4)], [red(6)]],
+      drawPile: [match, card('skip', 'blue'), card('number', 'yellow', 7)],
+    });
+    return room;
+  }
+
+  it('offers the matching card and logs every card drawn on the way', () => {
+    const log = vi.fn();
+    const room = drawingRoom(log);
+    const match = room.game!.drawPile[0];
+    room.move('p1', { type: 'draw' });
+    expect(room.viewFor('p1').game!.drawnCardId).toBe(match.id);
+    expect(log).toHaveBeenCalledWith(expect.objectContaining({ type: 'move', move: 'draw', count: 3 }));
+    expect(log).not.toHaveBeenCalledWith(expect.objectContaining({ type: 'deckEmpty' }));
+    room.dispose();
+  });
+
+  it('hides the drawn card from a player a bot is playing for', () => {
+    const room = drawingRoom();
+    room.move('p1', { type: 'draw' });
+    room.seats[0].takenOver = true;
+    expect(room.viewFor('p1').game!.drawnCardId).toBeNull();
     room.dispose();
   });
 });

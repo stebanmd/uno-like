@@ -27,12 +27,14 @@ export interface LastAction {
 
 export interface Rules {
   stacking: boolean;
+  drawUntilMatch: boolean;
 }
-export const DEFAULT_RULES: Rules = { stacking: false };
+export const DEFAULT_RULES: Rules = { stacking: false, drawUntilMatch: false };
 
 export function parseRules(x: unknown): Rules {
-  const stacking = (x as { stacking?: unknown } | null | undefined)?.stacking;
-  return { stacking: typeof stacking === 'boolean' ? stacking : DEFAULT_RULES.stacking };
+  const given = (x ?? {}) as Record<string, unknown>;
+  const pick = (key: keyof Rules) => (typeof given[key] === 'boolean' ? (given[key] as boolean) : DEFAULT_RULES[key]);
+  return { stacking: pick('stacking'), drawUntilMatch: pick('drawUntilMatch') };
 }
 
 export interface GameView {
@@ -49,6 +51,7 @@ export interface GameView {
   playable: number[];
   canDraw: boolean;
   canPass: boolean;
+  drawnCardId: number | null;
   canCallLast: boolean;
   canCatch: boolean;
 }

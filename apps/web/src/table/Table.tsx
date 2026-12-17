@@ -232,7 +232,7 @@ export function Table({ room, actions, muted, onToggleMute }: Props) {
             )
           }
           onPlay={play}
-          onKeep={() => actions.move({ type: 'pass' })}
+          onKeep={() => actions.move({ type: game.canPass ? 'pass' : 'draw' })}
           actionsRef={refs.actions}
           handRef={refs.hand}
         />

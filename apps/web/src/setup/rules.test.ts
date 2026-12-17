@@ -10,16 +10,21 @@ beforeEach(() => {
 });
 afterEach(() => vi.unstubAllGlobals());
 
-it('uses the standard rules the first time', () => expect(loadRules()).toEqual({ stacking: false }));
+it('uses the standard rules the first time', () => expect(loadRules()).toEqual({ stacking: false, drawUntilMatch: false }));
 
 it('remembers the rules chosen for the last game', () => {
-  saveRules({ stacking: true });
-  expect(loadRules()).toEqual({ stacking: true });
+  saveRules({ stacking: true, drawUntilMatch: false });
+  expect(loadRules()).toEqual({ stacking: true, drawUntilMatch: false });
+});
+
+it('remembers the draw until you match rule', () => {
+  saveRules({ stacking: false, drawUntilMatch: true });
+  expect(loadRules()).toEqual({ stacking: false, drawUntilMatch: true });
 });
 
 it('falls back to the standard rules when the saved value is broken', () => {
   store.set('lc.rules', '{oops');
-  expect(loadRules()).toEqual({ stacking: false });
+  expect(loadRules()).toEqual({ stacking: false, drawUntilMatch: false });
   store.set('lc.rules', 'null');
-  expect(loadRules()).toEqual({ stacking: false });
+  expect(loadRules()).toEqual({ stacking: false, drawUntilMatch: false });
 });

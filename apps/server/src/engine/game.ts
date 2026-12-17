@@ -11,6 +11,7 @@ export interface GameState {
   turnCount: number;
   drawnCardId: number | null;
   stacking: boolean;
+  drawUntilMatch: boolean;
   pendingDraw: number;
   saidLast: boolean[];
   catchable: number | null;
@@ -33,6 +34,7 @@ export function createGame(seatCount: number, rng: Rng = Math.random, rules: Rul
     turnCount: 0,
     drawnCardId: null,
     stacking: rules.stacking,
+    drawUntilMatch: rules.drawUntilMatch,
     pendingDraw: 0,
     saidLast: hands.map(() => false),
     catchable: null,
@@ -79,7 +81,7 @@ export function legalMoves(state: GameState, seat: number): Move[] {
     } else {
       const drawn = hand.find(c => c.id === state.drawnCardId);
       if (drawn && matches(state, drawn)) moves.push(...playMoves(drawn));
-      moves.push({ type: 'pass' });
+      moves.push(state.drawUntilMatch ? { type: 'draw' } : { type: 'pass' });
     }
     const canPlay = moves.some(m => m.type === 'play');
     if (hand.length === 2 && canPlay && !state.saidLast[seat]) moves.push({ type: 'callLast' });
@@ -121,6 +123,16 @@ function drawCards(state: GameState, seat: number, count: number, rng: Rng): Car
     state.hands[seat].push(card);
     drawn.push(card);
   }
+  return drawn;
+}
+
+function drawUntilMatch(state: GameState, seat: number, rng: Rng): Card[] {
+  const drawn: Card[] = [];
+  do {
+    const [card] = drawCards(state, seat, 1, rng);
+    if (!card) break;
+    drawn.push(card);
+  } while (!matches(state, drawn[drawn.length - 1]));
   return drawn;
 }
 
@@ -179,9 +191,10 @@ export function applyMove(state: GameState, seat: number, move: Move, rng: Rng =
         advance(next, 1);
         break;
       }
-      const [card] = drawCards(next, seat, 1, rng);
-      next.lastAction = { seat, move: 'draw' };
-      if (card && matches(next, card)) next.drawnCardId = card.id;
+      const drawn = next.drawUntilMatch ? drawUntilMatch(next, seat, rng) : drawCards(next, seat, 1, rng);
+      const found = drawn.find(card => matches(next, card));
+      next.lastAction = { seat, move: 'draw', ...(drawn.length > 1 && { count: drawn.length }) };
+      if (found) next.drawnCardId = found.id;
       else advance(next, 1);
       break;
     }

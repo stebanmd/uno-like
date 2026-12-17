@@ -7,17 +7,18 @@ import styles from './PlayerHand.module.css';
 
 interface DrawnCardProps {
   card: CardData;
+  drawsAgain: boolean;
   onKeep: () => void;
   onPlay: (card: CardData, from: DOMRect) => void;
 }
 
-function DrawnCard({ card, onKeep, onPlay }: DrawnCardProps) {
+function DrawnCard({ card, drawsAgain, onKeep, onPlay }: DrawnCardProps) {
   const cardRef = useRef<HTMLDivElement>(null);
   const label = cardLabel(card);
   return (
     <div className={styles.drawn}>
-      <button aria-label={`Keep ${label}`} onClick={onKeep}>
-        Keep
+      <button aria-label={drawsAgain ? `Keep ${label} and draw again` : `Keep ${label}`} onClick={onKeep}>
+        {drawsAgain ? 'Keep & draw again' : 'Keep'}
       </button>
       <div ref={cardRef} className={styles.drawnCard}>
         <Card card={card} />
@@ -41,7 +42,7 @@ interface Props {
 }
 
 export function PlayerHand({ view, myTurn, turnText, timer, onPlay, onKeep, actionsRef, handRef }: Props) {
-  const drawn = myTurn && view.canPass ? view.hand.find(card => view.playable.includes(card.id)) : undefined;
+  const drawn = myTurn ? view.hand.find(card => card.id === view.drawnCardId) : undefined;
   const count = view.hand.length;
   return (
     <>
@@ -53,7 +54,7 @@ export function PlayerHand({ view, myTurn, turnText, timer, onPlay, onKeep, acti
       </div>
       {timer}
       <div ref={actionsRef} className={styles.actions}>
-        {drawn && <DrawnCard card={drawn} onKeep={onKeep} onPlay={onPlay} />}
+        {drawn && <DrawnCard card={drawn} drawsAgain={!view.canPass} onKeep={onKeep} onPlay={onPlay} />}
       </div>
       <Hand ref={handRef} view={{ ...view, hand: view.hand.filter(card => card !== drawn) }} myTurn={myTurn} onPlay={onPlay} />
     </>
