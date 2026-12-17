@@ -460,22 +460,22 @@ describe('house rules', () => {
   });
 });
 
-describe('draw until you match', () => {
-  function drawingRoom(log?: RoomOptions['log']): Room {
-    const room = new Room('ABCD', { ...opts, rules: { stacking: false, drawUntilMatch: true }, log });
-    room.join('p1', 'Ana');
-    while (room.seats.length < 4) room.addBot('p1');
-    room.start('p1');
-    const match = card('number', 'red', 9);
-    room.game = makeState({
-      drawUntilMatch: true,
-      turn: 0,
-      hands: [[card('number', 'blue', 1), card('number', 'yellow', 2)], [red(3)], [red(4)], [red(6)]],
-      drawPile: [match, card('skip', 'blue'), card('number', 'yellow', 7)],
-    });
-    return room;
-  }
+function drawingRoom(log?: RoomOptions['log']): Room {
+  const room = new Room('ABCD', { ...opts, rules: { stacking: false, drawUntilMatch: true }, log });
+  room.join('p1', 'Ana');
+  while (room.seats.length < 4) room.addBot('p1');
+  room.start('p1');
+  const match = card('number', 'red', 9);
+  room.game = makeState({
+    drawUntilMatch: true,
+    turn: 0,
+    hands: [[card('number', 'blue', 1), card('number', 'yellow', 2)], [red(3)], [red(4)], [red(6)]],
+    drawPile: [match, card('skip', 'blue'), card('number', 'yellow', 7)],
+  });
+  return room;
+}
 
+describe('draw until you match', () => {
   it('offers the matching card and logs every card drawn on the way', () => {
     const log = vi.fn();
     const room = drawingRoom(log);
