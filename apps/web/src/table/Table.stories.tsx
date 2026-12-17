@@ -37,7 +37,9 @@ export const DrewAPlayableCard: Story = {
   },
 };
 export const KeepingDrawsAgainWhenDrawingUntilYouMatch: Story = {
-  args: { room: makeRoom({ hand: [num('blue', 2), drawnRed8], turn: 0, playable: [drawnRed8.id], canDraw: true, drawnCardId: drawnRed8.id }) },
+  args: {
+    room: makeRoom({ hand: [num('blue', 2), drawnRed8], turn: 0, playable: [drawnRed8.id], canDraw: true, drawnCardId: drawnRed8.id }),
+  },
   play: async ({ canvas, args }) => {
     await canvas.getByRole('button', { name: 'Keep red 8 and draw again' }).click();
     await expect(args.actions.move).toHaveBeenCalledWith({ type: 'draw' });

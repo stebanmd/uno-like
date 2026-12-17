@@ -10,6 +10,7 @@
     "storybook": "pnpm --filter @lastcard/web storybook",
     "e2e": "playwright test",
     "lint": "oxlint --deny-warnings",
+    "lint:fix": "oxlint --fix",
     "format": "oxfmt",
     "format:check": "oxfmt --check"
   },
