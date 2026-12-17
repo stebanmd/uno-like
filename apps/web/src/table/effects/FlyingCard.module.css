@@ -1,0 +1,5 @@
+.flying {
+  position: fixed;
+  z-index: 5;
+  pointer-events: none;
+}

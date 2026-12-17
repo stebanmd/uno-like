@@ -30,6 +30,11 @@ export interface Rules {
 }
 export const DEFAULT_RULES: Rules = { stacking: false };
 
+export function parseRules(x: unknown): Rules {
+  const stacking = (x as { stacking?: unknown } | null | undefined)?.stacking;
+  return { stacking: typeof stacking === 'boolean' ? stacking : DEFAULT_RULES.stacking };
+}
+
 export interface GameView {
   hand: Card[];
   counts: number[];

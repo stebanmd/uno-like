@@ -1,4 +1,4 @@
-import { loadMuted } from '../identity';
+import { loadMuted } from '../connection/identity';
 import { midiToHz, notesInWindow, TUNE, type ScheduledNote } from './tune';
 import type { Sfx } from './turnSound';
 

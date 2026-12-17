@@ -1,4 +1,4 @@
-import styles from './Landing.module.css';
+import styles from './landing/Landing.module.css';
 import type { Stats } from './stats';
 
 interface Props {

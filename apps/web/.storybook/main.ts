@@ -10,7 +10,7 @@ const config: StorybookConfig = {
   typescript: { reactDocgen: false },
   viteFinal: viteConfig =>
     mergeConfig(viteConfig, {
-      resolve: { alias: [{ find: /^\.\/socket$/, replacement: fileURLToPath(new URL('./socketStub.ts', import.meta.url)) }] },
+      resolve: { alias: [{ find: /^\.{1,2}\/(.*\/)?socket$/, replacement: fileURLToPath(new URL('./socketStub.ts', import.meta.url)) }] },
     }),
 };
 

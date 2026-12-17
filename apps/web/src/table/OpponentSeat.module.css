@@ -1,0 +1,59 @@
+.seat {
+  min-width: 76px;
+  padding: 6px 10px;
+  border-radius: 12px;
+  background: rgba(0, 0, 0, 0.35);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  font-size: 13px;
+  position: relative;
+}
+.seat[data-offline='true'] {
+  opacity: 0.5;
+}
+.seatName {
+  font-weight: 700;
+  max-width: 110px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cardFan {
+  --w: 20px;
+  position: relative;
+  width: 72px;
+  height: 46px;
+  margin-top: 2px;
+}
+.cardFan > span {
+  position: absolute;
+  left: calc(50% - var(--w) / 2);
+  top: 6px;
+  transform: rotate(var(--a));
+  transform-origin: 50% 170%;
+}
+.cardFan > span > div {
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
+}
+.seat > [data-waiting] {
+  margin: 2px 0 0;
+  width: 100%;
+}
+@media (min-width: 768px) {
+  .seat {
+    position: absolute;
+    left: var(--x);
+    top: max(var(--y), 56px);
+    transform: translate(-50%, -50%);
+    min-width: 110px;
+    font-size: 15px;
+    z-index: 5;
+  }
+  .cardFan {
+    --w: 26px;
+    width: 110px;
+    height: 58px;
+  }
+}

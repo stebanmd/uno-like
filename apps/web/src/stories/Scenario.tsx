@@ -1,7 +1,7 @@
 import type { RoomView } from '@lastcard/shared';
 import { useState } from 'react';
 import { useSound } from '../audio/useSound';
-import { Table } from '../Table';
+import { Table } from '../table/Table';
 
 interface Props {
   steps: RoomView[];

@@ -1,4 +1,5 @@
-import { isMove, parseCode, parseHello, parseRules } from './validate';
+import { parseRules } from '@lastcard/shared';
+import { isMove, parseCode, parseHello } from './validate';
 
 it('rejects blank names and trims long ones to 20 characters', () => {
   expect(parseHello({ playerId: 'x', name: '   ' })).toBeNull();
