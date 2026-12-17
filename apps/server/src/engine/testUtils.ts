@@ -30,6 +30,7 @@ export function makeState(overrides: Partial<GameState>): GameState {
     turnCount: 0,
     drawnCardId: null,
     stacking: false,
+    drawUntilMatch: false,
     pendingDraw: 0,
     saidLast: [false, false, false, false],
     catchable: null,

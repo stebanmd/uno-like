@@ -191,7 +191,7 @@ export class Room {
     const you = this.seatOf(playerId);
     let game = this.game && you >= 0 ? gameViewFor(this.game, you) : null;
     if (game && this.seats[you].takenOver) {
-      game = { ...game, playable: [], canDraw: false, canPass: false, canCallLast: false, canCatch: false };
+      game = { ...game, playable: [], canDraw: false, canPass: false, drawnCardId: null, canCallLast: false, canCatch: false };
     }
     return {
       code: this.code,

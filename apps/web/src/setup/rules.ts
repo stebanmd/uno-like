@@ -12,6 +12,11 @@ export const HOUSE_RULES: HouseRule[] = [
     name: 'Stack +2 and +4',
     description: "Answer a +2 with a +2, or a +4 with a +4. The sum keeps growing until someone can't, and they draw it all.",
   },
+  {
+    key: 'drawUntilMatch',
+    name: 'Draw until you match',
+    description: 'With no playable card, keep drawing until one fits. Then play it, or keep it and draw again.',
+  },
 ];
 
 const RULES = 'lc.rules';

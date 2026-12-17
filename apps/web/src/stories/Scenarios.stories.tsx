@@ -67,6 +67,7 @@ export const YouDrawAPlayableCard: Story = {
         turn: 0,
         playable: [drawnGreen5.id],
         canPass: true,
+        drawnCardId: drawnGreen5.id,
         counts: [4, 6, 6, 6],
         lastAction: { seat: 0, move: 'draw' },
       }),
