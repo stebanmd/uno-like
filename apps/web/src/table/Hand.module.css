@@ -1,0 +1,35 @@
+.hand {
+  --w: 64px;
+  display: flex;
+  justify-content: safe center;
+  overflow-x: auto;
+  max-width: 100%;
+  padding: 18px 14px 8px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.35) transparent;
+}
+.hand > button {
+  padding: 0;
+  min-width: 0;
+  border-radius: 10px;
+  background: none;
+  flex-shrink: 0;
+  transition: transform 120ms ease-out;
+}
+.hand > button + button {
+  margin-left: calc(var(--w) * -0.3);
+}
+.hand > button:disabled {
+  opacity: 1;
+}
+.hand[data-my-turn='true'] > button:disabled {
+  filter: brightness(0.65);
+}
+.hand > button.playable {
+  transform: translateY(-14px);
+}
+@media (min-width: 768px) {
+  .hand {
+    --w: 84px;
+  }
+}

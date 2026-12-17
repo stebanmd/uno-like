@@ -55,7 +55,7 @@ function matches(state: GameState, card: Card): boolean {
   return card.kind === 'number' ? top.kind === 'number' && top.value === card.value : top.kind === card.kind;
 }
 
-const CARDS_GIVEN: Partial<Record<Card['kind'], number>> = { draw2: 2, wild4: 4 };
+export const CARDS_GIVEN: Partial<Record<Card['kind'], number>> = { draw2: 2, wild4: 4 };
 
 function stacksOn(state: GameState, card: Card): boolean {
   return card.kind === topCard(state).kind;

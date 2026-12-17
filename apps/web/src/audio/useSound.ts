@@ -1,7 +1,7 @@
 import type { RoomView } from '@lastcard/shared';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { loadMuted, saveMuted } from '../identity';
-import { useForgetOnReconnect } from '../useForgetOnReconnect';
+import { loadMuted, saveMuted } from '../connection/identity';
+import { useForgetOnReconnect } from '../connection/useForgetOnReconnect';
 import { playSfx, setMusicOn, setMuted, stopDefeat } from './engine';
 import { turnSound } from './turnSound';
 

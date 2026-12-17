@@ -1,5 +1,5 @@
 import { RESULT_DELAY_MS, timeline, type Card, type GameView, type LastAction, type Phase, type RoomView } from '@lastcard/shared';
-import { loadMuted, saveMuted } from '../identity';
+import { loadMuted, saveMuted } from '../connection/identity';
 import { turnSound } from './turnSound';
 
 const opening: Card = { id: 1, kind: 'number', color: 'red', value: 3 };

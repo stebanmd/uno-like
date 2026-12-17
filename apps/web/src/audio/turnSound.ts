@@ -1,5 +1,5 @@
 import { RESULT_DELAY_MS, timeline, type RoomView } from '@lastcard/shared';
-import { momentOf, shoutToShow } from '../tableEvents';
+import { momentOf, shoutToShow } from '../table/tableEvents';
 
 export type Sfx = 'tick' | 'yourTurn' | 'skip' | 'reverse' | 'lastCard' | 'whistle' | 'victory' | 'defeat';
 interface Cue {

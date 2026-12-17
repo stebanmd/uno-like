@@ -1,0 +1,101 @@
+.shout {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  z-index: 7;
+  pointer-events: none;
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  translate: -50% -15%;
+  border-radius: 50%;
+  background: #fff;
+  color: #1d1f2e;
+  font-size: 30px;
+  font-weight: 900;
+  line-height: 1;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
+  opacity: 0;
+  animation: shout 1.2s ease-out backwards;
+}
+.shout::after {
+  content: '';
+  position: absolute;
+  bottom: -7px;
+  left: 30%;
+  border: 8px solid transparent;
+  border-top-color: #fff;
+  border-bottom: 0;
+  rotate: 20deg;
+}
+.shout[data-mark='!'] {
+  color: var(--red);
+}
+.shout[data-mark^='+'] {
+  width: auto;
+  min-width: 46px;
+  padding: 0 8px;
+  font-size: 24px;
+  color: var(--red);
+}
+@keyframes shout {
+  0% {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+  12% {
+    opacity: 1;
+    transform: scale(1.2) rotate(-8deg);
+  }
+  20% {
+    transform: scale(1) rotate(6deg);
+  }
+  28% {
+    transform: scale(1.1) rotate(-4deg);
+  }
+  36% {
+    transform: scale(1) rotate(0);
+  }
+  85% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .shout {
+    animation-name: fade;
+  }
+}
+@keyframes fade {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  15%,
+  80% {
+    opacity: 1;
+  }
+}
+.stackTotal {
+  opacity: 1;
+  animation: stack-grow 300ms ease-out 350ms backwards;
+}
+@keyframes stack-grow {
+  from {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+  70% {
+    transform: scale(1.2) rotate(-6deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .stackTotal {
+    animation: none;
+  }
+}

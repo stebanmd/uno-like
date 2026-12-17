@@ -4,7 +4,6 @@ import {
   MIN_SEATS,
   timeline,
   type Ack,
-  type CardKind,
   type LastAction,
   type Move,
   type Phase,
@@ -15,7 +14,7 @@ import { randomInt } from 'node:crypto';
 import { BOT_NAMES } from './botNames';
 import { shuffle, type Rng } from './engine/deck';
 import { chooseMove } from './bot';
-import { applyMove, createGame, legalMoves, type GameState, type MoveResult } from './engine/game';
+import { applyMove, CARDS_GIVEN, createGame, legalMoves, type GameState, type MoveResult } from './engine/game';
 import { gameViewFor } from './engine/view';
 import type { PlayEvent, PlayLogger } from './playLog';
 
@@ -41,7 +40,6 @@ interface Seat {
 
 const BOT_CATCH_MS: [number, number] = [1000, 2000];
 const BOT_PAUSE_AFTER_ANIMATIONS_MS = 700;
-const CARDS_GIVEN: Partial<Record<CardKind, number>> = { draw2: 2, wild4: 4 };
 
 const cardsInHands = (state: GameState) => state.hands.reduce((total, hand) => total + hand.length, 0);
 

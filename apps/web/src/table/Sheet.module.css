@@ -1,0 +1,32 @@
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  align-items: flex-end;
+  background: rgba(0, 0, 0, 0.5);
+}
+.sheet {
+  width: 100%;
+  padding: 18px 16px max(18px, env(safe-area-inset-bottom));
+  border-radius: 18px 18px 0 0;
+  background: #1d2b26;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.sheet h2 {
+  margin: 0;
+  font-size: 18px;
+  text-align: center;
+}
+@media (min-width: 480px) {
+  .backdrop {
+    align-items: center;
+    justify-content: center;
+  }
+  .sheet {
+    width: 360px;
+    border-radius: 18px;
+  }
+}

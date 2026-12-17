@@ -1,12 +1,12 @@
 import { randomInt } from 'node:crypto';
 import { createServer, type IncomingMessage, type Server as HttpServer } from 'node:http';
 import { extname, join } from 'node:path';
-import type { Ack, ClientToServerEvents, Hello, Rules, ServerToClientEvents } from '@lastcard/shared';
+import { parseRules, type Ack, type ClientToServerEvents, type Hello, type Rules, type ServerToClientEvents } from '@lastcard/shared';
 import express from 'express';
 import { Server, type Socket } from 'socket.io';
 import { roundLog } from './playLog';
 import { Room } from './room';
-import { isMove, parseCode, parseHello, parseRules } from './validate';
+import { isMove, parseCode, parseHello } from './validate';
 
 interface SocketData {
   playerId?: string;

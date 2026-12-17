@@ -1,0 +1,229 @@
+.cross {
+  --petal: 64px;
+  display: grid;
+  grid-template-areas: '. red .' 'blue centre yellow' '. green .';
+  grid-template-columns: repeat(3, calc(var(--petal) * 1.25));
+  grid-template-rows: repeat(3, calc(var(--petal) * 1.25));
+  place-items: center;
+  justify-content: center;
+}
+.petal,
+.crossCentre {
+  width: var(--petal);
+  height: var(--petal);
+  padding: 0;
+  border-radius: 50%;
+  border: 3px solid rgba(255, 255, 255, 0.9);
+  background: var(--c);
+  transition:
+    transform 120ms ease-out,
+    box-shadow 120ms ease-out;
+}
+.cross [data-color='red'] {
+  --c: var(--red);
+}
+.cross [data-color='yellow'] {
+  --c: var(--yellow);
+}
+.crossCentre[data-color='yellow'] {
+  color: #1d1f2e;
+  text-shadow: none;
+}
+.cross [data-color='green'] {
+  --c: var(--green);
+}
+.cross [data-color='blue'] {
+  --c: var(--blue);
+}
+.petal[data-color='red'] {
+  grid-area: red;
+}
+.petal[data-color='yellow'] {
+  grid-area: yellow;
+}
+.petal[data-color='green'] {
+  grid-area: green;
+}
+.petal[data-color='blue'] {
+  grid-area: blue;
+}
+.reveal {
+  --petal: 40px;
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  translate: -50% -50%;
+  z-index: 6;
+  pointer-events: none;
+  opacity: 0;
+  border-radius: 50%;
+  background: rgba(8, 20, 16, 0.82);
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.5);
+  animation: reveal 1.4s ease-out var(--delay) backwards;
+}
+.reveal .petal,
+.reveal .crossCentre,
+.reveal .crossName,
+.revealCursor {
+  animation-duration: 1.4s;
+  animation-delay: var(--delay);
+  animation-fill-mode: backwards;
+  animation-timing-function: ease-in-out;
+}
+.reveal .petal[data-chosen='false'] {
+  opacity: 0.3;
+  animation-name: petalDim;
+}
+.reveal .petal[data-chosen='true'] {
+  transform: scale(1.25);
+  animation-name: petalPick;
+}
+.reveal .crossCentre {
+  animation-name: centreFill;
+}
+.reveal .crossName {
+  animation-name: nameShow;
+}
+.revealCursor {
+  --to: calc(var(--dx) * var(--petal) * 1.25 - 50%) calc(var(--dy) * var(--petal) * 1.25 - 50%);
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: calc(var(--petal) * 1.25 + 10px);
+  height: calc(var(--petal) * 1.25 + 10px);
+  border: 3px solid #fff;
+  border-radius: 50%;
+  box-shadow: 0 0 12px rgba(255, 255, 255, 0.7);
+  translate: var(--to);
+  opacity: 0;
+  animation-name: cursorMove;
+}
+.revealCursor[data-color='red'] {
+  --dx: 0;
+  --dy: -1;
+}
+.revealCursor[data-color='yellow'] {
+  --dx: 1;
+  --dy: 0;
+}
+.revealCursor[data-color='green'] {
+  --dx: 0;
+  --dy: 1;
+}
+.revealCursor[data-color='blue'] {
+  --dx: -1;
+  --dy: 0;
+}
+@keyframes petalDim {
+  0%,
+  45% {
+    opacity: 1;
+  }
+  55% {
+    opacity: 0.3;
+  }
+}
+@keyframes petalPick {
+  0%,
+  45% {
+    transform: scale(1);
+  }
+  55% {
+    transform: scale(1.25);
+  }
+}
+@keyframes centreFill {
+  0%,
+  45% {
+    background: #5b6470;
+  }
+  50% {
+    background: var(--c);
+  }
+}
+@keyframes nameShow {
+  0%,
+  45% {
+    opacity: 0;
+  }
+  55% {
+    opacity: 1;
+  }
+}
+@keyframes cursorMove {
+  0%,
+  12% {
+    translate: -50% -50%;
+    opacity: 0;
+  }
+  18% {
+    translate: -50% -50%;
+    opacity: 1;
+  }
+  42%,
+  80% {
+    translate: var(--to);
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .reveal .petal,
+  .reveal .crossCentre,
+  .reveal .crossName {
+    animation-name: none;
+  }
+  .revealCursor {
+    display: none;
+  }
+}
+@keyframes reveal {
+  0% {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  15% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  80% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1);
+  }
+}
+@keyframes revealFade {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  15%,
+  80% {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .reveal {
+    animation-name: revealFade;
+  }
+}
+.petal[data-active='true'] {
+  transform: scale(1.18);
+  box-shadow: 0 0 0 5px rgba(255, 255, 255, 0.3);
+}
+.crossCentre {
+  grid-area: centre;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  font-size: calc(var(--petal) * 0.22);
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+}
+@media (min-width: 768px) {
+  .reveal {
+    --petal: 52px;
+  }
+}

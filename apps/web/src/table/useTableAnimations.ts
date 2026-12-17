@@ -1,0 +1,212 @@
+import { DEAL_GAP_MS, DRAW_GAP_MS, HAND_SIZE, timeline, type Card, type Color, type GameView } from '@lastcard/shared';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { centredRect, drawsToAnimate, momentOf, playToAnimate, revealedColor, shoutToShow, skippedSeat, type Shout } from './tableEvents';
+import { useForgetOnReconnect } from '../connection/useForgetOnReconnect';
+
+interface PlayFlight {
+  card: Card;
+  under: Card;
+  from: DOMRect;
+  to: DOMRect;
+}
+interface DrawFlight {
+  key: number;
+  seat: number;
+  from: DOMRect;
+  to: DOMRect;
+  delay: number;
+}
+interface Reveal {
+  key: number;
+  color: Color;
+  delay: number;
+}
+interface SkipHold {
+  key: number;
+  seat: number;
+  delay: number;
+}
+interface ShoutShown extends Shout {
+  key: number;
+}
+interface DrawShout {
+  key: number;
+  mark: string;
+  delay: number;
+}
+interface Spin {
+  key: number;
+  delay: number;
+}
+interface HeldTurn {
+  key: number;
+  seat: number | null;
+  ms: number;
+  onVictim?: { seat: number; ms: number };
+}
+
+const FAN_CARD_RATIO = 0.28;
+const HAND_FRAME_INSET = 12;
+
+const prefersReducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+function playArea(actions: HTMLElement | null, hand: HTMLElement | null): DOMRect | undefined {
+  if (!actions || !hand) return undefined;
+  const top = actions.getBoundingClientRect().top;
+  const box = hand.getBoundingClientRect();
+  return new DOMRect(box.left + HAND_FRAME_INSET, top, box.width - 2 * HAND_FRAME_INSET, box.bottom - top - HAND_FRAME_INSET / 2);
+}
+
+function placeFrame(frame: HTMLElement, target: DOMRect | null): void {
+  if (!target) {
+    frame.style.opacity = '0';
+    return;
+  }
+  const appearing = frame.style.opacity !== '1';
+  if (appearing) frame.style.transition = 'none';
+  Object.assign(frame.style, {
+    opacity: '1',
+    left: `${target.left}px`,
+    top: `${target.top}px`,
+    width: `${target.width}px`,
+    height: `${target.height}px`,
+  });
+  if (appearing) {
+    void frame.offsetWidth;
+    frame.style.transition = '';
+  }
+}
+
+export function useTableAnimations(game: GameView, you: number) {
+  const previousGame = useRef<GameView | null>(null);
+  const lastClick = useRef<{ cardId: number; rect: DOMRect } | null>(null);
+  const nextKey = useRef(0);
+  const seatRefs = useRef<Record<number, HTMLElement | null>>({});
+  const meRef = useRef<HTMLElement>(null);
+  const pileRef = useRef<HTMLDivElement>(null);
+  const drawPileRef = useRef<HTMLButtonElement>(null);
+  const handRef = useRef<HTMLDivElement>(null);
+  const actionsRef = useRef<HTMLDivElement>(null);
+  const frameRef = useRef<HTMLDivElement>(null);
+
+  const [flight, setFlight] = useState<PlayFlight | null>(null);
+  const endFlight = useCallback(() => setFlight(null), []);
+  const [drawFlights, setDrawFlights] = useState<DrawFlight[]>([]);
+  const endDrawFlight = (key: number) => setDrawFlights(current => current.filter(f => f.key !== key));
+  const [reveal, setReveal] = useState<Reveal | null>(null);
+  const endReveal = useCallback(() => setReveal(null), []);
+  const [skip, setSkip] = useState<SkipHold | null>(null);
+  const endSkip = useCallback(() => setSkip(null), []);
+  const [shout, setShout] = useState<ShoutShown | null>(null);
+  const endShout = useCallback(() => setShout(null), []);
+  const [drawShout, setDrawShout] = useState<DrawShout | null>(null);
+  const endDrawShout = useCallback(() => setDrawShout(null), []);
+  const [spin, setSpin] = useState<Spin | null>(null);
+  const endSpin = useCallback(() => setSpin(null), []);
+  const [held, setHeld] = useState<HeldTurn | null>(null);
+  const turn = skip ? skip.seat : held ? held.seat : game.turn;
+  const landing = (seat: number) => drawFlights.filter(f => f.seat === seat).length;
+
+  useEffect(() => {
+    if (!held) return;
+    const timer = setTimeout(() => setHeld(held.onVictim ? { key: held.key, ...held.onVictim } : null), held.ms);
+    return () => clearTimeout(timer);
+  }, [held]);
+
+  const rememberClick = (cardId: number, rect: DOMRect) => {
+    lastClick.current = { cardId, rect };
+  };
+
+  useForgetOnReconnect(previousGame);
+
+  useLayoutEffect(() => {
+    const previous = previousGame.current;
+    previousGame.current = game;
+    const moment = momentOf(previous, game, you);
+    const times = moment ? timeline(moment) : null;
+    const next = playToAnimate(previous, game);
+    const click = lastClick.current;
+    const clicked = next && click?.cardId === next.card.id ? click.rect : null;
+    lastClick.current = null;
+    const pile = prefersReducedMotion() ? undefined : pileRef.current?.getBoundingClientRect();
+    const seatEl = (seat: number) => (seat === you ? meRef.current : seatRefs.current[seat]);
+    const startEl = next && seatEl(next.fromSeat);
+    if (next && previous && startEl && pile) {
+      const from = clicked ?? centredRect(startEl.getBoundingClientRect(), pile.width);
+      setFlight({ card: next.card, under: previous.top, from, to: pile });
+    } else {
+      setFlight(current => (current?.card.id === game.top.id ? current : null));
+    }
+    const color = revealedColor(previous, game, you);
+    if (color && times?.revealAt != null) setReveal({ key: nextKey.current++, color, delay: times.revealAt });
+    const skipped = skippedSeat(previous, game);
+    setSkip(skipped === null || times?.skipAt == null ? null : { key: nextKey.current++, seat: skipped, delay: times.skipAt });
+    if (times?.spinAt != null) setSpin({ key: nextKey.current++, delay: times.spinAt });
+    const shouted = shoutToShow(previous, game);
+    if (shouted) setShout({ ...shouted, key: nextKey.current++ });
+    const dealing = moment?.type === 'deal';
+    const draws = dealing ? [] : drawsToAnimate(previous, game);
+    const mostDrawn = Math.max(0, ...draws.map(d => d.count));
+    if (mostDrawn > 1 && times?.drawShoutAt != null)
+      setDrawShout({ key: nextKey.current++, mark: `+${mostDrawn}`, delay: times.drawShoutAt });
+    if (dealing) setHeld({ key: nextKey.current++, seat: null, ms: times!.endsAt });
+    else if (previous && previous.turn !== game.turn) {
+      const victim = draws[0]?.seat;
+      const onVictim = times?.victimAt != null && victim !== undefined ? { seat: victim, ms: times.endsAt - times.victimAt } : undefined;
+      setHeld(times ? { key: nextKey.current++, seat: previous.turn, ms: times.victimAt ?? times.endsAt, onVictim } : null);
+    }
+    const drawPile = drawPileRef.current?.getBoundingClientRect();
+    if (!pile || !drawPile) return;
+    const flightTo = (seat: number, delay: number): DrawFlight[] => {
+      const target = seatEl(seat);
+      if (!target) return [];
+      const width = seat === you ? pile.width : pile.width * FAN_CARD_RATIO;
+      return [{ key: nextKey.current++, seat, from: drawPile, to: centredRect(target.getBoundingClientRect(), width), delay }];
+    };
+    const seats = game.counts.length;
+    const added = dealing
+      ? Array.from({ length: seats * HAND_SIZE }, (_, i) => flightTo((you + 1 + i) % seats, i * DEAL_GAP_MS)).flat()
+      : draws.flatMap(({ seat, count }) =>
+          Array.from({ length: count }, (_, i) => flightTo(seat, (times?.drawsAt ?? 0) + i * DRAW_GAP_MS)).flat(),
+        );
+    if (added.length > 0) setDrawFlights(current => [...current, ...added]);
+  }, [game, you]);
+
+  useLayoutEffect(() => {
+    const frame = frameRef.current;
+    if (!frame) return;
+    const place = () => {
+      const target =
+        turn === null
+          ? null
+          : turn === you
+            ? playArea(actionsRef.current, handRef.current)
+            : seatRefs.current[turn]?.getBoundingClientRect();
+      placeFrame(frame, game.winner === null ? (target ?? null) : null);
+    };
+    place();
+    addEventListener('resize', place);
+    return () => removeEventListener('resize', place);
+  }, [game, turn, you]);
+
+  return {
+    refs: { seats: seatRefs, me: meRef, pile: pileRef, drawPile: drawPileRef, hand: handRef, actions: actionsRef, frame: frameRef },
+    rememberClick,
+    turn,
+    flight,
+    endFlight,
+    drawFlights,
+    endDrawFlight,
+    reveal,
+    endReveal,
+    skip,
+    endSkip,
+    shout,
+    endShout,
+    drawShout,
+    endDrawShout,
+    spin,
+    endSpin,
+    landing,
+  };
+}

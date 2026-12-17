@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
-import type { Notice } from './useRoom';
+import type { Notice } from './connection/useRoom';
+import styles from './Toasts.module.css';
 
 const SHOW_MS = 4000;
 
@@ -15,7 +16,7 @@ function Toast({ notice, onDismiss }: { notice: Notice; onDismiss: (id: number) 
   }, [notice.id, onDismiss]);
   return (
     <div role="status">
-      <button type="button" className="toast" onClick={() => onDismiss(notice.id)}>
+      <button type="button" className={styles.toast} onClick={() => onDismiss(notice.id)}>
         {notice.text}
       </button>
     </div>
@@ -24,7 +25,7 @@ function Toast({ notice, onDismiss }: { notice: Notice; onDismiss: (id: number) 
 
 export function Toasts({ notices, onDismiss }: Props) {
   return (
-    <div className="toasts">
+    <div className={styles.toasts}>
       {notices.map(n => (
         <Toast key={n.id} notice={n} onDismiss={onDismiss} />
       ))}

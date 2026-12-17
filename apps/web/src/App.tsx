@@ -1,15 +1,15 @@
 import type { Rules } from '@lastcard/shared';
 import { useState } from 'react';
 import { useSound } from './audio/useSound';
-import { Landing } from './Landing';
-import { Lobby } from './Lobby';
-import { loadRules, saveRules } from './rules';
-import { Setup } from './Setup';
+import { Landing } from './landing/Landing';
+import { Lobby } from './lobby/Lobby';
+import { loadRules, saveRules } from './setup/rules';
+import { Setup } from './setup/Setup';
 import { loadStats, useRecordRounds } from './stats';
 import { StatsScreen } from './StatsScreen';
-import { Table } from './Table';
+import { Table } from './table/Table';
 import { Toasts } from './Toasts';
-import { useRoom } from './useRoom';
+import { useRoom } from './connection/useRoom';
 
 export function App() {
   const r = useRoom();

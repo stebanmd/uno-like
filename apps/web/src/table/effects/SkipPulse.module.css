@@ -1,0 +1,60 @@
+.skipPulse {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 48px;
+  height: 48px;
+  translate: -50% -50%;
+  z-index: 6;
+  pointer-events: none;
+  opacity: 0;
+  border-radius: 50%;
+  background: var(--red);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
+  animation: skipPulse ease-out backwards;
+}
+.skipPulse svg {
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: #fff;
+  stroke-width: 2.6;
+  stroke-linecap: round;
+}
+@keyframes skipPulse {
+  0% {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  25% {
+    opacity: 1;
+    transform: scale(1.2);
+  }
+  45% {
+    opacity: 1;
+    transform: scale(0.95);
+  }
+  65% {
+    opacity: 1;
+    transform: scale(1.15);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1);
+  }
+}
+@keyframes skipFade {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  20%,
+  80% {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .skipPulse {
+    animation-name: skipFade;
+  }
+}
