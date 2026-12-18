@@ -87,7 +87,8 @@
   --w: 44px;
 }
 
-.control {
+.list li > .control {
+  position: relative;
   flex: none;
   display: grid;
   place-items: center;
@@ -145,4 +146,8 @@
 .rule > div {
   flex: none;
   width: 140px;
+}
+.rule > div[data-on] {
+  border-color: transparent;
+  box-shadow: none;
 }

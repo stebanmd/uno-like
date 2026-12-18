@@ -96,3 +96,25 @@ export const AStackComesYourWay: Story = {
     await expect(within(canvas.getByTestId('hand')).getByRole('button', { name: 'blue draw two' })).toBeEnabled();
   },
 };
+
+export const SeeNoHouseRules: Story = {
+  play: async ({ canvas, args, userEvent }) => {
+    await userEvent.click(canvas.getByRole('button', { name: 'House rules' }));
+    const dialog = within(await canvas.findByRole('dialog', { name: 'House rules' }));
+    await expect(dialog.getByText('No house rules', { selector: 'strong' })).toBeVisible();
+    await userEvent.click(dialog.getByRole('button', { name: 'Close' }));
+    await expect(canvas.queryByRole('dialog')).toBeNull();
+    await expect(args.onLeave).not.toHaveBeenCalled();
+  },
+};
+
+export const SeeTheActiveHouseRules: Story = {
+  args: { room: makeRoom({}, { rules: { stacking: true, drawUntilMatch: false } }) },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole('button', { name: 'House rules' }));
+    const dialog = within(await canvas.findByRole('dialog', { name: 'House rules' }));
+    await expect(dialog.getByText('Stack +2 and +4')).toBeVisible();
+    await expect(dialog.queryByText('Draw until you match')).toBeNull();
+    await expect(dialog.queryByText('No house rules', { selector: 'strong' })).toBeNull();
+  },
+};

@@ -2,6 +2,7 @@ import { SPIN_MS, type Card as CardData, type Color, type Move, type RoomView } 
 import { useCallback, useState, type CSSProperties } from 'react';
 import { CatchIcon } from './CatchIcon';
 import { LastCardIcon } from './LastCardIcon';
+import { HouseRulesButton } from './HouseRulesButton';
 import { LeaveButton } from './LeaveButton';
 import { Card } from '../cards/Card';
 import { cardLabel } from '../cards/cardLabel';
@@ -123,6 +124,7 @@ export function Table({ room, actions, muted, onToggleMute, onLeave }: Props) {
         {muted ? '🔇' : '🔊'}
       </button>
       <LeaveButton onClick={onLeave} />
+      <HouseRulesButton rules={room.rules} />
       <section className={styles.opponents}>
         {others.map((seatIndex, i) => {
           const seat = room.seats[seatIndex];

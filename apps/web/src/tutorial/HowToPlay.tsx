@@ -2,6 +2,7 @@ import type { Card as CardData } from '@lastcard/shared';
 import { useEffect, useRef, useState } from 'react';
 import { Card } from '../cards/Card';
 import { CatchIcon } from '../table/CatchIcon';
+import { HouseRulesIcon } from '../table/HouseRulesButton';
 import { LeaveButton } from '../table/LeaveButton';
 import { LastCardIcon } from '../table/LastCardIcon';
 import { LeaveIcon } from '../table/LeaveIcon';
@@ -90,6 +91,15 @@ export function HowToPlay({ onBack }: Props) {
             <span>
               <strong>Leave</strong>
               Top left of the table. Leave the game and go back to the title screen.
+            </span>
+          </li>
+          <li>
+            <span className={styles.control} aria-hidden="true">
+              <HouseRulesIcon />
+            </span>
+            <span>
+              <strong>House rules</strong>
+              Top left, next to Leave. Tap to see which house rules are active in this game. The game keeps going.
             </span>
           </li>
         </ul>
