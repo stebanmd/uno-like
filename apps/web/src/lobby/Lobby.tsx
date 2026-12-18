@@ -1,4 +1,5 @@
 import { MAX_SEATS, MIN_SEATS, type RoomView } from '@lastcard/shared';
+import { RuleTile } from '../setup/RuleTile';
 import { HOUSE_RULES } from '../setup/rules';
 import styles from './Lobby.module.css';
 import { leaveRoom } from '../connection/socket';
@@ -13,6 +14,7 @@ interface Props {
 export function Lobby({ room, onAddBot, onRemoveBot, onStart }: Props) {
   const isHost = room.you === room.hostSeat;
   const seatCount = room.seats.length;
+  const activeRules = HOUSE_RULES.filter(rule => room.rules[rule.key]);
 
   return (
     <main className={styles.screen}>
@@ -40,17 +42,17 @@ export function Lobby({ room, onAddBot, onRemoveBot, onStart }: Props) {
       </ul>
       <section className={styles.houseRules} aria-label="House rules">
         <p className={styles.label}>House rules</p>
-        <ul>
-          {HOUSE_RULES.map(rule => (
-            <li key={rule.key} data-on={room.rules[rule.key]}>
-              <span>
-                <strong>{rule.name}</strong>
-                <span className={styles.hint}>{rule.description}</span>
-              </span>
-              <span className={styles.ruleState}>{room.rules[rule.key] ? 'On' : 'Off'}</span>
-            </li>
-          ))}
-        </ul>
+        {activeRules.length > 0 ? (
+          <ul>
+            {activeRules.map(rule => (
+              <li key={rule.key}>
+                <RuleTile rule={rule} on />
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className={styles.hint}>None. The game runs with the base rules.</p>
+        )}
       </section>
       {isHost ? (
         <div className={styles.row}>

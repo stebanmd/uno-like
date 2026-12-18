@@ -58,7 +58,14 @@ export const StackingIsOn: Story = {
   args: { room: { ...lobby([human('Ana'), human('Bea'), bot('Cleo')], 1), rules: { stacking: true, drawUntilMatch: false } } },
   play: async ({ canvas }) => {
     const rules = within(canvas.getByRole('region', { name: 'House rules' }));
-    await expect(rules.getByText('Stack +2 and +4')).toBeVisible();
-    await expect(rules.getByText('On')).toBeVisible();
+    await expect(rules.getByText('Stack +2 and +4: On')).toBeInTheDocument();
+    await expect(rules.queryByText(/Draw until you match/)).not.toBeInTheDocument();
+  },
+};
+
+export const BaseRules: Story = {
+  args: { room: { ...lobby([human('Ana'), human('Bea'), bot('Cleo')], 1), rules: { stacking: false, drawUntilMatch: false } } },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText('None. The game runs with the base rules.')).toBeInTheDocument();
   },
 };
