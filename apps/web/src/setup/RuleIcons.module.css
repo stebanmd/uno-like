@@ -1,0 +1,58 @@
+.icon {
+  --w: 40px;
+  position: relative;
+  display: block;
+  width: 96px;
+  height: 80px;
+}
+.fan {
+  position: absolute;
+  inset: 0;
+}
+.icon > .fan:nth-child(1) {
+  transform: translate(-14px, -6px);
+}
+.icon > .fan:nth-child(2) {
+  transform: translate(12px, 6px);
+}
+.fan > span {
+  position: absolute;
+  left: calc(50% - var(--w) / 2);
+  bottom: 0;
+  transform-origin: 50% 120%;
+  transform: translate(calc(var(--i) * var(--step)), calc(var(--i) * var(--step) * -1)) rotate(var(--angle));
+}
+.fan > span > div {
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.4);
+}
+
+.stack {
+  bottom: 13px;
+}
+.table {
+  perspective: 260px;
+  perspective-origin: 50% 20%;
+}
+.pile {
+  position: absolute;
+  left: calc(50% - var(--w) / 2);
+  top: calc(50% - var(--w) * 0.75);
+  width: var(--w);
+  height: calc(var(--w) * 1.5);
+  transform-style: preserve-3d;
+  transform: rotateX(62deg) rotateZ(-24deg);
+}
+.pile > span {
+  position: absolute;
+  inset: 0 auto auto 0;
+  transform-style: preserve-3d;
+  transform: translateZ(calc(var(--i) * 2px)) rotateZ(calc(sin(var(--i) * 2.4) * 5deg));
+}
+.pile::before {
+  content: '';
+  position: absolute;
+  inset: -6px;
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.45);
+  filter: blur(6px);
+}

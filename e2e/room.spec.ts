@@ -20,7 +20,7 @@ test('an idle player is replaced by a bot and others are told', async ({ browser
 test('the guest sees the house rules the host chose', async ({ browser }) => {
   const host = await openAs(browser, 'Ana');
   await host.getByRole('button', { name: 'Create a room' }).click();
-  await host.getByRole('checkbox', { name: 'Stack +2 and +4' }).check();
+  await host.getByRole('switch', { name: 'Stack +2 and +4' }).click();
   await host.getByRole('button', { name: 'Create room' }).click();
   const code = (await host.getByTestId('room-code').textContent())!.trim();
   const guest = await openAs(browser, 'Bea');
@@ -28,5 +28,5 @@ test('the guest sees the house rules the host chose', async ({ browser }) => {
   await guest.getByLabel('Room code').fill(code);
   await guest.getByRole('button', { name: 'Join room' }).click();
   const rules = guest.getByRole('region', { name: 'House rules' });
-  await expect(rules.getByRole('listitem').filter({ hasText: 'Stack +2 and +4' })).toContainText('On');
+  await expect(rules.getByText('Stack +2 and +4: On')).toBeAttached();
 });
