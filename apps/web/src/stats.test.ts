@@ -1,5 +1,6 @@
 import type { Phase, RoomView } from '@lastcard/shared';
-import { loadStats, recordRound, roundResult } from './stats';
+import type { SeatView } from '@lastcard/shared';
+import { loadRivals, loadStats, recordRivals, recordRound, roundResult } from './stats';
 
 function room(phase: Phase, winner: number | null, you = 0): RoomView {
   return {
@@ -50,5 +51,63 @@ describe('saved stats', () => {
     expect(loadStats()).toEqual({ wins: 0, losses: 0 });
     store.set('lc.stats', '{"wins":"many"}');
     expect(loadStats()).toEqual({ wins: 0, losses: 0 });
+  });
+});
+
+const seat = (name: string, bot: boolean): SeatView => ({ name, bot, takenOver: false, connected: true });
+
+describe('saved rivals', () => {
+  let store: Map<string, string>;
+  const table = [seat('Steban', false), seat('Kira', true), seat('Rita', true)];
+  beforeEach(() => {
+    store = new Map();
+    vi.stubGlobal('localStorage', {
+      getItem: (k: string) => store.get(k) ?? null,
+      setItem: (k: string, v: string) => store.set(k, v),
+    });
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('start empty', () => expect(loadRivals()).toEqual([]));
+
+  it('count every opponent as played and only the winner as a win', () => {
+    recordRivals(table, 0, 1);
+    expect(loadRivals()).toEqual([
+      { name: 'Kira', bot: true, played: 1, wins: 1 },
+      { name: 'Rita', bot: true, played: 1, wins: 0 },
+    ]);
+  });
+
+  it('give nobody a win when you win', () => {
+    recordRivals(table, 0, 0);
+    expect(loadRivals().map(r => r.wins)).toEqual([0, 0]);
+  });
+
+  it('add up over several rounds', () => {
+    recordRivals(table, 0, 1);
+    recordRivals(table, 0, 1);
+    recordRivals(table, 0, 2);
+    expect(loadRivals()).toEqual([
+      { name: 'Kira', bot: true, played: 3, wins: 2 },
+      { name: 'Rita', bot: true, played: 3, wins: 1 },
+    ]);
+  });
+
+  it('keep a human named like a bot apart from the bot', () => {
+    recordRivals(table, 0, 1);
+    recordRivals([seat('Steban', false), seat('Kira', false)], 0, 1);
+    expect(loadRivals().filter(r => r.name === 'Kira')).toEqual([
+      { name: 'Kira', bot: true, played: 1, wins: 1 },
+      { name: 'Kira', bot: false, played: 1, wins: 1 },
+    ]);
+  });
+
+  it('start over when the saved value is broken', () => {
+    store.set('lc.rivals', '{not json');
+    expect(loadRivals()).toEqual([]);
+    store.set('lc.rivals', '{"name":"Kira"}');
+    expect(loadRivals()).toEqual([]);
+    store.set('lc.rivals', '[{"name":"Kira"},null,{"name":"Rita","bot":true,"played":"x","wins":2}]');
+    expect(loadRivals()).toEqual([{ name: 'Rita', bot: true, played: 0, wins: 2 }]);
   });
 });

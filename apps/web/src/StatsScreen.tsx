@@ -1,14 +1,18 @@
 import styles from './landing/Landing.module.css';
-import type { Stats } from './stats';
+import type { Rival, Stats } from './stats';
 import { LeaveButton } from './table/LeaveButton';
 
 interface Props {
   stats: Stats;
+  rivals: Rival[];
   onBack: () => void;
 }
 
-export function StatsScreen({ stats, onBack }: Props) {
+const MAX_RIVALS = 8;
+
+export function StatsScreen({ stats, rivals, onBack }: Props) {
   const played = stats.wins + stats.losses;
+  const ranking = rivals.toSorted((a, b) => b.wins - a.wins || b.played - a.played).slice(0, MAX_RIVALS);
   return (
     <main className={styles.landing}>
       <LeaveButton onClick={onBack} />
@@ -35,6 +39,27 @@ export function StatsScreen({ stats, onBack }: Props) {
               <dd>{Math.round((stats.wins / played) * 100)}%</dd>
             </div>
           </dl>
+        )}
+        {played > 0 && ranking.length > 0 && (
+          <section className={styles.rivals} aria-label="Rivals">
+            <h2>Who beats you</h2>
+            <ol>
+              {ranking.map(rival => (
+                <li key={`${rival.bot}:${rival.name}`} data-nemesis={rival === ranking[0] && rival.wins > 0}>
+                  <span className={styles.rivalName}>
+                    <span aria-hidden="true">{rival.bot ? '🤖' : '👤'}</span>
+                    {rival.name}
+                  </span>
+                  <span className={styles.rivalCount}>
+                    beat you {rival.wins} of {rival.played}
+                  </span>
+                  <span className={styles.bar} aria-hidden="true">
+                    <span style={{ width: `${(rival.wins / rival.played) * 100}%` }} />
+                  </span>
+                </li>
+              ))}
+            </ol>
+          </section>
         )}
         <button className="primary" onClick={onBack}>
           Back
