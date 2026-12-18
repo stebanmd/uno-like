@@ -127,27 +127,3 @@
   border: 0;
   border-radius: 12px;
 }
-
-.states {
-  border-collapse: separate;
-  border-spacing: 10px;
-  width: calc(100% + 20px);
-  margin: -10px;
-  table-layout: fixed;
-}
-.states th {
-  font-size: 14px;
-  color: var(--muted);
-}
-.states td {
-  vertical-align: top;
-}
-
-.rule > div {
-  flex: none;
-  width: 140px;
-}
-.rule > div[data-on] {
-  border-color: transparent;
-  box-shadow: none;
-}

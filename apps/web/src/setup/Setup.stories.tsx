@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { expect, fn, userEvent } from 'storybook/test';
+import { expect, fn, userEvent, within } from 'storybook/test';
 import { Setup } from './Setup';
 
 const meta = {
@@ -49,5 +49,17 @@ export const DrawUntilYouMatch: Story = {
     await userEvent.click(rule);
     await userEvent.click(canvas.getByRole('button', { name: 'Start game' }));
     await expect(args.onConfirm).toHaveBeenCalledWith({ stacking: false, drawUntilMatch: true }, 3);
+  },
+};
+
+export const LearnWhatTheRulesDo: Story = {
+  play: async ({ canvas, args }) => {
+    await userEvent.click(canvas.getByRole('button', { name: 'How house rules work' }));
+    const dialog = within(await canvas.findByRole('dialog', { name: 'How house rules work' }));
+    await expect(dialog.getByText('Stack +2 and +4')).toBeVisible();
+    await expect(dialog.getByText('Draw until you match')).toBeVisible();
+    await userEvent.click(dialog.getByRole('button', { name: 'Close' }));
+    await expect(canvas.queryByRole('dialog')).toBeNull();
+    await expect(args.onConfirm).not.toHaveBeenCalled();
   },
 };
