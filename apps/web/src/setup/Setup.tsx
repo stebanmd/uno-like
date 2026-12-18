@@ -2,6 +2,7 @@ import { MAX_OPPONENTS, MIN_OPPONENTS, type Rules } from '@lastcard/shared';
 import { useState } from 'react';
 import landing from '../landing/Landing.module.css';
 import styles from './Setup.module.css';
+import { LeaveButton } from '../table/LeaveButton';
 import { RuleTile } from './RuleTile';
 import { HOUSE_RULES } from './rules';
 
@@ -17,6 +18,7 @@ export function Setup({ mode, initialRules, onConfirm, onBack }: Props) {
   const [opponents, setOpponents] = useState(MIN_OPPONENTS);
   return (
     <main className={landing.landing}>
+      <LeaveButton onClick={onBack} />
       <div className={landing.panel}>
         <h1 className={styles.setupTitle}>House rules</h1>
         <ul className={styles.rules}>
@@ -40,7 +42,6 @@ export function Setup({ mode, initialRules, onConfirm, onBack }: Props) {
         <button className="primary" onClick={() => onConfirm(rules, opponents)}>
           {mode === 'solo' ? 'Start game' : 'Create room'}
         </button>
-        <button onClick={onBack}>Back</button>
       </div>
     </main>
   );

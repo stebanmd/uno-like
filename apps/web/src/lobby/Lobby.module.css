@@ -1,19 +1,21 @@
 .screen {
   max-width: 440px;
   margin: 0 auto;
-  padding: 32px 20px;
+  padding: 64px 20px 32px;
   display: flex;
   flex-direction: column;
   gap: 16px;
 }
 .row {
   display: flex;
+  flex-direction: column;
   gap: 10px;
-  flex-wrap: wrap;
-  align-items: flex-end;
 }
-.row > button {
-  flex: 1;
+.codeHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
 }
 .label {
   margin: 0;

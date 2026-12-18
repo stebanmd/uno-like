@@ -8,10 +8,10 @@ test('two players meet in a lobby and the host fills it with bots', async ({ bro
     await expect(page.getByRole('listitem').filter({ hasText: 'Bea' })).toBeVisible();
   }
   const start = host.getByRole('button', { name: 'Start game' });
-  await expect(start).toBeDisabled();
+  await expect(start).toHaveCount(0);
   await host.getByRole('button', { name: 'Add bot' }).click();
   await host.getByRole('button', { name: 'Add bot' }).click();
-  await expect(start).toBeEnabled();
+  await expect(start).toBeVisible();
   await expect(guest.getByRole('button', { name: 'Start game' })).toHaveCount(0);
   await expect(guest.getByRole('list', { name: 'Players' }).getByRole('listitem')).toHaveCount(4);
 });

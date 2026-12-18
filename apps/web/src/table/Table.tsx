@@ -2,7 +2,7 @@ import { SPIN_MS, type Card as CardData, type Color, type Move, type RoomView } 
 import { useCallback, useState, type CSSProperties } from 'react';
 import { CatchIcon } from './CatchIcon';
 import { LastCardIcon } from './LastCardIcon';
-import { LeaveIcon } from './LeaveIcon';
+import { LeaveButton } from './LeaveButton';
 import { Card } from '../cards/Card';
 import { cardLabel } from '../cards/cardLabel';
 import { ColorPicker } from './ColorPicker';
@@ -122,9 +122,7 @@ export function Table({ room, actions, muted, onToggleMute, onLeave }: Props) {
       <button className={styles.mute} aria-label="Mute sound" aria-pressed={muted} onClick={onToggleMute}>
         {muted ? '🔇' : '🔊'}
       </button>
-      <button className={`${styles.mute} ${styles.leave}`} aria-label="Leave" onClick={onLeave}>
-        <LeaveIcon />
-      </button>
+      <LeaveButton onClick={onLeave} />
       <section className={styles.opponents}>
         {others.map((seatIndex, i) => {
           const seat = room.seats[seatIndex];

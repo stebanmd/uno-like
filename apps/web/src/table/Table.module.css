@@ -175,12 +175,6 @@
   min-width: 0;
   padding-bottom: max(8px, env(safe-area-inset-bottom));
 }
-.leave {
-  right: auto;
-  left: 8px;
-  display: grid;
-  place-items: center;
-}
 .corner {
   position: fixed;
   bottom: max(12px, env(safe-area-inset-bottom));
