@@ -56,3 +56,92 @@
   background: rgba(0, 0, 0, 0.45);
   filter: blur(6px);
 }
+
+.noneBox {
+  position: absolute;
+  left: calc(50% - 87.5px);
+  top: calc(50% - 72.5px);
+  width: 175px;
+  height: 145px;
+  scale: 0.8;
+}
+.noneTable {
+  position: absolute;
+  inset: 0;
+  perspective: 260px;
+  perspective-origin: 50% 20%;
+}
+.sheetScene {
+  position: absolute;
+  left: calc(50% - 40px);
+  top: calc(50% - 56px);
+  width: 80px;
+  height: 112px;
+  transform-style: preserve-3d;
+  transform: rotateX(62deg) rotateZ(-24deg);
+}
+.sheetScene::before {
+  content: '';
+  position: absolute;
+  inset: -6px;
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.45);
+  filter: blur(6px);
+}
+.sheet {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 9px;
+  border-radius: 4px;
+  background: #f7f7f2;
+  color: #2b3a33;
+  font-weight: 500;
+}
+.sheet h4 {
+  margin: 0 0 1px;
+  padding-bottom: 3px;
+  border-bottom: 1.5px solid #c5cec9;
+  font-size: 13px;
+  line-height: 1.1;
+  text-align: center;
+  letter-spacing: 0.5px;
+}
+.sheetRow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.sheetRow i {
+  flex: none;
+  width: 11px;
+  height: 11px;
+  border: 1.5px solid #8a9a92;
+  border-radius: 2px;
+}
+.sheetRow b {
+  flex: 1;
+  height: 5px;
+  border-radius: 3px;
+  background: #c5cec9;
+}
+.sign {
+  position: absolute;
+  left: calc(50% - 22px);
+  top: calc(50% - 20px);
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: var(--red);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
+}
+.sign svg {
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: #fff;
+  stroke-width: 2.6;
+  stroke-linecap: round;
+}

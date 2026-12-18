@@ -1,5 +1,5 @@
 import type { HouseRule } from './rules';
-import { RULE_ICONS } from './RuleIcons';
+import { NO_RULES_ICON, RULE_ICONS } from './RuleIcons';
 import styles from './RuleTile.module.css';
 
 interface Props {
@@ -28,6 +28,17 @@ export function RuleTile({ rule, on, onToggle }: Props) {
       <span aria-hidden="true" className={styles.content}>
         {content}
       </span>
+    </div>
+  );
+}
+
+export function NoRulesTile() {
+  return (
+    <div className={styles.tile}>
+      <span aria-hidden="true" className={styles.content}>
+        {NO_RULES_ICON}
+      </span>
+      <span>No house rules</span>
     </div>
   );
 }
