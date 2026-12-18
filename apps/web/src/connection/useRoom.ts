@@ -72,7 +72,7 @@ export function useRoom() {
 
   return {
     ...state,
-    playSolo: (name: string, rules: Rules) => socket.emit('playSolo', { ...hello(name), rules }, report),
+    playSolo: (name: string, rules: Rules, opponents: number) => socket.emit('playSolo', { ...hello(name), rules, opponents }, report),
     createRoom: (name: string, rules: Rules) => socket.emit('createRoom', { ...hello(name), rules }, report),
     joinRoom: (code: string, name: string) => socket.emit('joinRoom', { ...hello(name), code }, report),
     addBot: () => socket.emit('addBot'),

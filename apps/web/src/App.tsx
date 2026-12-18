@@ -17,9 +17,9 @@ export function App() {
   const [showStats, setShowStats] = useState(false);
   useRecordRounds(r.room);
   const [setup, setSetup] = useState<{ mode: 'solo' | 'room'; name: string } | null>(null);
-  const confirmSetup = (rules: Rules) => {
+  const confirmSetup = (rules: Rules, opponents: number) => {
     saveRules(rules);
-    if (setup!.mode === 'solo') r.playSolo(setup!.name, rules);
+    if (setup!.mode === 'solo') r.playSolo(setup!.name, rules, opponents);
     else r.createRoom(setup!.name, rules);
     setSetup(null);
   };

@@ -2,6 +2,8 @@ export type Color = 'red' | 'yellow' | 'green' | 'blue';
 export const COLORS: readonly Color[] = ['red', 'yellow', 'green', 'blue'];
 export const MIN_SEATS = 4;
 export const MAX_SEATS = 8;
+export const MIN_OPPONENTS = MIN_SEATS - 1;
+export const MAX_OPPONENTS = MAX_SEATS - 1;
 export type CardKind = 'number' | 'skip' | 'reverse' | 'draw2' | 'wild' | 'wild4';
 export interface Card {
   id: number;
@@ -83,7 +85,7 @@ export interface Hello {
 }
 
 export interface ClientToServerEvents {
-  playSolo(p: Hello & { rules?: Rules }, ack: (a: Ack) => void): void;
+  playSolo(p: Hello & { rules?: Rules; opponents?: number }, ack: (a: Ack) => void): void;
   createRoom(p: Hello & { rules?: Rules }, ack: (a: Ack) => void): void;
   joinRoom(p: Hello & { code: string }, ack: (a: Ack) => void): void;
   addBot(): void;

@@ -131,6 +131,21 @@ it('starts a solo game with three bots', async () => {
   expect(v.game!.hand).toHaveLength(7);
 });
 
+async function seatsFor(opponents: unknown) {
+  const c = client();
+  const playing = nextRoom(c, v => v.phase === 'playing');
+  c.emit('playSolo', { playerId: 'p1', name: 'Ana', opponents: opponents as number }, () => {});
+  return (await playing).seats.length;
+}
+
+it('starts a solo game with the number of opponents chosen, within 3 to 7', async () => {
+  expect(await seatsFor(7)).toBe(8);
+  expect(await seatsFor(5)).toBe(6);
+  expect(await seatsFor(8)).toBe(4);
+  expect(await seatsFor(2)).toBe(4);
+  expect(await seatsFor('6')).toBe(4);
+});
+
 it('opens rooms with the house rules the player chose', async () => {
   const c = client();
   const playing = nextRoom(c, v => v.phase === 'playing');

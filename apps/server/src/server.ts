@@ -1,7 +1,16 @@
 import { randomInt } from 'node:crypto';
 import { createServer, type IncomingMessage, type Server as HttpServer } from 'node:http';
 import { extname, join } from 'node:path';
-import { parseRules, type Ack, type ClientToServerEvents, type Hello, type Rules, type ServerToClientEvents } from '@lastcard/shared';
+import {
+  MAX_OPPONENTS,
+  MIN_OPPONENTS,
+  parseRules,
+  type Ack,
+  type ClientToServerEvents,
+  type Hello,
+  type Rules,
+  type ServerToClientEvents,
+} from '@lastcard/shared';
 import express from 'express';
 import { Server, type Socket } from 'socket.io';
 import { roundLog } from './playLog';
@@ -25,7 +34,6 @@ export interface AppServerOptions {
   waitForAnimations?: boolean;
 }
 
-const SOLO_BOTS = 3;
 const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 const fail = (error: string): Ack => ({ ok: false, error });
 const CODE_ATTEMPTS = 100;
@@ -41,6 +49,13 @@ function sameSite(req: IncomingMessage): boolean {
     return false;
   }
 }
+
+const opponentsIn = (payload: unknown): number => {
+  const given = (payload as { opponents?: unknown } | null)?.opponents;
+  return Number.isInteger(given) && (given as number) >= MIN_OPPONENTS && (given as number) <= MAX_OPPONENTS
+    ? (given as number)
+    : MIN_OPPONENTS;
+};
 
 const rulesIn = (payload: unknown): Rules => parseRules((payload as { rules?: unknown } | null)?.rules);
 
@@ -192,7 +207,7 @@ export function createAppServer(opts: AppServerOptions): {
       const room = openRoom(true, rulesIn(payload));
       if (!room) return reply(ack, serverFull);
       const result = enter(socket, room, hello);
-      for (let i = 0; i < SOLO_BOTS; i++) room.addBot(hello.playerId);
+      for (let i = 0; i < opponentsIn(payload); i++) room.addBot(hello.playerId);
       room.start(hello.playerId);
       reply(ack, result);
     });
