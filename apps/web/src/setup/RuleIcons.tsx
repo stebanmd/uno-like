@@ -3,7 +3,7 @@ import type { CSSProperties, ReactNode } from 'react';
 import { Card } from '../cards/Card';
 import styles from './RuleIcons.module.css';
 
-const draw2 = (color: 'yellow'| 'blue'| 'red' | 'green'): CardData => ({ id: 0, kind: 'draw2', color, value: null });
+const draw2 = (color: 'yellow' | 'blue' | 'red' | 'green'): CardData => ({ id: 0, kind: 'draw2', color, value: null });
 const wild4: CardData = { id: 0, kind: 'wild4', color: null, value: null };
 
 function Fan({ cards, tilt, step = 0 }: { cards: (CardData | null)[]; tilt: number; step?: number }) {

@@ -17,7 +17,16 @@ export const PlaySolo: Story = {
     await expect(stacking).not.toBeChecked();
     await userEvent.click(stacking);
     await userEvent.click(canvas.getByRole('button', { name: 'Start game' }));
-    await expect(args.onConfirm).toHaveBeenCalledWith({ stacking: true, drawUntilMatch: false });
+    await expect(args.onConfirm).toHaveBeenCalledWith({ stacking: true, drawUntilMatch: false }, 3);
+  },
+};
+
+export const ChooseOpponents: Story = {
+  play: async ({ canvas, args }) => {
+    await expect(canvas.getByRole('radio', { name: '3' })).toBeChecked();
+    await userEvent.click(canvas.getByRole('radio', { name: '7' }));
+    await userEvent.click(canvas.getByRole('button', { name: 'Start game' }));
+    await expect(args.onConfirm).toHaveBeenCalledWith({ stacking: false, drawUntilMatch: false }, 7);
   },
 };
 
@@ -28,7 +37,8 @@ export const CreateARoom: Story = {
     await userEvent.click(canvas.getByRole('button', { name: 'Back' }));
     await expect(args.onBack).toHaveBeenCalled();
     await userEvent.click(canvas.getByRole('button', { name: 'Create room' }));
-    await expect(args.onConfirm).toHaveBeenCalledWith({ stacking: true, drawUntilMatch: false });
+    await expect(args.onConfirm).toHaveBeenCalledWith({ stacking: true, drawUntilMatch: false }, 3);
+    await expect(canvas.queryByRole('radio', { name: '3' })).not.toBeInTheDocument();
   },
 };
 
@@ -38,6 +48,6 @@ export const DrawUntilYouMatch: Story = {
     await expect(rule).not.toBeChecked();
     await userEvent.click(rule);
     await userEvent.click(canvas.getByRole('button', { name: 'Start game' }));
-    await expect(args.onConfirm).toHaveBeenCalledWith({ stacking: false, drawUntilMatch: true });
+    await expect(args.onConfirm).toHaveBeenCalledWith({ stacking: false, drawUntilMatch: true }, 3);
   },
 };

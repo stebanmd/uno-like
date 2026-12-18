@@ -1,4 +1,4 @@
-import type { Rules } from '@lastcard/shared';
+import { MAX_OPPONENTS, MIN_OPPONENTS, type Rules } from '@lastcard/shared';
 import { useState } from 'react';
 import landing from '../landing/Landing.module.css';
 import styles from './Setup.module.css';
@@ -8,12 +8,13 @@ import { HOUSE_RULES } from './rules';
 interface Props {
   mode: 'solo' | 'room';
   initialRules: Rules;
-  onConfirm: (rules: Rules) => void;
+  onConfirm: (rules: Rules, opponents: number) => void;
   onBack: () => void;
 }
 
 export function Setup({ mode, initialRules, onConfirm, onBack }: Props) {
   const [rules, setRules] = useState(initialRules);
+  const [opponents, setOpponents] = useState(MIN_OPPONENTS);
   return (
     <main className={landing.landing}>
       <div className={landing.panel}>
@@ -25,7 +26,18 @@ export function Setup({ mode, initialRules, onConfirm, onBack }: Props) {
             </li>
           ))}
         </ul>
-        <button className="primary" onClick={() => onConfirm(rules)}>
+        {mode === 'solo' && (
+          <fieldset className={styles.opponents}>
+            <legend>Opponents</legend>
+            {Array.from({ length: MAX_OPPONENTS - MIN_OPPONENTS + 1 }, (_, i) => MIN_OPPONENTS + i).map(count => (
+              <label key={count}>
+                <input type="radio" name="opponents" checked={opponents === count} onChange={() => setOpponents(count)} />
+                <span>{count}</span>
+              </label>
+            ))}
+          </fieldset>
+        )}
+        <button className="primary" onClick={() => onConfirm(rules, opponents)}>
           {mode === 'solo' ? 'Start game' : 'Create room'}
         </button>
         <button onClick={onBack}>Back</button>

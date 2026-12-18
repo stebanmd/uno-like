@@ -13,13 +13,10 @@ interface Props {
 
 const SPECIAL_ORDER: CardData['kind'][] = ['number', 'skip', 'reverse', 'draw2', 'wild', 'wild4'];
 
+const colorRank = (card: CardData) => (card.color ? COLORS.indexOf(card.color) : COLORS.length);
+
 function handOrder(a: CardData, b: CardData) {
-  const colorRank = (card: CardData) => (card.color ? COLORS.indexOf(card.color) : COLORS.length);
-  return (
-    colorRank(a) - colorRank(b) ||
-    SPECIAL_ORDER.indexOf(a.kind) - SPECIAL_ORDER.indexOf(b.kind) ||
-    (a.value ?? 0) - (b.value ?? 0)
-  );
+  return colorRank(a) - colorRank(b) || SPECIAL_ORDER.indexOf(a.kind) - SPECIAL_ORDER.indexOf(b.kind) || (a.value ?? 0) - (b.value ?? 0);
 }
 
 export function Hand({ view, myTurn, onPlay, ref }: Props) {
@@ -33,7 +30,7 @@ export function Hand({ view, myTurn, onPlay, ref }: Props) {
         e.currentTarget.scrollLeft += e.deltaY;
       }}
     >
-      {[...view.hand].sort(handOrder).map(card => {
+      {view.hand.toSorted(handOrder).map(card => {
         const playable = myTurn && view.playable.includes(card.id);
         return (
           <button
