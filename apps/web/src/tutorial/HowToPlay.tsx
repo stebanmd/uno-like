@@ -7,8 +7,7 @@ import { HouseRulesIcon } from '../table/HouseRulesButton';
 import { LeaveButton } from '../table/LeaveButton';
 import { LastCardIcon } from '../table/LastCardIcon';
 import { LeaveIcon } from '../table/LeaveIcon';
-import { NoRulesTile, RuleTile } from '../setup/RuleTile';
-import { HOUSE_RULES } from '../setup/rules';
+import { HouseRulesGuide } from '../setup/HouseRulesGuide';
 import { EXAMPLES, type ExampleId } from './examples';
 import { card, num } from './fixtures';
 import styles from './HowToPlay.module.css';
@@ -178,46 +177,7 @@ export function HowToPlay({ onBack }: Props) {
 
       <section className={styles.section} aria-labelledby="house">
         <h2 id="house">House rules</h2>
-        <p>The host picks them before the game. They are shown in the lobby, so check which ones are active.</p>
-        <table className={styles.states}>
-          <thead>
-            <tr>
-              <th scope="col">Active</th>
-              <th scope="col">Inactive</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td>
-                <RuleTile rule={HOUSE_RULES[0]} on />
-              </td>
-              <td>
-                <RuleTile rule={HOUSE_RULES[0]} on={false} />
-              </td>
-            </tr>
-          </tbody>
-        </table>
-        <ul className={styles.list}>
-          <li className={styles.rule}>
-            <NoRulesTile />
-            <span>
-              <strong>No house rules</strong>
-              When none is active, the lobby says so and the game runs with the base rules.
-            </span>
-          </li>
-        </ul>
-        <p>See how they can change your game:</p>
-        <ul className={styles.list}>
-          {HOUSE_RULES.map(rule => (
-            <li key={rule.key} className={styles.rule}>
-              <RuleTile rule={rule} on />
-              <span>
-                <strong>{rule.name}</strong>
-                {rule.description}
-              </span>
-            </li>
-          ))}
-        </ul>
+        <HouseRulesGuide />
       </section>
 
       <button className="primary" onClick={onBack}>

@@ -4,6 +4,7 @@ import { useState } from 'react';
 import landing from '../landing/Landing.module.css';
 import styles from './Setup.module.css';
 import { LeaveButton } from '../table/LeaveButton';
+import { HouseRulesHelp } from './HouseRulesHelp';
 import { RuleTile } from './RuleTile';
 import { HOUSE_RULES } from './rules';
 
@@ -22,7 +23,10 @@ export function Setup({ mode, initialRules, onConfirm, onBack }: Props) {
       <FloatingCards />
       <LeaveButton onClick={onBack} />
       <div className={landing.panel}>
-        <h1 className={styles.setupTitle}>House rules</h1>
+        <div className={styles.heading}>
+          <h1 className={styles.setupTitle}>House rules</h1>
+          <HouseRulesHelp />
+        </div>
         <ul className={styles.rules}>
           {HOUSE_RULES.map(rule => (
             <li key={rule.key}>
