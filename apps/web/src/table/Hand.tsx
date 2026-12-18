@@ -1,4 +1,4 @@
-import type { Card as CardData, GameView } from '@lastcard/shared';
+import { COLORS, type Card as CardData, type GameView } from '@lastcard/shared';
 import type { Ref } from 'react';
 import { Card } from '../cards/Card';
 import { cardLabel } from '../cards/cardLabel';
@@ -9,6 +9,17 @@ interface Props {
   myTurn: boolean;
   onPlay: (card: CardData, from: DOMRect) => void;
   ref?: Ref<HTMLDivElement>;
+}
+
+const SPECIAL_ORDER: CardData['kind'][] = ['number', 'skip', 'reverse', 'draw2', 'wild', 'wild4'];
+
+function handOrder(a: CardData, b: CardData) {
+  const colorRank = (card: CardData) => (card.color ? COLORS.indexOf(card.color) : COLORS.length);
+  return (
+    colorRank(a) - colorRank(b) ||
+    SPECIAL_ORDER.indexOf(a.kind) - SPECIAL_ORDER.indexOf(b.kind) ||
+    (a.value ?? 0) - (b.value ?? 0)
+  );
 }
 
 export function Hand({ view, myTurn, onPlay, ref }: Props) {
@@ -22,7 +33,7 @@ export function Hand({ view, myTurn, onPlay, ref }: Props) {
         e.currentTarget.scrollLeft += e.deltaY;
       }}
     >
-      {view.hand.map(card => {
+      {[...view.hand].sort(handOrder).map(card => {
         const playable = myTurn && view.playable.includes(card.id);
         return (
           <button
