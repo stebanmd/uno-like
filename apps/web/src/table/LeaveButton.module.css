@@ -14,5 +14,4 @@
 
 .leave[data-stuck='true'] {
   position: fixed;
-  background: rgba(0, 0, 0, 0.6);
 }

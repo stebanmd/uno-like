@@ -1,0 +1,64 @@
+.button {
+  position: absolute;
+  top: 8px;
+  left: 60px;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.3);
+}
+.modal {
+  width: min(460px, 94vw);
+  padding: 12px 16px 16px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 20px;
+  color: var(--ink);
+  background: var(--felt-dark);
+}
+.modal::backdrop {
+  background: rgba(0, 0, 0, 0.6);
+}
+.modal header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+.modal h2 {
+  margin: 0;
+  font-size: 18px;
+  color: var(--yellow);
+}
+.modal ul {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.modal li {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.modal li > div {
+  flex: none;
+  width: 140px;
+}
+.modal strong {
+  display: block;
+}
+
+.page {
+  position: absolute;
+  left: calc(50% - 87.5px);
+  top: calc(50% - 72.5px);
+  width: 175px;
+  height: 145px;
+  scale: 0.27;
+}

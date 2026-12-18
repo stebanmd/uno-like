@@ -38,22 +38,28 @@ export const RULE_ICONS: Record<keyof Rules, ReactNode> = {
   ),
 };
 
+export function RulesPage() {
+  return (
+    <span className={styles.noneTable}>
+      <span className={styles.sheetScene}>
+        <span className={styles.sheet}>
+          <h4>Rules</h4>
+          {[0, 1, 2].map(row => (
+            <span key={row} className={styles.sheetRow}>
+              <i />
+              <b />
+            </span>
+          ))}
+        </span>
+      </span>
+    </span>
+  );
+}
+
 export const NO_RULES_ICON: ReactNode = (
   <span className={styles.icon}>
     <span className={styles.noneBox}>
-      <span className={styles.noneTable}>
-        <span className={styles.sheetScene}>
-          <span className={styles.sheet}>
-            <h4>Rules</h4>
-            {[0, 1, 2].map(row => (
-              <span key={row} className={styles.sheetRow}>
-                <i />
-                <b />
-              </span>
-            ))}
-          </span>
-        </span>
-      </span>
+      <RulesPage />
       <span className={styles.sign}>
         <svg viewBox="0 0 24 24">
           <circle cx="12" cy="12" r="8" />
