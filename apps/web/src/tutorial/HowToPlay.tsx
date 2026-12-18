@@ -5,7 +5,7 @@ import { CatchIcon } from '../table/CatchIcon';
 import { LeaveButton } from '../table/LeaveButton';
 import { LastCardIcon } from '../table/LastCardIcon';
 import { LeaveIcon } from '../table/LeaveIcon';
-import { RuleTile } from '../setup/RuleTile';
+import { NoRulesTile, RuleTile } from '../setup/RuleTile';
 import { HOUSE_RULES } from '../setup/rules';
 import { EXAMPLES, type ExampleId } from './examples';
 import { card, num } from './fixtures';
@@ -185,6 +185,15 @@ export function HowToPlay({ onBack }: Props) {
             </tr>
           </tbody>
         </table>
+        <ul className={styles.list}>
+          <li className={styles.rule}>
+            <NoRulesTile />
+            <span>
+              <strong>No house rules</strong>
+              When none is active, the lobby says so and the game runs with the base rules.
+            </span>
+          </li>
+        </ul>
         <p>See how they can change your game:</p>
         <ul className={styles.list}>
           {HOUSE_RULES.map(rule => (

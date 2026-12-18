@@ -37,3 +37,29 @@ export const RULE_ICONS: Record<keyof Rules, ReactNode> = {
     </span>
   ),
 };
+
+export const NO_RULES_ICON: ReactNode = (
+  <span className={styles.icon}>
+    <span className={styles.noneBox}>
+      <span className={styles.noneTable}>
+        <span className={styles.sheetScene}>
+          <span className={styles.sheet}>
+            <h4>Rules</h4>
+            {[0, 1, 2].map(row => (
+              <span key={row} className={styles.sheetRow}>
+                <i />
+                <b />
+              </span>
+            ))}
+          </span>
+        </span>
+      </span>
+      <span className={styles.sign}>
+        <svg viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="8" />
+          <path d="M6.35 17.65L17.65 6.35" />
+        </svg>
+      </span>
+    </span>
+  </span>
+);

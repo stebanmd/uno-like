@@ -1,6 +1,6 @@
 import { MAX_SEATS, MIN_SEATS, type RoomView } from '@lastcard/shared';
 import { LeaveButton } from '../table/LeaveButton';
-import { RuleTile } from '../setup/RuleTile';
+import { NoRulesTile, RuleTile } from '../setup/RuleTile';
 import { HOUSE_RULES } from '../setup/rules';
 import styles from './Lobby.module.css';
 import { leaveRoom } from '../connection/socket';
@@ -58,7 +58,14 @@ export function Lobby({ room, onAddBot, onRemoveBot, onStart }: Props) {
             ))}
           </ul>
         ) : (
-          <p className={styles.hint}>None. The game runs with the base rules.</p>
+          <>
+            <ul>
+              <li>
+                <NoRulesTile />
+              </li>
+            </ul>
+            <p className={styles.hint}>The game runs with the base rules.</p>
+          </>
         )}
       </section>
       {isHost ? (
