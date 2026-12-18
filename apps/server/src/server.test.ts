@@ -266,3 +266,8 @@ it('keeps a room while someone in it is only briefly offline', async () => {
   await create(ana, 'p1', 'Ana');
   expect(app.rooms.has(code)).toBe(true);
 });
+
+it('refuses to be framed, except for the tutorial examples by the app itself', async () => {
+  expect((await fetch(`${url}/`)).headers.get('x-frame-options')).toBe('DENY');
+  expect((await fetch(`${url}/?example=draw`)).headers.get('x-frame-options')).toBe('SAMEORIGIN');
+});

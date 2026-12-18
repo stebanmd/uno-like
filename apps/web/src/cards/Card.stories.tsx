@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import type { ReactNode } from 'react';
 import { Card } from './Card';
-import { card, num } from '../stories/fixtures';
+import { card, num } from '../tutorial/fixtures';
 
 const meta = { title: 'Cards', component: Card, args: { card: num('red', 7) } } satisfies Meta<typeof Card>;
 export default meta;

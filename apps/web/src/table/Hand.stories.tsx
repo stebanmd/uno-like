@@ -3,7 +3,7 @@ import type { Color } from '@lastcard/shared';
 import { expect, fn } from 'storybook/test';
 import { OpponentSeat as OpponentSeatComponent } from './OpponentSeat';
 import { PlayerHand as PlayerHandComponent } from './PlayerHand';
-import { card, makeGame, num, yourTurn } from '../stories/fixtures';
+import { card, makeGame, num, yourTurn } from '../tutorial/fixtures';
 import { TurnBar } from './TurnBar';
 
 const meta = {
