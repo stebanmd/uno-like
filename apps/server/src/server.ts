@@ -66,8 +66,13 @@ export function createAppServer(opts: AppServerOptions): {
 } {
   const app = express();
   app.disable('x-powered-by');
-  app.use((_req, res, next) => {
-    res.set({ 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY', 'Referrer-Policy': 'no-referrer' });
+  app.use((req, res, next) => {
+    const frameable = typeof req.query.example === 'string';
+    res.set({
+      'X-Content-Type-Options': 'nosniff',
+      'X-Frame-Options': frameable ? 'SAMEORIGIN' : 'DENY',
+      'Referrer-Policy': 'no-referrer',
+    });
     next();
   });
   if (opts.staticDir) {

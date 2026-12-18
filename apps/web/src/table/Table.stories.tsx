@@ -1,12 +1,12 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, fn, within } from 'storybook/test';
 import { Table } from './Table';
-import { card, makeRoom, num, seats, yourTurn } from '../stories/fixtures';
+import { card, makeRoom, num, seats, yourTurn } from '../tutorial/fixtures';
 
 const meta = {
   title: 'Table/Table',
   component: Table,
-  args: { room: makeRoom(), actions: { move: fn(), start: fn(), resume: fn() }, muted: true, onToggleMute: fn() },
+  args: { room: makeRoom(), actions: { move: fn(), start: fn(), resume: fn() }, muted: true, onToggleMute: fn(), onLeave: fn() },
 } satisfies Meta<typeof Table>;
 export default meta;
 type Story = StoryObj<typeof meta>;

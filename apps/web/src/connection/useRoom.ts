@@ -58,6 +58,7 @@ export function useRoom() {
     socket.on('error', onNotice);
     socket.on('connect', onConnect);
     if (socket.connected) onConnect();
+    else socket.connect();
     return () => {
       socket.off('room', onRoom);
       socket.off('notice', onNotice);

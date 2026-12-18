@@ -2,7 +2,7 @@ import type { SeatView } from '@lastcard/shared';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, fn, userEvent, within } from 'storybook/test';
 import { Lobby } from './Lobby';
-import { makeRoom } from '../stories/fixtures';
+import { makeRoom } from '../tutorial/fixtures';
 
 const human = (name: string): SeatView => ({ name, bot: false, takenOver: false, connected: true });
 const bot = (name: string): SeatView => ({ ...human(name), bot: true });

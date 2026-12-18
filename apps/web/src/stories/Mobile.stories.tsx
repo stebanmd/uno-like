@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, fireEvent, waitFor, within } from 'storybook/test';
-import { card, makeRoom, num, sampleHand, yourTurn } from './fixtures';
-import { Scenario } from './Scenario';
+import { card, makeRoom, num, sampleHand, yourTurn } from '../tutorial/fixtures';
+import { Scenario } from '../tutorial/Scenario';
 
 const meta = {
   title: 'Mobile',

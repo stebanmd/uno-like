@@ -1,5 +1,8 @@
 import { SPIN_MS, type Card as CardData, type Color, type Move, type RoomView } from '@lastcard/shared';
 import { useCallback, useState, type CSSProperties } from 'react';
+import { CatchIcon } from './CatchIcon';
+import { LastCardIcon } from './LastCardIcon';
+import { LeaveIcon } from './LeaveIcon';
 import { Card } from '../cards/Card';
 import { cardLabel } from '../cards/cardLabel';
 import { ColorPicker } from './ColorPicker';
@@ -8,7 +11,6 @@ import { ColorReveal } from './effects/ColorReveal';
 import { FlyingCard } from './effects/FlyingCard';
 import { OpponentSeat } from './OpponentSeat';
 import { PlayerHand } from './PlayerHand';
-import { leaveRoom } from '../connection/socket';
 import { RoundOver } from './RoundOver';
 import { seatPosition } from './seatLayout';
 import { ShoutBalloon, StackTotal } from './effects/ShoutBalloon';
@@ -22,6 +24,7 @@ interface Props {
   actions: { move: (move: Move) => void; start: () => void; resume: () => void };
   muted: boolean;
   onToggleMute: () => void;
+  onLeave: () => void;
 }
 
 const WINNING_TILT_DEG = 10;
@@ -59,30 +62,12 @@ function DirectionSpinner({ direction, pulse, onPulsed }: SpinnerProps) {
   );
 }
 
-const BURST =
-  '56,4 61,22 74,18 76,30 93,32 79,46 92,55 80,62 86,77 69,74 65,86 54,80 44,98 38,81 25,83 27,68 10,67 18,55 10,45 22,39 12,22 31,26 34,11 45,17';
-
-function CatchBurst() {
-  return (
-    <svg viewBox="0 0 104 104" aria-hidden="true">
-      <pattern id="catch-dots" width="6" height="6" patternUnits="userSpaceOnUse">
-        <circle cx="3" cy="3" r="1.8" />
-      </pattern>
-      <polygon points={BURST} transform="translate(7 7)" fill="url(#catch-dots)" />
-      <polygon points={BURST} />
-      <text x="50" y="52">
-        !
-      </text>
-    </svg>
-  );
-}
-
 function clockPosition(index: number, count: number): CSSProperties {
   const { x, y } = seatPosition(index, count);
   return { '--x': `${x}%`, '--y': `${y}%` } as CSSProperties;
 }
 
-export function Table({ room, actions, muted, onToggleMute }: Props) {
+export function Table({ room, actions, muted, onToggleMute, onLeave }: Props) {
   const game = room.game!;
   const [pendingWild, setPendingWild] = useState<number | null>(null);
   const cancelWild = useCallback(() => setPendingWild(null), []);
@@ -137,11 +122,8 @@ export function Table({ room, actions, muted, onToggleMute }: Props) {
       <button className={styles.mute} aria-label="Mute sound" aria-pressed={muted} onClick={onToggleMute}>
         {muted ? '🔇' : '🔊'}
       </button>
-      <button className={`${styles.mute} ${styles.leave}`} aria-label="Leave" onClick={leaveRoom}>
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M14 4H7a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h7" />
-          <path d="M11 12h10M18 9l3 3-3 3" />
-        </svg>
+      <button className={`${styles.mute} ${styles.leave}`} aria-label="Leave" onClick={onLeave}>
+        <LeaveIcon />
       </button>
       <section className={styles.opponents}>
         {others.map((seatIndex, i) => {
@@ -240,13 +222,12 @@ export function Table({ room, actions, muted, onToggleMute }: Props) {
 
       {game.canCallLast && (
         <button className={`${styles.corner} ${styles.lastCard}`} aria-label="Last card" onClick={() => actions.move({ type: 'callLast' })}>
-          <Card card={null} />
-          <span className={styles.lastCardBalloon} />
+          <LastCardIcon />
         </button>
       )}
       {game.canCatch && (
         <button className={`${styles.corner} ${styles.catch}`} aria-label="Catch" onClick={() => actions.move({ type: 'catch' })}>
-          <CatchBurst />
+          <CatchIcon />
         </button>
       )}
 
@@ -265,7 +246,7 @@ export function Table({ room, actions, muted, onToggleMute }: Props) {
         />
       )}
       {pendingWild !== null && <ColorPicker onPick={pickColor} onCancel={cancelWild} />}
-      {room.phase === 'finished' && <RoundOver room={room} onPlayAgain={actions.start} />}
+      {room.phase === 'finished' && <RoundOver room={room} onPlayAgain={actions.start} onLeave={onLeave} />}
     </main>
   );
 }

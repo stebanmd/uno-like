@@ -1,7 +1,18 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, userEvent, waitFor, within } from 'storybook/test';
-import { card, makeRoom, num, sampleHand, yourTurn } from './fixtures';
-import { Scenario } from './Scenario';
+import { card, makeRoom, num, sampleHand, yourTurn } from '../tutorial/fixtures';
+import {
+  botGetsCaught,
+  botGetsCaughtTaps,
+  youPlayAWild,
+  youPlayAWildTaps,
+  drawTwoOnYou,
+  reverseByABot,
+  skipLandsOnYou,
+  youCallLastCard,
+  youDrawAPlayableCard,
+} from '../tutorial/examples';
+import { Scenario } from '../tutorial/Scenario';
 
 const meta = { title: 'Scenarios', component: Scenario } satisfies Meta<typeof Scenario>;
 export default meta;
@@ -15,16 +26,9 @@ const slow = { timeout: 4000 };
 const shownShout = (canvasElement: HTMLElement, mark: string) => canvasElement.querySelector(`[data-testid="shout"][data-mark="${mark}"]`);
 const isVisible = (element: Element | null) => element !== null && Number(getComputedStyle(element).opacity) > 0.5;
 
-const skip = card('skip', 'red');
 export const SkipLandsOnYou: Story = {
   args: {
-    steps: [
-      makeRoom({ hand, top: opening, turn: 2, counts: [5, 6, 6, 6] }),
-      makeRoom(yourTurn({ hand, top: skip, counts: [5, 6, 5, 6], lastAction: { seat: 2, move: 'play', card: skip } }), {
-        turnEndsAt: 1,
-        turnMsLeft: 15000,
-      }),
-    ],
+    steps: skipLandsOnYou,
   },
   play: async ({ canvasElement }) => {
     const page = within(canvasElement);
@@ -55,23 +59,9 @@ export const TurnEndsWhileChoosingAColor: Story = {
 
 const forgotten = num('blue', 4);
 const justPlayed = num('red', 8);
-const nothingToPlay = [num('blue', 2), num('green', 4), num('yellow', 7)];
-const drawnGreen5 = num('green', 5);
 export const YouDrawAPlayableCard: Story = {
   args: {
-    steps: [
-      makeRoom({ hand: nothingToPlay, top: opening, turn: 0, playable: [], canDraw: true, counts: [3, 6, 6, 6] }),
-      makeRoom({
-        hand: [...nothingToPlay, drawnGreen5],
-        top: opening,
-        turn: 0,
-        playable: [drawnGreen5.id],
-        canPass: true,
-        drawnCardId: drawnGreen5.id,
-        counts: [4, 6, 6, 6],
-        lastAction: { seat: 0, move: 'draw' },
-      }),
-    ],
+    steps: youDrawAPlayableCard,
   },
   play: async ({ canvasElement }) => {
     await pressNext(canvasElement);
@@ -166,16 +156,7 @@ export const DrawTwoOnABot: Story = {
 
 export const DrawTwoOnYou: Story = {
   args: {
-    steps: [
-      makeRoom({ hand, top: opening, turn: 3, counts: [5, 6, 6, 6] }),
-      makeRoom({
-        hand: [...hand, num('green', 1), num('blue', 2)],
-        top: drawTwo,
-        turn: 1,
-        counts: [7, 6, 6, 5],
-        lastAction: { seat: 3, move: 'play', card: drawTwo },
-      }),
-    ],
+    steps: drawTwoOnYou,
   },
   play: async ({ canvasElement }) => {
     await pressNext(canvasElement);
@@ -184,19 +165,15 @@ export const DrawTwoOnYou: Story = {
     await expect(await page.findByText('Your turn', {}, slow)).toBeVisible();
     await expect(isVisible(shownShout(canvasElement, '+2'))).toBe(false);
     await waitFor(() => expect(isVisible(shownShout(canvasElement, '+2'))).toBe(true), slow);
-    await expect(page.getByText('5 cards')).toBeVisible();
-    await expect(await page.findByText('7 cards', {}, slow)).toBeVisible();
+    await expect(page.getByText('3 cards')).toBeVisible();
+    await expect(await page.findByText('5 cards', {}, slow)).toBeVisible();
     await expect(await page.findByText("Bot 1's turn", {}, slow)).toBeVisible();
   },
 };
 
-const reverse = card('reverse', 'red');
 export const ReverseByABot: Story = {
   args: {
-    steps: [
-      makeRoom({ hand, top: opening, turn: 2, counts: [5, 6, 6, 6] }),
-      makeRoom({ hand, top: reverse, turn: 1, direction: -1, counts: [5, 6, 5, 6], lastAction: { seat: 2, move: 'play', card: reverse } }),
-    ],
+    steps: reverseByABot,
   },
   play: async ({ canvasElement }) => {
     await pressNext(canvasElement);
@@ -226,24 +203,17 @@ export const GameStart: Story = {
 
 export const BotGetsCaught: Story = {
   args: {
-    steps: [
-      makeRoom({
-        hand,
-        top: justPlayed,
-        turn: 3,
-        counts: [5, 6, 1, 6],
-        canCatch: true,
-        lastAction: { seat: 2, move: 'play', card: justPlayed },
-      }),
-      makeRoom({ hand, top: justPlayed, turn: 3, counts: [5, 6, 3, 6], lastAction: { seat: 0, move: 'catch', target: 2 } }),
-    ],
+    steps: botGetsCaught,
+    taps: botGetsCaughtTaps,
   },
   play: async ({ canvasElement }) => {
     const page = within(canvasElement);
-    await expect(page.getByRole('button', { name: 'Catch' })).toBeVisible();
+    await expect(page.queryByRole('button', { name: 'Catch' })).toBeNull();
+    await pressNext(canvasElement);
+    await expect(await page.findByRole('button', { name: 'Catch' }, slow)).toBeVisible();
     await pressNext(canvasElement);
     await expect(page.queryByRole('button', { name: 'Catch' })).toBeNull();
-    await waitFor(() => expect(isVisible(shownShout(canvasElement, '!'))).toBe(true));
+    await waitFor(() => expect(isVisible(shownShout(canvasElement, '!'))).toBe(true), slow);
     await expect(isVisible(shownShout(canvasElement, '+2'))).toBe(false);
     await waitFor(() => expect(isVisible(shownShout(canvasElement, '+2'))).toBe(true), slow);
     await expect(page.getByRole('img', { name: '1 card' })).toBeVisible();
@@ -251,20 +221,9 @@ export const BotGetsCaught: Story = {
   },
 };
 
-const lastTwo = [num('red', 3), num('blue', 3)];
 export const YouCallLastCard: Story = {
   args: {
-    steps: [
-      makeRoom(yourTurn({ hand: lastTwo, top: opening, counts: [2, 6, 6, 6], canCallLast: true })),
-      makeRoom(yourTurn({ hand: lastTwo, top: opening, counts: [2, 6, 6, 6], lastAction: { seat: 0, move: 'callLast' } })),
-      makeRoom({
-        hand: [lastTwo[1]],
-        top: lastTwo[0],
-        turn: 1,
-        counts: [1, 6, 6, 6],
-        lastAction: { seat: 0, move: 'play', card: lastTwo[0] },
-      }),
-    ],
+    steps: youCallLastCard,
   },
   play: async ({ canvasElement }) => {
     const page = within(canvasElement);
@@ -346,4 +305,8 @@ export const YouLose: Story = {
     await pressNext(canvasElement);
     await expect(await within(canvasElement.ownerDocument.body).findByRole('heading', { name: 'Bot 3 wins' }, slow)).toBeVisible();
   },
+};
+
+export const YouPlayAWild: Story = {
+  args: { steps: youPlayAWild, taps: youPlayAWildTaps },
 };

@@ -1,13 +1,13 @@
 import { RESULT_DELAY_MS, type RoomView } from '@lastcard/shared';
 import confetti from 'canvas-confetti';
 import { useEffect, useState } from 'react';
-import { leaveRoom } from '../connection/socket';
 import sheetStyles from './Sheet.module.css';
 import styles from './RoundOver.module.css';
 
 interface Props {
   room: RoomView;
   onPlayAgain: () => void;
+  onLeave: () => void;
 }
 
 function celebrate(): void {
@@ -16,7 +16,7 @@ function celebrate(): void {
   void confetti({ ...burst, angle: 120, origin: { x: 1, y: 0.75 } });
 }
 
-export function RoundOver({ room, onPlayAgain }: Props) {
+export function RoundOver({ room, onPlayAgain, onLeave }: Props) {
   const winnerSeat = room.game?.winner ?? -1;
   const winner = room.seats[winnerSeat];
   const youWon = winnerSeat === room.you;
@@ -48,7 +48,7 @@ export function RoundOver({ room, onPlayAgain }: Props) {
         ) : (
           <p className={styles.waiting}>Waiting for the host…</p>
         )}
-        <button onClick={leaveRoom}>Main menu</button>
+        <button onClick={onLeave}>Main menu</button>
       </div>
     </div>
   );

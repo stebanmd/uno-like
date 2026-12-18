@@ -1,19 +1,23 @@
 import type { RoomView } from '@lastcard/shared';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useSound } from '../audio/useSound';
 import { Table } from '../table/Table';
+import { scheduleTaps, type Tap } from './taps';
 
 interface Props {
   steps: RoomView[];
+  taps?: Tap[];
 }
 
 const ignoreMove = () => {};
+const NO_TAPS: Tap[] = [];
 
-function ScenarioRun({ steps, onRestart }: Props & { onRestart: () => void }) {
+function ScenarioRun({ steps, taps = NO_TAPS, onRestart }: Props & { onRestart: () => void }) {
   const [step, setStep] = useState(0);
   const room = steps[step];
   const sound = useSound(room);
   const last = step === steps.length - 1;
+  useEffect(() => scheduleTaps(taps, step), [taps, step]);
   return (
     <>
       <Table
@@ -21,6 +25,7 @@ function ScenarioRun({ steps, onRestart }: Props & { onRestart: () => void }) {
         actions={{ move: ignoreMove, start: ignoreMove, resume: ignoreMove }}
         muted={sound.muted}
         onToggleMute={sound.toggleMuted}
+        onLeave={ignoreMove}
       />
       <div style={{ position: 'fixed', top: 8, left: 60, zIndex: 30, display: 'flex', gap: 8, alignItems: 'center' }}>
         <span>
@@ -35,7 +40,7 @@ function ScenarioRun({ steps, onRestart }: Props & { onRestart: () => void }) {
   );
 }
 
-export function Scenario({ steps }: Props) {
+export function Scenario({ steps, taps }: Props) {
   const [run, setRun] = useState(0);
-  return <ScenarioRun key={run} steps={steps} onRestart={() => setRun(run + 1)} />;
+  return <ScenarioRun key={run} steps={steps} taps={taps} onRestart={() => setRun(run + 1)} />;
 }

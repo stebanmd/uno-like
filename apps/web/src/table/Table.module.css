@@ -181,14 +181,6 @@
   display: grid;
   place-items: center;
 }
-.leave svg {
-  width: 22px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2.2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
 .corner {
   position: fixed;
   bottom: max(12px, env(safe-area-inset-bottom));
@@ -202,63 +194,21 @@
   box-shadow: none;
   filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.45));
 }
+.corner[data-pressed] {
+  scale: 0.85;
+}
 .corner:focus-visible {
   outline: none;
   filter: drop-shadow(0 0 2px var(--yellow)) drop-shadow(0 0 2px var(--yellow)) drop-shadow(0 0 6px var(--yellow));
 }
 .lastCard {
-  --w: 30px;
-  rotate: -10deg;
   left: max(12px, env(safe-area-inset-left));
   bottom: max(27px, env(safe-area-inset-bottom));
-}
-.lastCardBalloon {
-  position: absolute;
-  top: 6px;
-  right: 5px;
-  width: 18px;
-  height: 14px;
-  border-radius: 50%;
-  background: #fff;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
-}
-.lastCardBalloon::after {
-  content: '';
-  position: absolute;
-  bottom: -4px;
-  left: 3px;
-  border: 4px solid transparent;
-  border-top-color: #fff;
-  border-bottom: 0;
-  rotate: 25deg;
 }
 .catch {
   right: max(8px, env(safe-area-inset-right));
   width: 80px;
   height: 80px;
-}
-.catch svg {
-  width: 100%;
-  overflow: visible;
-}
-.catch pattern {
-  fill: #0b1224;
-}
-.catch polygon:not([transform]) {
-  fill: var(--red);
-  stroke: #1d1f2e;
-  stroke-width: 3.5;
-  stroke-linejoin: round;
-}
-.catch text {
-  fill: #fff;
-  stroke: #1d1f2e;
-  stroke-width: 2;
-  paint-order: stroke;
-  font-size: 60px;
-  font-weight: 900;
-  text-anchor: middle;
-  dominant-baseline: central;
 }
 .banner {
   margin: 0 12px 6px;
