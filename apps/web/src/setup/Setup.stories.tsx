@@ -34,7 +34,7 @@ export const CreateARoom: Story = {
   args: { mode: 'room', initialRules: { stacking: true, drawUntilMatch: false } },
   play: async ({ canvas, args }) => {
     await expect(canvas.getByRole('switch', { name: 'Stack +2 and +4' })).toBeChecked();
-    await userEvent.click(canvas.getByRole('button', { name: 'Back' }));
+    await userEvent.click(canvas.getByRole('button', { name: 'Leave' }));
     await expect(args.onBack).toHaveBeenCalled();
     await userEvent.click(canvas.getByRole('button', { name: 'Create room' }));
     await expect(args.onConfirm).toHaveBeenCalledWith({ stacking: true, drawUntilMatch: false }, 3);

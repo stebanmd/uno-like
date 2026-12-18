@@ -1,0 +1,18 @@
+.leave {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.3);
+}
+
+.leave[data-stuck='true'] {
+  position: fixed;
+  background: rgba(0, 0, 0, 0.6);
+}

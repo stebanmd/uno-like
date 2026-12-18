@@ -1,5 +1,6 @@
 import styles from './landing/Landing.module.css';
 import type { Stats } from './stats';
+import { LeaveButton } from './table/LeaveButton';
 
 interface Props {
   stats: Stats;
@@ -10,6 +11,7 @@ export function StatsScreen({ stats, onBack }: Props) {
   const played = stats.wins + stats.losses;
   return (
     <main className={styles.landing}>
+      <LeaveButton onClick={onBack} />
       <div className={styles.panel}>
         <h1 className={styles.statsTitle}>Your record</h1>
         {played === 0 ? (

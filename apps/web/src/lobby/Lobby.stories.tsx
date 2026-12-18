@@ -20,7 +20,7 @@ type Story = StoryObj<typeof meta>;
 export const YouCreatedARoom: Story = {
   play: async ({ canvas, args }) => {
     await expect(canvas.getByText('Ana · host · you')).toBeVisible();
-    await expect(canvas.getByRole('button', { name: 'Start game' })).toBeDisabled();
+    await expect(canvas.queryByRole('button', { name: 'Start game' })).toBeNull();
     await userEvent.click(canvas.getByRole('button', { name: 'Add bot' }));
     await expect(args.onAddBot).toHaveBeenCalled();
   },
@@ -40,7 +40,8 @@ export const FullRoom: Story = {
   args: { room: lobby([human('Ana'), ...['Ada', 'Cleo', 'Dante', 'Elis', 'Hugo', 'Iris'].map(bot), human('Bea')]) },
   play: async ({ canvas }) => {
     await expect(canvas.getByText('8 of 4–8 seats')).toBeVisible();
-    await expect(canvas.getByRole('button', { name: 'Add bot' })).toBeDisabled();
+    await expect(canvas.queryByRole('button', { name: 'Add bot' })).toBeNull();
+    await expect(canvas.getByRole('button', { name: 'Start game' })).toBeVisible();
   },
 };
 

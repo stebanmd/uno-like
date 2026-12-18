@@ -1,4 +1,5 @@
 import { MAX_SEATS, MIN_SEATS, type RoomView } from '@lastcard/shared';
+import { LeaveButton } from '../table/LeaveButton';
 import { RuleTile } from '../setup/RuleTile';
 import { HOUSE_RULES } from '../setup/rules';
 import styles from './Lobby.module.css';
@@ -18,7 +19,13 @@ export function Lobby({ room, onAddBot, onRemoveBot, onStart }: Props) {
 
   return (
     <main className={styles.screen}>
-      <p className={styles.label}>Room code</p>
+      <LeaveButton onClick={leaveRoom} />
+      <div className={styles.codeHeader}>
+        <p className={styles.label}>Room code</p>
+        <p className={styles.label}>
+          {seatCount} of {MIN_SEATS}–{MAX_SEATS} seats
+        </p>
+      </div>
       <p className={styles.code} data-testid="room-code">
         {room.code}
       </p>
@@ -56,20 +63,20 @@ export function Lobby({ room, onAddBot, onRemoveBot, onStart }: Props) {
       </section>
       {isHost ? (
         <div className={styles.row}>
-          <button disabled={seatCount >= MAX_SEATS} onClick={onAddBot}>
-            Add bot
-          </button>
-          <button className="primary" disabled={seatCount < MIN_SEATS} onClick={onStart}>
-            Start game
-          </button>
+          {seatCount < MAX_SEATS && (
+            <button onClick={onAddBot}>
+              <span aria-hidden="true">＋ </span>Add bot
+            </button>
+          )}
+          {seatCount >= MIN_SEATS && (
+            <button className="primary" onClick={onStart}>
+              Start game
+            </button>
+          )}
         </div>
       ) : (
         <p className={styles.hint}>Waiting for the host to start…</p>
       )}
-      <p className={styles.hint}>
-        {seatCount} of {MIN_SEATS}–{MAX_SEATS} seats
-      </p>
-      <button onClick={leaveRoom}>Leave</button>
     </main>
   );
 }

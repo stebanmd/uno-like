@@ -2,6 +2,7 @@ import type { Card as CardData } from '@lastcard/shared';
 import { useEffect, useRef, useState } from 'react';
 import { Card } from '../cards/Card';
 import { CatchIcon } from '../table/CatchIcon';
+import { LeaveButton } from '../table/LeaveButton';
 import { LastCardIcon } from '../table/LastCardIcon';
 import { LeaveIcon } from '../table/LeaveIcon';
 import { RuleTile } from '../setup/RuleTile';
@@ -62,6 +63,7 @@ export function HowToPlay({ onBack }: Props) {
   );
   return (
     <main className={styles.page}>
+      <LeaveButton onClick={onBack} stuck />
       <h1 className={styles.title}>How to play</h1>
 
       <section className={styles.section} aria-labelledby="goal">
