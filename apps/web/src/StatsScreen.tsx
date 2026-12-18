@@ -1,4 +1,5 @@
 import styles from './landing/Landing.module.css';
+import { FloatingCards } from './landing/FloatingCards';
 import type { Rival, Stats } from './stats';
 import { LeaveButton } from './table/LeaveButton';
 
@@ -15,6 +16,7 @@ export function StatsScreen({ stats, rivals, onBack }: Props) {
   const ranking = rivals.toSorted((a, b) => b.wins - a.wins || b.played - a.played).slice(0, MAX_RIVALS);
   return (
     <main className={styles.landing}>
+      <FloatingCards />
       <LeaveButton onClick={onBack} />
       <div className={styles.panel}>
         <h1 className={styles.statsTitle}>Your record</h1>

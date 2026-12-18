@@ -1,4 +1,5 @@
 import { MAX_OPPONENTS, MIN_OPPONENTS, type Rules } from '@lastcard/shared';
+import { FloatingCards } from '../landing/FloatingCards';
 import { useState } from 'react';
 import landing from '../landing/Landing.module.css';
 import styles from './Setup.module.css';
@@ -18,6 +19,7 @@ export function Setup({ mode, initialRules, onConfirm, onBack }: Props) {
   const [opponents, setOpponents] = useState(MIN_OPPONENTS);
   return (
     <main className={landing.landing}>
+      <FloatingCards />
       <LeaveButton onClick={onBack} />
       <div className={landing.panel}>
         <h1 className={styles.setupTitle}>House rules</h1>

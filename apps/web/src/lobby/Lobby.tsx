@@ -1,4 +1,5 @@
 import { MAX_SEATS, MIN_SEATS, type RoomView } from '@lastcard/shared';
+import { FloatingCards } from '../landing/FloatingCards';
 import { LeaveButton } from '../table/LeaveButton';
 import { NoRulesTile, RuleTile } from '../setup/RuleTile';
 import { HOUSE_RULES } from '../setup/rules';
@@ -19,6 +20,7 @@ export function Lobby({ room, onAddBot, onRemoveBot, onStart }: Props) {
 
   return (
     <main className={styles.screen}>
+      <FloatingCards />
       <LeaveButton onClick={leaveRoom} />
       <div className={styles.codeHeader}>
         <p className={styles.label}>Room code</p>
