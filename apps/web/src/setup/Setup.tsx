@@ -2,6 +2,7 @@ import type { Rules } from '@lastcard/shared';
 import { useState } from 'react';
 import landing from '../landing/Landing.module.css';
 import styles from './Setup.module.css';
+import { RuleTile } from './RuleTile';
 import { HOUSE_RULES } from './rules';
 
 interface Props {
@@ -19,20 +20,8 @@ export function Setup({ mode, initialRules, onConfirm, onBack }: Props) {
         <h1 className={styles.setupTitle}>House rules</h1>
         <ul className={styles.rules}>
           {HOUSE_RULES.map(rule => (
-            <li key={rule.key} className={styles.rule}>
-              <input
-                id={`rule-${rule.key}`}
-                type="checkbox"
-                aria-describedby={`rule-${rule.key}-description`}
-                checked={rules[rule.key]}
-                onChange={e => setRules({ ...rules, [rule.key]: e.target.checked })}
-              />
-              <span>
-                <label htmlFor={`rule-${rule.key}`}>{rule.name}</label>
-                <span id={`rule-${rule.key}-description`} className={styles.ruleDescription}>
-                  {rule.description}
-                </span>
-              </span>
+            <li key={rule.key}>
+              <RuleTile rule={rule} on={rules[rule.key]} onToggle={() => setRules({ ...rules, [rule.key]: !rules[rule.key] })} />
             </li>
           ))}
         </ul>

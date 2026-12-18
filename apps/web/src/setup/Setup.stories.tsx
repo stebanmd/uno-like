@@ -13,7 +13,7 @@ type Story = StoryObj<typeof meta>;
 
 export const PlaySolo: Story = {
   play: async ({ canvas, args }) => {
-    const stacking = canvas.getByRole('checkbox', { name: 'Stack +2 and +4' });
+    const stacking = canvas.getByRole('switch', { name: 'Stack +2 and +4' });
     await expect(stacking).not.toBeChecked();
     await userEvent.click(stacking);
     await userEvent.click(canvas.getByRole('button', { name: 'Start game' }));
@@ -24,7 +24,7 @@ export const PlaySolo: Story = {
 export const CreateARoom: Story = {
   args: { mode: 'room', initialRules: { stacking: true, drawUntilMatch: false } },
   play: async ({ canvas, args }) => {
-    await expect(canvas.getByRole('checkbox', { name: 'Stack +2 and +4' })).toBeChecked();
+    await expect(canvas.getByRole('switch', { name: 'Stack +2 and +4' })).toBeChecked();
     await userEvent.click(canvas.getByRole('button', { name: 'Back' }));
     await expect(args.onBack).toHaveBeenCalled();
     await userEvent.click(canvas.getByRole('button', { name: 'Create room' }));
@@ -34,7 +34,7 @@ export const CreateARoom: Story = {
 
 export const DrawUntilYouMatch: Story = {
   play: async ({ canvas, args }) => {
-    const rule = canvas.getByRole('checkbox', { name: 'Draw until you match' });
+    const rule = canvas.getByRole('switch', { name: 'Draw until you match' });
     await expect(rule).not.toBeChecked();
     await userEvent.click(rule);
     await userEvent.click(canvas.getByRole('button', { name: 'Start game' }));

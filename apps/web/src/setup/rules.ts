@@ -3,6 +3,7 @@ import { DEFAULT_RULES, parseRules, type Rules } from '@lastcard/shared';
 export interface HouseRule {
   key: keyof Rules;
   name: string;
+  label: string;
   description: string;
 }
 
@@ -10,11 +11,13 @@ export const HOUSE_RULES: HouseRule[] = [
   {
     key: 'stacking',
     name: 'Stack +2 and +4',
+    label: 'Stack',
     description: "Answer a +2 with a +2, or a +4 with a +4. The sum keeps growing until someone can't, and they draw it all.",
   },
   {
     key: 'drawUntilMatch',
     name: 'Draw until you match',
+    label: "Draw 'til match",
     description: 'With no playable card, keep drawing until one fits. Then play it, or keep it and draw again.',
   },
 ];
