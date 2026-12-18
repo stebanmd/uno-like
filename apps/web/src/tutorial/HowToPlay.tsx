@@ -1,4 +1,5 @@
 import type { Card as CardData } from '@lastcard/shared';
+import { FloatingCards } from '../landing/FloatingCards';
 import { useEffect, useRef, useState } from 'react';
 import { Card } from '../cards/Card';
 import { CatchIcon } from '../table/CatchIcon';
@@ -64,6 +65,7 @@ export function HowToPlay({ onBack }: Props) {
   );
   return (
     <main className={styles.page}>
+      <FloatingCards />
       <LeaveButton onClick={onBack} stuck />
       <h1 className={styles.title}>How to play</h1>
 
