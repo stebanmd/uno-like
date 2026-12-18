@@ -231,3 +231,50 @@
   font-weight: 600;
   flex: 1;
 }
+
+.rivals h2 {
+  margin: 8px 0 10px;
+  font-size: 16px;
+  color: var(--yellow);
+}
+.rivals ol {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.rivals li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 4px 12px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.06);
+}
+.rivals li[data-nemesis='true'] {
+  outline: 2px solid var(--red);
+}
+.rivalName {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+}
+.rivalCount {
+  color: var(--muted);
+  font-size: 13px;
+}
+.bar {
+  grid-column: 1 / -1;
+  height: 6px;
+  border-radius: 3px;
+  background: rgba(0, 0, 0, 0.35);
+  overflow: hidden;
+}
+.bar > span {
+  display: block;
+  height: 100%;
+  background: var(--red);
+}

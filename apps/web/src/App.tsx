@@ -5,7 +5,7 @@ import { Landing } from './landing/Landing';
 import { Lobby } from './lobby/Lobby';
 import { loadRules, saveRules } from './setup/rules';
 import { Setup } from './setup/Setup';
-import { loadStats, useRecordRounds } from './stats';
+import { loadRivals, loadStats, useRecordRounds } from './stats';
 import { StatsScreen } from './StatsScreen';
 import { Table } from './table/Table';
 import { Toasts } from './Toasts';
@@ -28,7 +28,7 @@ export function App() {
   };
   let screen;
   if (!r.room && showHowToPlay) screen = <HowToPlay onBack={() => setShowHowToPlay(false)} />;
-  else if (!r.room && showStats) screen = <StatsScreen stats={loadStats()} onBack={() => setShowStats(false)} />;
+  else if (!r.room && showStats) screen = <StatsScreen stats={loadStats()} rivals={loadRivals()} onBack={() => setShowStats(false)} />;
   else if (!r.room && setup)
     screen = <Setup mode={setup.mode} initialRules={loadRules()} onConfirm={confirmSetup} onBack={() => setSetup(null)} />;
   else if (!r.room)
