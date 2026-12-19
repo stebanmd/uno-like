@@ -26,7 +26,11 @@ export function isMove(x: unknown): x is Move {
   const r = asRecord(x);
   switch (r?.type) {
     case 'play':
-      return Number.isInteger(r.cardId) && (r.chosenColor === undefined || COLORS.includes(r.chosenColor as Color));
+      return (
+        Number.isInteger(r.cardId) &&
+        (r.chosenColor === undefined || COLORS.includes(r.chosenColor as Color)) &&
+        (r.swapWith === undefined || Number.isInteger(r.swapWith))
+      );
     case 'jumpIn':
       return Number.isInteger(r.cardId);
     case 'draw':

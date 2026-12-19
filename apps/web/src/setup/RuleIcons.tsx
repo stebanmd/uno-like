@@ -8,6 +8,8 @@ const draw2 = (color: 'yellow' | 'blue' | 'red' | 'green'): CardData => ({ id: 0
 const wild4: CardData = { id: 0, kind: 'wild4', color: null, value: null };
 const wild: CardData = { id: 0, kind: 'wild', color: null, value: null };
 const green3: CardData = { id: 0, kind: 'number', color: 'green', value: 3 };
+const greenSwap: CardData = { id: 0, kind: 'swap', color: 'green', value: null };
+const redTwist: CardData = { id: 0, kind: 'twist', color: 'red', value: null };
 
 function Fan({ cards, tilt, step = 0 }: { cards: (CardData | null)[]; tilt: number; step?: number }) {
   return (
@@ -56,6 +58,11 @@ export const RULE_ICONS: Record<keyof Rules, ReactNode> = {
   challenge: (
     <span className={`${styles.icon} ${styles.challenge}`}>
       <ChallengeIcon />
+    </span>
+  ),
+  swapHands: (
+    <span className={`${styles.icon} ${styles.swap}`}>
+      <Fan cards={[greenSwap, redTwist]} tilt={34} step={4} />
     </span>
   ),
 };

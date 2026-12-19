@@ -146,6 +146,38 @@ export const ChallengeAvailable: Story = {
   },
 };
 
+const redSwap = card('swap', 'red');
+export const PickWhoToSwapWith: Story = {
+  args: {
+    room: makeRoom({ hand: [num('blue', 3), redSwap], top: num('red', 6), turn: 0, playable: [redSwap.id] }),
+  },
+  play: async ({ args, canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole('button', { name: 'red swap' }));
+    await expect(canvas.getByText('Pick a player to swap hands with')).toBeVisible();
+    await userEvent.keyboard('{Escape}');
+    await expect(canvas.queryByRole('button', { name: /^Swap hands with/ })).toBeNull();
+    await userEvent.click(canvas.getByRole('button', { name: 'red swap' }));
+    await userEvent.click(canvas.getByRole('button', { name: `Swap hands with ${seats(4)[2].name}` }));
+    await expect(args.actions.move).toHaveBeenCalledWith({ type: 'play', cardId: redSwap.id, swapWith: 2 });
+  },
+};
+
+export const SwapsWithTheFewestWhenTimeRunsOut: Story = {
+  args: {
+    room: makeRoom(
+      { hand: [num('blue', 3), redSwap], top: num('red', 6), turn: 0, playable: [redSwap.id], counts: [2, 6, 3, 5] },
+      { turnEndsAt: 1, turnMsLeft: 1500 },
+    ),
+  },
+  play: async ({ args, canvas, userEvent }) => {
+    await new Promise(resolve => setTimeout(resolve, 1000));
+    await userEvent.click(canvas.getByRole('button', { name: 'red swap' }));
+    await waitFor(() => expect(args.actions.move).toHaveBeenCalledWith({ type: 'play', cardId: redSwap.id, swapWith: 2 }), {
+      timeout: 600,
+    });
+  },
+};
+
 const blue2 = card('draw2', 'blue');
 export const AStackComesYourWay: Story = {
   args: {
@@ -179,7 +211,7 @@ export const SeeNoHouseRules: Story = {
 };
 
 export const SeeTheActiveHouseRules: Story = {
-  args: { room: makeRoom({}, { rules: { stacking: true, drawUntilMatch: false, jumpIn: false, challenge: false } }) },
+  args: { room: makeRoom({}, { rules: { stacking: true, drawUntilMatch: false, jumpIn: false, challenge: false, swapHands: false } }) },
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole('button', { name: 'House rules' }));
     const dialog = within(await canvas.findByRole('dialog', { name: 'House rules' }));

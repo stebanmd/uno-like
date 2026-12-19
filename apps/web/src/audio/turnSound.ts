@@ -15,7 +15,9 @@ export type Sfx =
   | 'jumpIn'
   | 'challenge'
   | 'challengeWon'
-  | 'challengeLost';
+  | 'challengeLost'
+  | 'swap'
+  | 'twist';
 interface Cue {
   sfx: Sfx;
   delayMs: number;
@@ -45,6 +47,7 @@ export function turnSound(prev: RoomView | null, next: RoomView): Cue[] {
     );
   if (times?.skipAt != null) cues.push({ sfx: 'skip', delayMs: times.skipAt });
   if (times?.spinAt != null) cues.push({ sfx: 'reverse', delayMs: times.spinAt });
+  if (times?.handsAt != null) cues.push({ sfx: next.game.top.kind === 'twist' ? 'twist' : 'swap', delayMs: times.handsAt });
   const turnMoved = prev.game!.turn !== next.game.turn;
   if (turnMoved && (yourTurn || times?.skipAt == null)) cues.push({ sfx: yourTurn ? 'yourTurn' : 'tick', delayMs: settled });
   const jumpInOpened = next.jumpInMsLeft != null && (prev.jumpInMsLeft == null || prev.game!.top.id !== next.game.top.id);

@@ -1,5 +1,5 @@
-import { SPIN_MS, type Card as CardData, type Color, type Move, type RoomView } from '@lastcard/shared';
-import { useCallback, useState, type CSSProperties } from 'react';
+import { HANDS_FLIGHT_MS, SPIN_MS, type Card as CardData, type Color, type Move, type RoomView } from '@lastcard/shared';
+import { useCallback, useEffect, useEffectEvent, useRef, useState, type CSSProperties } from 'react';
 import { CatchIcon } from './CatchIcon';
 import { ChallengeIcon } from './ChallengeIcon';
 import { LastCardIcon } from './LastCardIcon';
@@ -67,6 +67,8 @@ function DirectionSpinner({ direction, pulse, onPulsed }: SpinnerProps) {
   );
 }
 
+const SWAP_BEFORE_TIMEOUT_MS = 300;
+
 function clockPosition(index: number, count: number): CSSProperties {
   const { x, y } = seatPosition(index, count);
   return { '--x': `${x}%`, '--y': `${y}%` } as CSSProperties;
@@ -76,6 +78,7 @@ export function Table({ room, actions, muted, onToggleMute, onLeave }: Props) {
   const game = room.game!;
   const [pendingWild, setPendingWild] = useState<number | null>(null);
   const cancelWild = useCallback(() => setPendingWild(null), []);
+  const [pendingSwap, setPendingSwap] = useState<number | null>(null);
   const jumpInOpen = useJumpInOpen(game.jumpIn.length > 0 ? room.jumpInMsLeft : null, game.top.id);
   const seatCount = room.seats.length;
   const others = Array.from({ length: seatCount - 1 }, (_, k) => (room.you + 1 + k) % seatCount);
@@ -87,6 +90,9 @@ export function Table({ room, actions, muted, onToggleMute, onLeave }: Props) {
     endFlight,
     drawFlights,
     endDrawFlight,
+    handFlights,
+    endHandFlight,
+    handsBefore,
     reveal,
     endReveal,
     skip,
@@ -102,8 +108,34 @@ export function Table({ room, actions, muted, onToggleMute, onLeave }: Props) {
     landing,
   } = useTableAnimations(game, room.you);
   const myTurn = turn === room.you && game.turn === room.you;
-  const hand = game.hand.slice(0, game.hand.length - landing(room.you));
+  const hand = handsBefore?.hand ?? game.hand.slice(0, game.hand.length - landing(room.you));
+  const counts = handsBefore?.counts ?? game.counts;
   if (pendingWild !== null && !myTurn) setPendingWild(null);
+  if (pendingSwap !== null && !myTurn) setPendingSwap(null);
+
+  useEffect(() => {
+    if (pendingSwap === null) return;
+    const cancel = (e: KeyboardEvent) => e.key === 'Escape' && setPendingSwap(null);
+    addEventListener('keydown', cancel);
+    return () => removeEventListener('keydown', cancel);
+  }, [pendingSwap]);
+
+  const swapWithFewest = useEffectEvent((cardId: number) => {
+    const fewestCards = others.reduce((best, seat) => (game.counts[seat] < game.counts[best] ? seat : best));
+    actions.move({ type: 'play', cardId, swapWith: fewestCards });
+    setPendingSwap(null);
+  });
+
+  const turnDeadline = useRef<number | null>(null);
+  useEffect(() => {
+    turnDeadline.current = room.turnMsLeft === null ? null : Date.now() + room.turnMsLeft;
+  }, [room.turnMsLeft]);
+
+  useEffect(() => {
+    if (pendingSwap === null || turnDeadline.current === null) return;
+    const timer = setTimeout(() => swapWithFewest(pendingSwap), Math.max(0, turnDeadline.current - Date.now() - SWAP_BEFORE_TIMEOUT_MS));
+    return () => clearTimeout(timer);
+  }, [pendingSwap]);
 
   const pileCard = flight ? flight.under : game.top;
 
@@ -111,6 +143,7 @@ export function Table({ room, actions, muted, onToggleMute, onLeave }: Props) {
     if (game.winner !== null) return '';
     if (skip) return skip.seat === room.you ? "You're skipped" : `${room.seats[skip.seat].name} is skipped`;
     if (turn === null) return 'Dealing…';
+    if (pendingSwap !== null) return 'Pick a player to swap hands with';
     if (turn === room.you && game.pendingDraw > 0)
       return game.playable.length > 0
         ? `Stack a ${game.top.kind === 'wild4' ? '+4' : '+2'} or draw ${game.pendingDraw}`
@@ -120,6 +153,8 @@ export function Table({ room, actions, muted, onToggleMute, onLeave }: Props) {
 
   const play = (card: CardData, from: DOMRect) => {
     rememberClick(card.id, from);
+    if (card.kind === 'swap') return setPendingSwap(current => (current === card.id ? null : card.id));
+    setPendingSwap(null);
     if (card.color) actions.move({ type: 'play', cardId: card.id });
     else setPendingWild(card.id);
   };
@@ -147,9 +182,17 @@ export function Table({ room, actions, muted, onToggleMute, onLeave }: Props) {
               }}
               seat={seat}
               host={seatIndex === room.hostSeat}
-              count={game.counts[seatIndex] - landing(seatIndex)}
+              count={counts[seatIndex] - landing(seatIndex)}
               active={active}
               style={clockPosition(i, others.length)}
+              onPick={
+                pendingSwap === null
+                  ? undefined
+                  : () => {
+                      actions.move({ type: 'play', cardId: pendingSwap, swapWith: seatIndex });
+                      setPendingSwap(null);
+                    }
+              }
               timer={
                 game.turn === seatIndex &&
                 room.turnMsLeft !== null && (
@@ -267,6 +310,17 @@ export function Table({ room, actions, muted, onToggleMute, onLeave }: Props) {
       <div ref={refs.frame} className={styles.turnFrame} aria-hidden="true" />
       {drawFlights.map(f => (
         <FlyingCard key={f.key} card={null} from={f.from} to={f.to} delay={f.delay} onDone={() => endDrawFlight(f.key)} />
+      ))}
+      {handFlights.map(f => (
+        <FlyingCard
+          key={f.key}
+          card={null}
+          from={f.from}
+          to={f.to}
+          delay={f.delay}
+          duration={HANDS_FLIGHT_MS}
+          onDone={() => endHandFlight(f.key)}
+        />
       ))}
       {flight && (
         <FlyingCard

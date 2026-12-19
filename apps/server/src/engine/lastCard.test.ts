@@ -25,42 +25,42 @@ it('a called last card cannot be caught', () => {
   expect(called.saidLast[0]).toBe(true);
   expect(called.turn).toBe(0);
   const played = ok(applyMove(called, 0, { type: 'play', cardId: r1.id }));
-  expect(played.catchable).toBeNull();
+  expect(played.catchable).toEqual([]);
   expect(played.saidLast[0]).toBe(false);
 });
 
 it('an uncalled last card opens a catch for others only', () => {
   const s = uncalledLastCard();
-  expect(s.catchable).toBe(0);
+  expect(s.catchable).toEqual([0]);
   expect(legalMoves(s, 2)).toContainEqual({ type: 'catch' });
   expect(legalMoves(s, 0)).not.toContainEqual({ type: 'catch' });
   const caught = ok(applyMove(s, 2, { type: 'catch' }));
   expect(caught.hands[0]).toHaveLength(3);
-  expect(caught.catchable).toBeNull();
+  expect(caught.catchable).toEqual([]);
   expect(caught.lastAction).toEqual({ seat: 2, move: 'catch', target: 0 });
 });
 
 it('the next play closes the window', () => {
   const s = uncalledLastCard();
   const next = ok(applyMove(s, 1, { type: 'play', cardId: s.hands[1][0].id }));
-  expect(next.catchable).toBeNull();
+  expect(next.catchable).toEqual([]);
 });
 
 it('a voluntary draw closes the window', () => {
   const next = ok(applyMove(uncalledLastCard(), 1, { type: 'draw' }));
-  expect(next.catchable).toBeNull();
+  expect(next.catchable).toEqual([]);
 });
 
 it('a forced draw does not close the window', () => {
   const d2 = card('draw2', 'red');
   const next = ok(applyMove(makeState({ hands: [[d2, card('number', 'blue', 2)], [], [], []] }), 0, { type: 'play', cardId: d2.id }));
-  expect(next.catchable).toBe(0);
+  expect(next.catchable).toEqual([0]);
   expect(next.hands[1]).toHaveLength(2);
 });
 
 it('a late call closes the window', () => {
   const next = ok(applyMove(uncalledLastCard(), 0, { type: 'callLast' }));
-  expect(next.catchable).toBeNull();
+  expect(next.catchable).toEqual([]);
 });
 
 it('drawing resets an earlier call', () => {

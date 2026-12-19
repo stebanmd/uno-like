@@ -18,13 +18,13 @@ export interface GameState {
   challengeable: { seat: number; bluff: boolean } | null;
   pendingDraw: number;
   saidLast: boolean[];
-  catchable: number | null;
+  catchable: number[];
   winner: number | null;
   lastAction: LastAction | null;
 }
 
 export function createGame(seatCount: number, rng: Rng = Math.random, rules: Rules = DEFAULT_RULES): GameState {
-  let pile = shuffle(createDeck(), rng);
+  let pile = shuffle(createDeck(rules.swapHands), rng);
   const hands = Array.from({ length: seatCount }, () => pile.splice(0, HAND_SIZE));
   while (pile[0].kind !== 'number') pile = shuffle(pile, rng);
   const first = pile.shift()!;
@@ -45,7 +45,7 @@ export function createGame(seatCount: number, rng: Rng = Math.random, rules: Rul
     challengeable: null,
     pendingDraw: 0,
     saidLast: hands.map(() => false),
-    catchable: null,
+    catchable: [],
     winner: null,
     lastAction: null,
   };
@@ -76,15 +76,19 @@ function stacksOn(state: GameState, card: Card): boolean {
   return state.stacking && card.kind === topCard(state).kind;
 }
 
+const neverJumpedOn = (card: Card) => isWild(card) || card.kind === 'swap' || card.kind === 'twist';
+
 function identical(a: Card, b: Card): boolean {
-  return !isWild(a) && a.kind === b.kind && a.color === b.color && a.value === b.value;
+  return !neverJumpedOn(a) && a.kind === b.kind && a.color === b.color && a.value === b.value;
 }
 
 function canJumpIn(state: GameState, seat: number): boolean {
   return state.jumpable && (seat !== state.turn || (state.pendingDraw > 0 && !state.stacking));
 }
 
-function playMoves(card: Card): Move[] {
+function playMoves(state: GameState, seat: number, card: Card): Move[] {
+  if (card.kind === 'swap')
+    return state.hands.flatMap((_, swapWith) => (swapWith === seat ? [] : [{ type: 'play' as const, cardId: card.id, swapWith }]));
   return isWild(card) ? COLORS.map(chosenColor => ({ type: 'play', cardId: card.id, chosenColor })) : [{ type: 'play', cardId: card.id }];
 }
 
@@ -103,15 +107,15 @@ export function legalMoves(state: GameState, seat: number): Move[] {
     const hand = state.hands[seat];
     if (state.pendingDraw > 0) {
       const stackable = hand.filter(card => stacksOn(state, card));
-      for (const card of stackable) moves.push(...playMoves(card));
+      for (const card of stackable) moves.push(...playMoves(state, seat, card));
       moves.push({ type: 'draw' });
       if (state.challengeable && stackable.length === 0) moves.push({ type: 'challenge' });
     } else if (state.drawnCardId === null) {
-      for (const card of hand) if (matches(state, card)) moves.push(...playMoves(card));
+      for (const card of hand) if (matches(state, card)) moves.push(...playMoves(state, seat, card));
       moves.push({ type: 'draw' });
     } else {
       const drawn = hand.find(c => c.id === state.drawnCardId);
-      if (drawn && matches(state, drawn)) moves.push(...playMoves(drawn));
+      if (drawn && matches(state, drawn)) moves.push(...playMoves(state, seat, drawn));
       moves.push(state.drawUntilMatch ? { type: 'draw' } : { type: 'pass' });
     }
   }
@@ -119,7 +123,8 @@ export function legalMoves(state: GameState, seat: number): Move[] {
     for (const card of state.hands[seat]) if (identical(card, topCard(state))) moves.push({ type: 'jumpIn', cardId: card.id });
   const canPlay = moves.some(m => m.type === 'play' || m.type === 'jumpIn');
   if (state.hands[seat].length === 2 && canPlay && !state.saidLast[seat]) moves.push({ type: 'callLast' });
-  if (state.catchable !== null) moves.push(state.catchable === seat ? { type: 'callLast' } : { type: 'catch' });
+  if (state.catchable.includes(seat)) moves.push({ type: 'callLast' });
+  if (state.catchable.some(owing => owing !== seat)) moves.push({ type: 'catch' });
   return moves;
 }
 
@@ -127,9 +132,10 @@ export type MoveResult = { ok: true; state: GameState } | { ok: false; error: st
 
 const playedCardId = (m: Move) => (m.type === 'play' || m.type === 'jumpIn' ? m.cardId : undefined);
 const playedColor = (m: Move) => (m.type === 'play' ? m.chosenColor : undefined);
+const swappedWith = (m: Move) => (m.type === 'play' ? m.swapWith : undefined);
 
 function sameMove(a: Move, b: Move): boolean {
-  return a.type === b.type && playedCardId(a) === playedCardId(b) && playedColor(a) === playedColor(b);
+  return a.type === b.type && playedCardId(a) === playedCardId(b) && playedColor(a) === playedColor(b) && swappedWith(a) === swappedWith(b);
 }
 
 function seatAfter(state: GameState, steps: number): number {
@@ -169,7 +175,18 @@ function drawUntilMatch(state: GameState, seat: number, rng: Rng): Card[] {
   return drawn;
 }
 
-function play(state: GameState, seat: number, cardId: number, chosenColor: Color | undefined, rng: Rng): void {
+function moveHands(state: GameState, from: number[], to: number[]): void {
+  const hands = from.map(seat => state.hands[seat]);
+  to.forEach((seat, i) => {
+    state.hands[seat] = hands[i];
+    state.saidLast[seat] = false;
+  });
+  const inTurnOrder = state.hands.map((_, step) => seatAfter(state, step));
+  state.catchable = inTurnOrder.filter(seat => to.includes(seat) && state.hands[seat].length === 1);
+}
+
+function play(state: GameState, seat: number, move: { cardId: number; chosenColor?: Color; swapWith?: number }, rng: Rng): void {
+  const { cardId, chosenColor } = move;
   const hand = state.hands[seat];
   const [card] = hand.splice(
     hand.findIndex(c => c.id === cardId),
@@ -179,9 +196,9 @@ function play(state: GameState, seat: number, cardId: number, chosenColor: Color
   if (startsChain && state.challenge) state.challengeable = { seat, bluff: hand.some(c => !isWild(c) && matches(state, c)) };
   state.discard.push(card);
   state.color = card.color ?? chosenColor!;
-  state.jumpable = state.jumpIn && !isWild(card);
-  state.lastAction = { seat, move: 'play', card };
-  if (hand.length === 1 && !state.saidLast[seat]) state.catchable = seat;
+  state.jumpable = state.jumpIn && !neverJumpedOn(card);
+  state.lastAction = { seat, move: 'play', card, ...(move.swapWith !== undefined && { target: move.swapWith }) };
+  if (hand.length === 1 && !state.saidLast[seat]) state.catchable = [seat];
   state.saidLast[seat] = false;
   if (hand.length === 0) {
     state.winner = seat;
@@ -200,6 +217,18 @@ function play(state: GameState, seat: number, cardId: number, chosenColor: Color
       return advance(state, 1);
     case 'skip':
       return advance(state, 2);
+    case 'swap':
+      moveHands(state, [seat, move.swapWith!], [move.swapWith!, seat]);
+      return advance(state, 1);
+    case 'twist': {
+      const seats = state.hands.map((_, i) => i);
+      moveHands(
+        state,
+        seats,
+        seats.map(s => (s + state.direction + seats.length) % seats.length),
+      );
+      return advance(state, 1);
+    }
     case 'draw2':
     case 'wild4':
       drawCards(state, seatAfter(state, 1), given!, rng);
@@ -214,17 +243,17 @@ export function applyMove(state: GameState, seat: number, move: Move, rng: Rng =
   const next = structuredClone(state);
   switch (move.type) {
     case 'play':
-      next.catchable = null;
-      play(next, seat, move.cardId, move.chosenColor, rng);
+      next.catchable = [];
+      play(next, seat, move, rng);
       break;
     case 'jumpIn':
-      next.catchable = null;
+      next.catchable = [];
       if (!next.stacking) next.pendingDraw = 0;
       next.turn = seat;
-      play(next, seat, move.cardId, undefined, rng);
+      play(next, seat, move, rng);
       break;
     case 'draw': {
-      next.catchable = null;
+      next.catchable = [];
       next.saidLast[seat] = false;
       next.jumpable = false;
       if (next.pendingDraw > 0) {
@@ -249,7 +278,7 @@ export function applyMove(state: GameState, seat: number, move: Move, rng: Rng =
       advance(next, 1);
       break;
     case 'callLast':
-      if (next.catchable === seat) next.catchable = null;
+      if (next.catchable.includes(seat)) next.catchable = next.catchable.filter(owing => owing !== seat);
       else next.saidLast[seat] = true;
       next.lastAction = { seat, move: 'callLast' };
       break;
@@ -258,7 +287,7 @@ export function applyMove(state: GameState, seat: number, move: Move, rng: Rng =
       const loser = bluff ? target : seat;
       const count = next.pendingDraw + (bluff ? 0 : CHALLENGE_PENALTY);
       drawCards(next, loser, count, rng);
-      next.catchable = null;
+      next.catchable = [];
       next.jumpable = false;
       next.saidLast[loser] = false;
       next.pendingDraw = 0;
@@ -268,9 +297,9 @@ export function applyMove(state: GameState, seat: number, move: Move, rng: Rng =
       break;
     }
     case 'catch': {
-      const target = next.catchable!;
+      const target = next.catchable.find(owing => owing !== seat)!;
       drawCards(next, target, 2, rng);
-      next.catchable = null;
+      next.catchable = next.catchable.filter(owing => owing !== target);
       next.lastAction = { seat, move: 'catch', target };
       break;
     }

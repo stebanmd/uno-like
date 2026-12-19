@@ -4,7 +4,7 @@ export const MIN_SEATS = 4;
 export const MAX_SEATS = 8;
 export const MIN_OPPONENTS = MIN_SEATS - 1;
 export const MAX_OPPONENTS = MAX_SEATS - 1;
-export type CardKind = 'number' | 'skip' | 'reverse' | 'draw2' | 'wild' | 'wild4';
+export type CardKind = 'number' | 'skip' | 'reverse' | 'draw2' | 'swap' | 'twist' | 'wild' | 'wild4';
 export interface Card {
   id: number;
   kind: CardKind;
@@ -13,7 +13,7 @@ export interface Card {
 }
 
 export type Move =
-  | { type: 'play'; cardId: number; chosenColor?: Color }
+  | { type: 'play'; cardId: number; chosenColor?: Color; swapWith?: number }
   | { type: 'jumpIn'; cardId: number }
   | { type: 'draw' }
   | { type: 'pass' }
@@ -35,13 +35,20 @@ export interface Rules {
   drawUntilMatch: boolean;
   jumpIn: boolean;
   challenge: boolean;
+  swapHands: boolean;
 }
-export const DEFAULT_RULES: Rules = { stacking: false, drawUntilMatch: false, jumpIn: false, challenge: false };
+export const DEFAULT_RULES: Rules = { stacking: false, drawUntilMatch: false, jumpIn: false, challenge: false, swapHands: false };
 
 export function parseRules(x: unknown): Rules {
   const given = (x ?? {}) as Record<string, unknown>;
   const pick = (key: keyof Rules) => (typeof given[key] === 'boolean' ? (given[key] as boolean) : DEFAULT_RULES[key]);
-  return { stacking: pick('stacking'), drawUntilMatch: pick('drawUntilMatch'), jumpIn: pick('jumpIn'), challenge: pick('challenge') };
+  return {
+    stacking: pick('stacking'),
+    drawUntilMatch: pick('drawUntilMatch'),
+    jumpIn: pick('jumpIn'),
+    challenge: pick('challenge'),
+    swapHands: pick('swapHands'),
+  };
 }
 
 export interface GameView {

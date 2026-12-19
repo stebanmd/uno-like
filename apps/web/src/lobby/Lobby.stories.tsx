@@ -88,7 +88,7 @@ export const StackingIsOn: Story = {
   args: {
     room: {
       ...lobby([human('Ana'), human('Bea'), bot('Cleo')], 1),
-      rules: { stacking: true, drawUntilMatch: false, jumpIn: false, challenge: false },
+      rules: { stacking: true, drawUntilMatch: false, jumpIn: false, challenge: false, swapHands: false },
     },
   },
   play: async ({ canvas }) => {
@@ -102,7 +102,7 @@ export const BaseRules: Story = {
   args: {
     room: {
       ...lobby([human('Ana'), human('Bea'), bot('Cleo')], 1),
-      rules: { stacking: false, drawUntilMatch: false, jumpIn: false, challenge: false },
+      rules: { stacking: false, drawUntilMatch: false, jumpIn: false, challenge: false, swapHands: false },
     },
   },
   play: async ({ canvas }) => {
