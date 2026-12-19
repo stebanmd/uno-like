@@ -35,8 +35,8 @@ export const HOUSE_RULES: HouseRule[] = [
   },
   {
     key: 'swapHands',
-    name: 'Swap Hands',
-    label: 'Swap hands',
+    name: "Swap 'n Twist",
+    label: "Swap 'n Twist",
     description:
       'Adds two new cards to every colour. Swap: trade hands with the player you pick. Twist: every hand moves one seat along the direction of play.',
   },
