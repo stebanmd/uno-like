@@ -18,6 +18,7 @@ export const skipLandsOnYou = [
   makeRoom(yourTurn({ hand, top: skip, counts: [5, 6, 5, 6], lastAction: { seat: 2, move: 'play', card: skip } }), {
     turnEndsAt: 1,
     turnMsLeft: 15000,
+    startMsLeft: null,
   }),
 ];
 

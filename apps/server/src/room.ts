@@ -22,6 +22,7 @@ export interface RoomOptions {
   turnMs: number;
   botDelayMs: [number, number];
   solo?: boolean;
+  countdownMs?: number;
   rules?: Rules;
   rng?: Rng;
   onUpdate: () => void;
@@ -75,6 +76,8 @@ export class Room {
   game: GameState | null = null;
   turnEndsAt: number | null = null;
   private timedTurn = -1;
+  private startsAt: number | null = null;
+  private countdownTimer: ReturnType<typeof setTimeout> | null = null;
   private botTimer: ReturnType<typeof setTimeout> | null = null;
   private turnTimer: ReturnType<typeof setTimeout> | null = null;
   private catchTimer: ReturnType<typeof setTimeout> | null = null;
@@ -113,6 +116,7 @@ export class Room {
     if (seat < 0) return;
     if (this.phase === 'lobby') {
       this.seats.splice(seat, 1);
+      if (this.cancelCountdown()) this.opts.onNotice('The start was cancelled because a player left');
       if (this.hostId === playerId) {
         this.hostId = null;
         this.handOverHost(seat);
@@ -127,6 +131,7 @@ export class Room {
   addBot(byPlayerId: string): Ack {
     if (this.hostId !== byPlayerId) return fail('Only the host can do that');
     if (this.phase !== 'lobby') return fail('The game has already started');
+    if (this.startsAt !== null) return fail('The game is starting');
     if (this.seats.length >= MAX_SEATS) return fail('The room is full');
     const name = this.botNames.find(candidate => this.seats.every(s => s.name !== candidate))!;
     this.seats.push({ playerId: null, name, bot: true, takenOver: false, connected: true });
@@ -137,6 +142,7 @@ export class Room {
   removeBot(byPlayerId: string, name: string): Ack {
     if (this.hostId !== byPlayerId) return fail('Only the host can do that');
     if (this.phase !== 'lobby') return fail('The game has already started');
+    if (this.startsAt !== null) return fail('The game is starting');
     const seat = this.seats.findIndex(s => s.bot && s.name === name);
     if (seat < 0) return fail('That seat is not a bot');
     this.seats.splice(seat, 1);
@@ -148,6 +154,28 @@ export class Room {
     if (this.hostId !== byPlayerId) return fail('Only the host can do that');
     if (this.phase === 'playing') return fail('The game has already started');
     if (this.seats.length < MIN_SEATS) return fail(`Need ${MIN_SEATS} to ${MAX_SEATS} seats`);
+    const delay = this.phase === 'lobby' && !this.opts.solo ? (this.opts.countdownMs ?? 0) : 0;
+    if (delay <= 0) return this.begin();
+    if (this.startsAt !== null) return fail('The game is already starting');
+    this.startsAt = Date.now() + delay;
+    this.countdownTimer = setTimeout(() => this.begin(), delay);
+    this.opts.onUpdate();
+    return OK;
+  }
+
+  cancelStart(byPlayerId: string): Ack {
+    if (this.hostId !== byPlayerId) return fail('Only the host can do that');
+    if (!this.cancelCountdown()) return fail('The game is not starting');
+    this.opts.onUpdate();
+    return OK;
+  }
+
+  private begin(): Ack {
+    const wasCounting = this.cancelCountdown();
+    if (this.seats.length < MIN_SEATS) {
+      if (wasCounting) this.opts.onUpdate();
+      return fail(`Need ${MIN_SEATS} to ${MAX_SEATS} seats`);
+    }
     for (const s of this.seats) if (s.playerId) s.takenOver = !s.connected;
     this.clearTimers();
     this.timedTurn = -1;
@@ -157,7 +185,7 @@ export class Room {
     this.record({
       type: 'start',
       seats: this.seats.map(({ name, bot }) => ({ name, bot })),
-      host: this.seats[this.seatOf(byPlayerId)].name,
+      host: this.seats[this.hostId === null ? -1 : this.seatOf(this.hostId)]?.name ?? '',
       rules: this.rules,
       top: this.game.discard.at(-1),
       color: this.game.color,
@@ -204,6 +232,7 @@ export class Room {
       turnEndsAt: this.turnEndsAt,
       turnMs: this.opts.turnMs,
       turnMsLeft: this.turnEndsAt === null ? null : Math.max(0, this.turnEndsAt - Date.now()),
+      startMsLeft: this.startsAt === null ? null : Math.max(0, this.startsAt - Date.now()),
     };
   }
 
@@ -365,7 +394,16 @@ export class Room {
     this.timedTurn = -1;
   }
 
+  private cancelCountdown(): boolean {
+    const wasCounting = this.startsAt !== null;
+    if (this.countdownTimer) clearTimeout(this.countdownTimer);
+    this.countdownTimer = null;
+    this.startsAt = null;
+    return wasCounting;
+  }
+
   private clearTimers(): void {
+    this.cancelCountdown();
     this.clearTurnTimer();
     this.clearCatchTimer();
     if (this.botTimer) clearTimeout(this.botTimer);

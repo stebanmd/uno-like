@@ -1,6 +1,7 @@
 import type { SeatView } from '@lastcard/shared';
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { expect, fn, userEvent, within } from 'storybook/test';
+import { useEffect, useState } from 'react';
+import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
 import { Lobby } from './Lobby';
 import { makeRoom } from '../tutorial/fixtures';
 
@@ -11,7 +12,7 @@ const lobby = (seats: SeatView[], you = 0) => makeRoom({}, { code: 'KRRV', phase
 const meta = {
   title: 'Lobby',
   component: Lobby,
-  args: { room: lobby([human('Ana')]), onAddBot: fn(), onRemoveBot: fn(), onStart: fn() },
+  args: { room: lobby([human('Ana')]), onAddBot: fn(), onRemoveBot: fn(), onStart: fn(), onCancelStart: fn() },
   parameters: { layout: 'fullscreen' },
 } satisfies Meta<typeof Lobby>;
 export default meta;
@@ -69,5 +70,38 @@ export const BaseRules: Story = {
   play: async ({ canvas }) => {
     await expect(canvas.getByText('No house rules')).toBeVisible();
     await expect(canvas.getByText('The game runs with the base rules.')).toBeVisible();
+  },
+};
+
+export const StartingTheGame: Story = {
+  args: { room: { ...lobby([human('Ana'), human('Bea'), bot('Cleo'), bot('Hugo')]), startMsLeft: 3600 } },
+  play: async ({ canvas, args }) => {
+    await expect(canvas.getByRole('status', { name: 'The game is starting' })).toBeVisible();
+    await userEvent.click(canvas.getByRole('button', { name: 'Cancel' }));
+    await expect(args.onCancelStart).toHaveBeenCalled();
+  },
+};
+
+export const GuestSeesTheCountdown: Story = {
+  args: { room: { ...lobby([human('Steban'), human('Bea'), bot('Cleo'), bot('Hugo')], 1), startMsLeft: 3600 } },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole('status', { name: 'The game is starting' })).toBeVisible();
+    await expect(canvas.queryByRole('button', { name: 'Cancel' })).toBeNull();
+  },
+};
+
+export const GuestSeesTheStartCancelled: Story = {
+  args: { room: { ...lobby([human('Steban'), human('Bea'), bot('Cleo'), bot('Hugo')], 1), startMsLeft: 3600 } },
+  render: function CancelAfterAMoment(args) {
+    const [room, setRoom] = useState(args.room);
+    useEffect(() => {
+      const cancel = setTimeout(() => setRoom(r => ({ ...r, startMsLeft: null })), 300);
+      return () => clearTimeout(cancel);
+    }, []);
+    return <Lobby {...args} room={room} />;
+  },
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByRole('status', { name: 'The start was cancelled' })).toBeVisible();
+    await waitFor(() => expect(canvas.queryByRole('status')).toBeNull(), { timeout: 3000 });
   },
 };
