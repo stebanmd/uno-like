@@ -32,6 +32,7 @@ export interface AppServerOptions {
   roomRequestsPerMinute?: number;
   logDir?: string;
   waitForAnimations?: boolean;
+  countdownMs?: number;
 }
 
 const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
@@ -133,6 +134,7 @@ export function createAppServer(opts: AppServerOptions): {
       onNotice: text => io.to(code).emit('notice', text),
       log: opts.logDir ? roundLog(opts.logDir, code) : undefined,
       waitForAnimations: opts.waitForAnimations,
+      countdownMs: opts.countdownMs,
     });
     rooms.set(code, room);
     return room;
@@ -237,6 +239,7 @@ export function createAppServer(opts: AppServerOptions): {
       inRoom((room, playerId) => (typeof name === 'string' ? room.removeBot(playerId, name) : fail('Bad seat'))),
     );
     socket.on('start', () => inRoom((room, playerId) => room.start(playerId)));
+    socket.on('cancelStart', () => inRoom((room, playerId) => room.cancelStart(playerId)));
     socket.on('resume', () => inRoom((room, playerId) => room.resume(playerId)));
     socket.on('move', move => inRoom((room, playerId) => (isMove(move) ? room.move(playerId, move) : fail('Bad move'))));
     socket.on('disconnect', () => leave(socket));

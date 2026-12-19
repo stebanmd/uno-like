@@ -115,3 +115,73 @@ it('shows a player only their own hand', () => {
   expect(JSON.stringify(v)).not.toContain('"hands"');
   room.dispose();
 });
+
+const fullLobby = () => {
+  const room = new Room('ABCD', { ...opts, countdownMs: 4000 });
+  room.join('p1', 'Ana');
+  room.join('p2', 'Bea');
+  room.addBot('p1');
+  room.addBot('p1');
+  return room;
+};
+
+describe('start countdown', () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
+  it('waits before the game begins and tells everyone how long is left', () => {
+    const room = fullLobby();
+    expect(room.start('p1')).toEqual({ ok: true });
+    expect(room.viewFor('p2')).toMatchObject({ phase: 'lobby', startMsLeft: 4000 });
+    vi.advanceTimersByTime(3999);
+    expect(room.viewFor('p2').phase).toBe('lobby');
+    expect(room.viewFor('p2').startMsLeft).toBe(1);
+    vi.advanceTimersByTime(1);
+    expect(room.viewFor('p2')).toMatchObject({ phase: 'playing', startMsLeft: null });
+    room.dispose();
+  });
+
+  it('lets the host cancel and nobody else', () => {
+    const room = fullLobby();
+    expect(room.cancelStart('p1').ok).toBe(false);
+    room.start('p1');
+    expect(room.cancelStart('p2').ok).toBe(false);
+    expect(room.cancelStart('p1')).toEqual({ ok: true });
+    expect(room.viewFor('p1').startMsLeft).toBeNull();
+    vi.advanceTimersByTime(5000);
+    expect(room.viewFor('p1').phase).toBe('lobby');
+  });
+
+  it('does not count down twice', () => {
+    const room = fullLobby();
+    room.start('p1');
+    expect(room.start('p1').ok).toBe(false);
+    room.dispose();
+  });
+
+  it('freezes the seats while counting down', () => {
+    const room = fullLobby();
+    room.start('p1');
+    expect(room.addBot('p1').ok).toBe(false);
+    expect(room.removeBot('p1', room.seats[2].name).ok).toBe(false);
+    room.dispose();
+  });
+
+  it('cancels when a player leaves', () => {
+    const room = fullLobby();
+    room.start('p1');
+    room.disconnect('p2');
+    expect(room.viewFor('p1').startMsLeft).toBeNull();
+    expect(opts.onNotice).toHaveBeenCalledWith('The start was cancelled because a player left');
+    vi.advanceTimersByTime(5000);
+    expect(room.viewFor('p1').phase).toBe('lobby');
+  });
+
+  it('starts at once for a solo game', () => {
+    const room = new Room('ABCD', { ...opts, countdownMs: 4000, solo: true });
+    room.join('p1', 'Ana');
+    for (let i = 0; i < 3; i++) room.addBot('p1');
+    room.start('p1');
+    expect(room.viewFor('p1').phase).toBe('playing');
+  });
+});

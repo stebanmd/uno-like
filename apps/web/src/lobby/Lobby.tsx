@@ -1,8 +1,10 @@
 import { MAX_SEATS, MIN_SEATS, type RoomView } from '@lastcard/shared';
+import { useState } from 'react';
 import { FloatingCards } from '../landing/FloatingCards';
 import { LeaveButton } from '../table/LeaveButton';
 import { NoRulesTile, RuleTile } from '../setup/RuleTile';
 import { HOUSE_RULES } from '../setup/rules';
+import { CountdownCancelled, StartCountdown } from './StartCountdown';
 import styles from './Lobby.module.css';
 import { leaveRoom } from '../connection/socket';
 
@@ -11,12 +13,20 @@ interface Props {
   onAddBot: () => void;
   onRemoveBot: (name: string) => void;
   onStart: () => void;
+  onCancelStart: () => void;
 }
 
-export function Lobby({ room, onAddBot, onRemoveBot, onStart }: Props) {
+export function Lobby({ room, onAddBot, onRemoveBot, onStart, onCancelStart }: Props) {
   const isHost = room.you === room.hostSeat;
   const seatCount = room.seats.length;
   const activeRules = HOUSE_RULES.filter(rule => room.rules[rule.key]);
+  const counting = room.startMsLeft !== null;
+  const [wasCounting, setWasCounting] = useState(counting);
+  const [cancelled, setCancelled] = useState(false);
+  if (counting !== wasCounting) {
+    setWasCounting(counting);
+    setCancelled(!counting && !isHost);
+  }
 
   return (
     <main className={styles.screen}>
@@ -86,6 +96,8 @@ export function Lobby({ room, onAddBot, onRemoveBot, onStart }: Props) {
       ) : (
         <p className={styles.hint}>Waiting for the host to start…</p>
       )}
+      {cancelled && <CountdownCancelled onDone={() => setCancelled(false)} />}
+      {room.startMsLeft !== null && <StartCountdown msLeft={room.startMsLeft} onCancel={isHost ? onCancelStart : undefined} />}
     </main>
   );
 }

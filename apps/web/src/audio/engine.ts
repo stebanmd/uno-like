@@ -181,6 +181,25 @@ function swoosh(g: Graph, at: number): void {
   }
 }
 
+function womp(g: Graph, at: number): void {
+  for (const [start, from, to, length] of [
+    [0, 440, 392, 0.2],
+    [0.22, 370, 220, 0.5],
+  ] as const) {
+    const osc = g.ctx.createOscillator();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(from, at + start);
+    osc.frequency.exponentialRampToValueAtTime(to, at + start + length * 0.9);
+    const muffle = g.ctx.createBiquadFilter();
+    muffle.type = 'lowpass';
+    muffle.frequency.value = 1200;
+    osc.connect(muffle);
+    muffle.connect(envelope(g, g.sfx, at + start, length, 0.18));
+    osc.start(at + start);
+    osc.stop(at + start + length + 0.05);
+  }
+}
+
 function alarm(g: Graph, at: number): void {
   for (const start of [0, 0.26]) {
     tone(g, g.sfx, 'square', 660, at + start, 0.11, 0.12);
@@ -222,6 +241,7 @@ export function playSfx(kind: Sfx, delayMs = 0): void {
   }
   if (kind === 'lastCard') return alarm(graph, at);
   if (kind === 'reverse') return swoosh(graph, at);
+  if (kind === 'cancel') return womp(graph, at);
   if (kind === 'skip') {
     if (skipClip) sample(graph, skipClip, at);
     return;

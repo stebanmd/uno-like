@@ -76,6 +76,7 @@ export interface RoomView {
   turnEndsAt: number | null;
   turnMs: number;
   turnMsLeft: number | null;
+  startMsLeft: number | null;
 }
 
 export type Ack = { ok: true } | { ok: false; error: string };
@@ -91,6 +92,7 @@ export interface ClientToServerEvents {
   addBot(): void;
   removeBot(name: string): void;
   start(): void;
+  cancelStart(): void;
   resume(): void;
   move(m: Move): void;
 }

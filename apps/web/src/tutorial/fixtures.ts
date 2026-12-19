@@ -49,6 +49,7 @@ export function makeRoom(game: Partial<GameView> = {}, overrides: Partial<RoomVi
     game: makeGame(game, players),
     turnEndsAt: null,
     turnMsLeft: null,
+    startMsLeft: null,
     turnMs: 15000,
     ...overrides,
   };
