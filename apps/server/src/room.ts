@@ -77,6 +77,7 @@ export class Room {
   turnEndsAt: number | null = null;
   private timedTurn = -1;
   private startsAt: number | null = null;
+  private botsWanted = 0;
   private countdownTimer: ReturnType<typeof setTimeout> | null = null;
   private botTimer: ReturnType<typeof setTimeout> | null = null;
   private turnTimer: ReturnType<typeof setTimeout> | null = null;
@@ -131,29 +132,16 @@ export class Room {
   addBot(byPlayerId: string): Ack {
     if (this.hostId !== byPlayerId) return fail('Only the host can do that');
     if (this.phase !== 'lobby') return fail('The game has already started');
-    if (this.startsAt !== null) return fail('The game is starting');
     if (this.seats.length >= MAX_SEATS) return fail('The room is full');
-    const name = this.botNames.find(candidate => this.seats.every(s => s.name !== candidate))!;
-    this.seats.push({ playerId: null, name, bot: true, takenOver: false, connected: true });
+    this.seatBot();
     this.opts.onUpdate();
     return OK;
   }
 
-  removeBot(byPlayerId: string, name: string): Ack {
-    if (this.hostId !== byPlayerId) return fail('Only the host can do that');
-    if (this.phase !== 'lobby') return fail('The game has already started');
-    if (this.startsAt !== null) return fail('The game is starting');
-    const seat = this.seats.findIndex(s => s.bot && s.name === name);
-    if (seat < 0) return fail('That seat is not a bot');
-    this.seats.splice(seat, 1);
-    this.opts.onUpdate();
-    return OK;
-  }
-
-  start(byPlayerId: string): Ack {
+  start(byPlayerId: string, bots = 0): Ack {
     if (this.hostId !== byPlayerId) return fail('Only the host can do that');
     if (this.phase === 'playing') return fail('The game has already started');
-    if (this.seats.length < MIN_SEATS) return fail(`Need ${MIN_SEATS} to ${MAX_SEATS} seats`);
+    this.botsWanted = bots;
     const delay = this.phase === 'lobby' && !this.opts.solo ? (this.opts.countdownMs ?? 0) : 0;
     if (delay <= 0) return this.begin();
     if (this.startsAt !== null) return fail('The game is already starting');
@@ -171,11 +159,9 @@ export class Room {
   }
 
   private begin(): Ack {
-    const wasCounting = this.cancelCountdown();
-    if (this.seats.length < MIN_SEATS) {
-      if (wasCounting) this.opts.onUpdate();
-      return fail(`Need ${MIN_SEATS} to ${MAX_SEATS} seats`);
-    }
+    this.cancelCountdown();
+    const botsThatFit = Math.min(Math.max(this.botsWanted, MIN_SEATS - this.seats.length), MAX_SEATS - this.seats.length);
+    for (let i = 0; i < botsThatFit; i++) this.seatBot();
     for (const s of this.seats) if (s.playerId) s.takenOver = !s.connected;
     this.clearTimers();
     this.timedTurn = -1;
@@ -250,6 +236,11 @@ export class Room {
 
   dispose(): void {
     this.clearTimers();
+  }
+
+  private seatBot(): void {
+    const name = this.botNames.find(candidate => this.seats.every(s => s.name !== candidate))!;
+    this.seats.push({ playerId: null, name, bot: true, takenOver: false, connected: true });
   }
 
   private seatOf(playerId: string): number {

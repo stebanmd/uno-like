@@ -7,7 +7,7 @@
   gap: 16px;
 }
 .screen:has(.actions) {
-  padding-bottom: 160px;
+  padding-bottom: 110px;
 }
 .actions {
   position: fixed;
@@ -16,9 +16,8 @@
   right: 0;
   bottom: 0;
   padding: 24px max(20px, calc(50% - 200px)) calc(20px + env(safe-area-inset-bottom));
-  display: grid;
-  grid-template-rows: repeat(2, 44px);
-  gap: 10px;
+  display: flex;
+  flex-direction: column;
   background: linear-gradient(transparent, var(--felt-dark) 40%);
 }
 .codeRow {
@@ -77,10 +76,9 @@
 }
 .seats li {
   display: flex;
-  justify-content: space-between;
   align-items: center;
   min-height: 48px;
-  padding: 0 8px 0 16px;
+  padding: 0 16px;
   border-radius: 12px;
   background: rgba(0, 0, 0, 0.3);
 }

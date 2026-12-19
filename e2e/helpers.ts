@@ -22,8 +22,11 @@ export async function createAndJoin(browser: Browser): Promise<{ host: Page; gue
 export async function startRoom(browser: Browser): Promise<{ host: Page; guest: Page }> {
   const pages = await createAndJoin(browser);
   await pages.guest.getByRole('listitem').filter({ hasText: 'Bea' }).waitFor();
-  await pages.host.getByRole('button', { name: 'Add bot' }).click();
-  await pages.host.getByRole('button', { name: 'Add bot' }).click();
-  await pages.host.getByRole('button', { name: 'Start game' }).click();
+  await startWithBots(pages.host);
   return pages;
+}
+
+export async function startWithBots(host: Page): Promise<void> {
+  await host.getByRole('button', { name: 'Start game' }).click();
+  await host.getByRole('dialog', { name: "Who's playing" }).getByRole('button', { name: 'Start game' }).click();
 }

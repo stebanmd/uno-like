@@ -37,39 +37,23 @@ it('caps the room at 8 seats', () => {
   expect(room.join('p2', 'Bea').ok).toBe(false);
 });
 
-it('removes bots only', () => {
+it('lets only the host start, filling empty seats up to 4 with bots', () => {
   const room = new Room('ABCD', opts);
   room.join('p1', 'Ana');
   room.join('p2', 'Bea');
-  room.addBot('p1');
-  expect(room.removeBot('p1', 'Bea').ok).toBe(false);
-  expect(room.removeBot('p1', room.seats[2].name)).toEqual({ ok: true });
-  expect(room.seats.map(s => s.name)).toEqual(['Ana', 'Bea']);
-});
-
-it('removes the bot the host picked even after someone leaves', () => {
-  const room = new Room('ABCD', opts);
-  room.join('p1', 'Ana');
-  room.join('p2', 'Bea');
-  room.addBot('p1');
-  room.addBot('p1');
-  const [first, second] = [room.seats[2].name, room.seats[3].name];
-  room.disconnect('p2');
-  expect(room.removeBot('p1', first)).toEqual({ ok: true });
-  expect(room.seats.map(s => s.name)).toEqual(['Ana', second]);
-});
-
-it('needs 4 to 6 seats to start', () => {
-  const room = new Room('ABCD', opts);
-  room.join('p1', 'Ana');
-  room.addBot('p1');
-  room.addBot('p1');
-  expect(room.start('p1').ok).toBe(false);
-  room.addBot('p1');
   expect(room.start('p2').ok).toBe(false);
   expect(room.start('p1')).toEqual({ ok: true });
   expect(room.phase).toBe('playing');
+  expect(room.seats.map(s => s.bot)).toEqual([false, false, true, true]);
   expect(room.game!.hands).toHaveLength(4);
+  room.dispose();
+});
+
+it('never seats more than 8 players, whatever the host asks for', () => {
+  const room = new Room('ABCD', opts);
+  room.join('p1', 'Ana');
+  room.start('p1', 20);
+  expect(room.seats).toHaveLength(8);
   room.dispose();
 });
 
@@ -159,11 +143,20 @@ describe('start countdown', () => {
     room.dispose();
   });
 
-  it('freezes the seats while counting down', () => {
-    const room = fullLobby();
-    room.start('p1');
-    expect(room.addBot('p1').ok).toBe(false);
-    expect(room.removeBot('p1', room.seats[2].name).ok).toBe(false);
+  it('adds the bots when the countdown ends, giving free seats to people first', () => {
+    const room = new Room('ABCD', { ...opts, countdownMs: 4000 });
+    for (const [id, name] of [
+      ['p1', 'Ana'],
+      ['p2', 'Bea'],
+      ['p3', 'Cid'],
+      ['p4', 'Dia'],
+    ])
+      room.join(id, name);
+    room.start('p1', 4);
+    expect(room.seats).toHaveLength(4);
+    room.join('p5', 'Eli');
+    vi.advanceTimersByTime(4000);
+    expect(room.seats.map(s => s.bot)).toEqual([false, false, false, false, false, true, true, true]);
     room.dispose();
   });
 

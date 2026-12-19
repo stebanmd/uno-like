@@ -12,7 +12,7 @@ const lobby = (seats: SeatView[], you = 0) => makeRoom({}, { code: 'KRRV', phase
 const meta = {
   title: 'Lobby',
   component: Lobby,
-  args: { room: lobby([human('Ana')]), onAddBot: fn(), onRemoveBot: fn(), onStart: fn(), onCancelStart: fn() },
+  args: { room: lobby([human('Ana')]), onStart: fn(), onCancelStart: fn() },
   parameters: { layout: 'fullscreen' },
 } satisfies Meta<typeof Lobby>;
 export default meta;
@@ -21,38 +21,66 @@ type Story = StoryObj<typeof meta>;
 export const YouCreatedARoom: Story = {
   play: async ({ canvas, args }) => {
     await expect(canvas.getByText('Ana · host · you')).toBeVisible();
-    await expect(canvas.queryByRole('button', { name: 'Start game' })).toBeNull();
-    await userEvent.click(canvas.getByRole('button', { name: 'Add bot' }));
-    await expect(args.onAddBot).toHaveBeenCalled();
+    await userEvent.click(canvas.getByRole('button', { name: 'Start game' }));
+    const modal = within(canvas.getByRole('dialog', { name: "Who's playing" }));
+    await expect(modal.getByText('1 joined, so at least 3 bots are needed to reach 4 players.')).toBeVisible();
+    await expect(modal.getByRole('button', { name: 'Fewer bots' })).toBeDisabled();
+    await userEvent.click(modal.getByRole('button', { name: 'More bots' }));
+    await userEvent.click(modal.getByRole('button', { name: 'Start game' }));
+    await expect(args.onStart).toHaveBeenCalledWith(4);
   },
 };
 
-export const ReadyToStart: Story = {
-  args: { room: lobby([human('Ana'), human('Bea'), bot('Cleo'), bot('Hugo')]) },
+export const EnoughPeopleToStart: Story = {
+  args: { room: lobby(['Ana', 'Bea', 'Cid', 'Dia'].map(human)) },
   play: async ({ canvas, args }) => {
-    await userEvent.click(canvas.getByRole('button', { name: 'Remove Cleo' }));
-    await expect(args.onRemoveBot).toHaveBeenCalledWith('Cleo');
     await userEvent.click(canvas.getByRole('button', { name: 'Start game' }));
-    await expect(args.onStart).toHaveBeenCalled();
+    const modal = within(canvas.getByRole('dialog', { name: "Who's playing" }));
+    await expect(modal.getByText('4 players. Bots are optional.')).toBeVisible();
+    await userEvent.click(modal.getByRole('button', { name: 'Start game' }));
+    await expect(args.onStart).toHaveBeenCalledWith(0);
+  },
+};
+
+export const PeopleTakeSeatsBeforeBots: Story = {
+  args: { room: lobby(['Ana', 'Bea', 'Cid', 'Dia'].map(human)) },
+  render: function SomeoneJoinsWhileChoosing(args) {
+    const [room, setRoom] = useState(args.room);
+    return (
+      <>
+        <button onClick={() => setRoom(r => ({ ...r, seats: [...r.seats, human('Eli')] }))}>Eli joins</button>
+        <Lobby {...args} room={room} />
+      </>
+    );
+  },
+  play: async ({ canvas }) => {
+    await userEvent.click(canvas.getByRole('button', { name: 'Start game' }));
+    const modal = within(canvas.getByRole('dialog', { name: "Who's playing" }));
+    for (let i = 0; i < 4; i++) await userEvent.click(modal.getByRole('button', { name: 'More bots' }));
+    await expect(modal.getByRole('button', { name: 'More bots' })).toBeDisabled();
+    canvas.getByRole('button', { name: 'Eli joins', hidden: true }).click();
+    await expect(await modal.findByText('8 players. Bots are optional.')).toBeVisible();
+    await expect(modal.getByText('3')).toBeVisible();
   },
 };
 
 export const FullRoom: Story = {
-  args: { room: lobby([human('Ana'), ...['Ada', 'Cleo', 'Dante', 'Elis', 'Hugo', 'Iris'].map(bot), human('Bea')]) },
+  args: { room: lobby(['Ana', 'Ada', 'Cleo', 'Dante', 'Elis', 'Hugo', 'Iris', 'Bea'].map(human)) },
   play: async ({ canvas }) => {
     await expect(canvas.getByText('8 of 4–8 seats')).toBeVisible();
-    await expect(canvas.queryByRole('button', { name: 'Add bot' })).toBeNull();
-    await expect(canvas.getByRole('button', { name: 'Start game' })).toBeVisible();
+    await userEvent.click(canvas.getByRole('button', { name: 'Start game' }));
+    const modal = within(canvas.getByRole('dialog', { name: "Who's playing" }));
+    await expect(modal.getByText('The table is full.')).toBeVisible();
+    await expect(modal.getByRole('button', { name: 'More bots' })).toBeDisabled();
   },
 };
 
 export const YouJoinedARoom: Story = {
-  args: { room: lobby([human('Steban'), bot('Kira'), bot('Rita'), human('Bea')], 3) },
+  args: { room: lobby([human('Steban'), human('Bea')], 1) },
   play: async ({ canvas }) => {
     await expect(canvas.getByText('Waiting for the host to start…')).toBeVisible();
     await expect(canvas.getByText('Bea · you')).toBeVisible();
-    await expect(canvas.queryByRole('button', { name: 'Add bot' })).toBeNull();
-    await expect(canvas.queryByRole('button', { name: /^Remove/ })).toBeNull();
+    await expect(canvas.queryByRole('button', { name: 'Start game' })).toBeNull();
   },
 };
 

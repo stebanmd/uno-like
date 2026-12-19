@@ -51,6 +51,8 @@ function sameSite(req: IncomingMessage): boolean {
   }
 }
 
+const botsIn = (given: unknown): number =>
+  Number.isInteger(given) && (given as number) >= 0 && (given as number) <= MAX_OPPONENTS ? (given as number) : 0;
 const opponentsIn = (payload: unknown): number => {
   const given = (payload as { opponents?: unknown } | null)?.opponents;
   return Number.isInteger(given) && (given as number) >= MIN_OPPONENTS && (given as number) <= MAX_OPPONENTS
@@ -214,8 +216,7 @@ export function createAppServer(opts: AppServerOptions): {
       const room = openRoom(true, rulesIn(payload));
       if (!room) return reply(ack, serverFull);
       const result = enter(socket, room, hello);
-      for (let i = 0; i < opponentsIn(payload); i++) room.addBot(hello.playerId);
-      room.start(hello.playerId);
+      room.start(hello.playerId, opponentsIn(payload));
       reply(ack, result);
     });
 
@@ -234,11 +235,7 @@ export function createAppServer(opts: AppServerOptions): {
       reply(ack, room ? enter(socket, room, hello) : fail('No room with that code'));
     });
 
-    socket.on('addBot', () => inRoom((room, playerId) => room.addBot(playerId)));
-    socket.on('removeBot', name =>
-      inRoom((room, playerId) => (typeof name === 'string' ? room.removeBot(playerId, name) : fail('Bad seat'))),
-    );
-    socket.on('start', () => inRoom((room, playerId) => room.start(playerId)));
+    socket.on('start', bots => inRoom((room, playerId) => room.start(playerId, botsIn(bots))));
     socket.on('cancelStart', () => inRoom((room, playerId) => room.cancelStart(playerId)));
     socket.on('resume', () => inRoom((room, playerId) => room.resume(playerId)));
     socket.on('move', move => inRoom((room, playerId) => (isMove(move) ? room.move(playerId, move) : fail('Bad move'))));
