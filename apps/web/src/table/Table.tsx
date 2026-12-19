@@ -19,6 +19,7 @@ import { ShoutBalloon, StackTotal } from './effects/ShoutBalloon';
 import { SkipPulse } from './effects/SkipPulse';
 import styles from './Table.module.css';
 import { TurnBar } from './TurnBar';
+import { useJumpInOpen } from './useJumpInOpen';
 import { useTableAnimations } from './useTableAnimations';
 
 interface Props {
@@ -73,6 +74,7 @@ export function Table({ room, actions, muted, onToggleMute, onLeave }: Props) {
   const game = room.game!;
   const [pendingWild, setPendingWild] = useState<number | null>(null);
   const cancelWild = useCallback(() => setPendingWild(null), []);
+  const jumpInOpen = useJumpInOpen(game.jumpIn.length > 0 ? room.jumpInMsLeft : null, game.top.id);
   const seatCount = room.seats.length;
   const others = Array.from({ length: seatCount - 1 }, (_, k) => (room.you + 1 + k) % seatCount);
   const {
@@ -183,11 +185,11 @@ export function Table({ room, actions, muted, onToggleMute, onLeave }: Props) {
           >
             <Card card={pileCard} />
           </div>
-          {game.jumpIn.length > 0 && room.jumpInMsLeft !== null && (
+          {jumpInOpen && (
             <JumpInButton
               key={game.top.id}
               card={game.top}
-              msLeft={room.jumpInMsLeft}
+              msLeft={room.jumpInMsLeft!}
               onJump={() => actions.move({ type: 'jumpIn', cardId: game.jumpIn[0] })}
             />
           )}
@@ -216,7 +218,7 @@ export function Table({ room, actions, muted, onToggleMute, onLeave }: Props) {
           </p>
         )}
         <PlayerHand
-          view={{ ...game, hand }}
+          view={{ ...game, hand, jumpIn: jumpInOpen ? game.jumpIn : [] }}
           myTurn={myTurn}
           turnText={turnText()}
           timer={

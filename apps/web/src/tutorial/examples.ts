@@ -101,6 +101,36 @@ export const youPlayAWildTaps: Tap[] = [
   { step: 0, at: 3000, label: 'Blue', hover: true },
 ];
 
+const playedBlue2 = num('blue', 2);
+const twinBlue2 = num('blue', 2);
+const jumpInHand = [twinBlue2, num('green', 4), num('yellow', 7)];
+
+export const youJumpIn = [
+  makeRoom({ hand: jumpInHand, top: num('blue', 5), color: 'blue', turn: 1, counts: [3, 6, 6, 6] }),
+  makeRoom(
+    {
+      hand: jumpInHand,
+      top: playedBlue2,
+      color: 'blue',
+      turn: 2,
+      counts: [3, 5, 6, 6],
+      jumpIn: [twinBlue2.id],
+      lastAction: { seat: 1, move: 'play', card: playedBlue2 },
+    },
+    { jumpInMsLeft: 1500 },
+  ),
+  makeRoom({
+    hand: jumpInHand.slice(1),
+    top: twinBlue2,
+    color: 'blue',
+    turn: 1,
+    counts: [2, 5, 6, 6],
+    lastAction: { seat: 0, move: 'play', card: twinBlue2 },
+  }),
+];
+
+export const youJumpInTaps: Tap[] = [{ step: 1, at: 900, label: `Jump in with ${cardLabel(twinBlue2)}` }];
+
 export const EXAMPLES = {
   draw: { title: 'Drawing a card', steps: youDrawAPlayableCard },
   wild: { title: 'Wild', steps: youPlayAWild, taps: youPlayAWildTaps },

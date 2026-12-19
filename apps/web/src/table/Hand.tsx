@@ -32,10 +32,11 @@ export function Hand({ view, myTurn, onPlay, ref }: Props) {
     >
       {view.hand.toSorted(handOrder).map(card => {
         const playable = myTurn && view.playable.includes(card.id);
+        const raised = playable || view.jumpIn.includes(card.id);
         return (
           <button
             key={card.id}
-            className={playable ? styles.playable : undefined}
+            className={raised ? styles.playable : undefined}
             disabled={!playable}
             aria-label={cardLabel(card)}
             onClick={e => onPlay(card, e.currentTarget.getBoundingClientRect())}

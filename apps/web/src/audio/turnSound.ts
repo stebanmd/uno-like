@@ -1,10 +1,22 @@
 import { RESULT_DELAY_MS, timeline, type RoomView } from '@lastcard/shared';
 import { momentOf, shoutToShow } from '../table/tableEvents';
 
-export type Sfx = 'tick' | 'yourTurn' | 'skip' | 'reverse' | 'lastCard' | 'whistle' | 'victory' | 'defeat' | 'cancel' | 'cardsFall';
+export type Sfx =
+  | 'tick'
+  | 'yourTurn'
+  | 'skip'
+  | 'reverse'
+  | 'lastCard'
+  | 'whistle'
+  | 'victory'
+  | 'defeat'
+  | 'cancel'
+  | 'cardsFall'
+  | 'jumpIn';
 interface Cue {
   sfx: Sfx;
   delayMs: number;
+  durationMs?: number;
 }
 
 export function turnSound(prev: RoomView | null, next: RoomView): Cue[] {
@@ -27,5 +39,7 @@ export function turnSound(prev: RoomView | null, next: RoomView): Cue[] {
   if (times?.spinAt != null) cues.push({ sfx: 'reverse', delayMs: times.spinAt });
   const turnMoved = prev.game!.turn !== next.game.turn;
   if (turnMoved && (yourTurn || times?.skipAt == null)) cues.push({ sfx: yourTurn ? 'yourTurn' : 'tick', delayMs: settled });
+  const jumpInOpened = next.jumpInMsLeft != null && (prev.jumpInMsLeft == null || prev.game!.top.id !== next.game.top.id);
+  if (jumpInOpened) cues.push({ sfx: 'jumpIn', delayMs: 0, durationMs: next.jumpInMsLeft! });
   return cues;
 }

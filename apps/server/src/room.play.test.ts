@@ -539,9 +539,9 @@ describe('jump in', () => {
   it('lets bots jump in within the window', () => {
     const room = jumpInRoom(['p1'], 0);
     const [played, twin] = [blue2(), blue2()];
-    room.game = makeState({ jumpIn: true, color: 'blue', hands: [[played, red(1)], [red(2)], [twin, red(3)], [red(4)]] });
+    room.game = makeState({ jumpIn: true, color: 'blue', hands: [[played, red(1), red(5)], [red(2)], [twin, red(3)], [red(4)]] });
     room.move('p1', { type: 'play', cardId: played.id });
-    vi.advanceTimersByTime(600);
+    vi.advanceTimersByTime(900);
     expect(room.game!.lastAction).toEqual({ seat: 2, move: 'play', card: twin });
     expect(room.game!.turn).toBe(3);
     room.dispose();

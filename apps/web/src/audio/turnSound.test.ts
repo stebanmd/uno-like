@@ -58,6 +58,21 @@ it('swooshes when a reverse lands, then chimes your turn once the spinner settle
     { sfx: 'yourTurn', delayMs: 950 },
   ]));
 
+const blue2: Card = { id: 20, kind: 'number', color: 'blue', value: 2 };
+const twin: Card = { id: 21, kind: 'number', color: 'blue', value: 2 };
+const onTable = (top: Card, jumpInMsLeft: number | null): RoomView =>
+  ({ ...view(1), jumpInMsLeft, game: { ...view(1).game!, top } }) as RoomView;
+
+describe('jump in', () => {
+  it('plays the riser for as long as you can jump in', () =>
+    expect(turnSound(onTable(opening, null), onTable(blue2, 1200))).toContainEqual({ sfx: 'jumpIn', delayMs: 0, durationMs: 1200 }));
+  it('keeps the same riser going when the room is sent again', () =>
+    expect(turnSound(onTable(blue2, 1200), onTable(blue2, 900))).toEqual([]));
+  it('starts a new riser when another identical card lands', () =>
+    expect(turnSound(onTable(blue2, 400), onTable(twin, 1500))).toContainEqual({ sfx: 'jumpIn', delayMs: 0, durationMs: 1500 }));
+  it('stays quiet when you cannot jump in', () => expect(turnSound(onTable(opening, null), onTable(blue2, null))).toEqual([]));
+});
+
 const drawTwo: Card = { id: 10, kind: 'draw2', color: 'red', value: null };
 it('waits for the drawn cards before it ticks', () =>
   expect(

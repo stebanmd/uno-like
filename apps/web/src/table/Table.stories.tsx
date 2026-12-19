@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { expect, fn, within } from 'storybook/test';
+import { expect, fn, waitFor, within } from 'storybook/test';
 import { Table } from './Table';
 import { card, makeRoom, num, seats, yourTurn } from '../tutorial/fixtures';
 
@@ -53,8 +53,30 @@ export const JumpIn: Story = {
     ),
   },
   play: async ({ canvas, args }) => {
+    const twinInHand = canvas.getByRole('button', { name: 'blue 2' });
+    await expect(twinInHand.className).toMatch(/playable/);
+    await expect(twinInHand).toBeDisabled();
     await canvas.getByRole('button', { name: 'Jump in with blue 2' }).click();
     await expect(args.actions.move).toHaveBeenCalledWith({ type: 'jumpIn', cardId: twinBlue2.id });
+  },
+};
+export const JumpInWindowCloses: Story = {
+  args: {
+    room: makeRoom(
+      {
+        hand: [twinBlue2, num('green', 4)],
+        top: playedBlue2,
+        color: 'blue',
+        turn: 2,
+        jumpIn: [twinBlue2.id],
+        lastAction: { seat: 1, move: 'play', card: playedBlue2 },
+      },
+      { jumpInMsLeft: 200 },
+    ),
+  },
+  play: async ({ canvas }) => {
+    await waitFor(() => expect(canvas.queryByRole('button', { name: 'Jump in with blue 2' })).toBeNull());
+    await expect(canvas.getByRole('button', { name: 'blue 2' }).className).not.toMatch(/playable/);
   },
 };
 export const PlayAgain: Story = {
