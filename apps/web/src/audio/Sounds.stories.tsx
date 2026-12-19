@@ -25,3 +25,4 @@ export const LastCard: Story = { args: { sfx: 'lastCard' } };
 export const Whistle: Story = { args: { sfx: 'whistle' } };
 export const Victory: Story = { args: { sfx: 'victory' } };
 export const Cancel: Story = { args: { sfx: 'cancel' } };
+export const CardsFall: Story = { args: { sfx: 'cardsFall' } };

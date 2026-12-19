@@ -9,11 +9,16 @@ const FLOATING: CardData[] = [
   { id: -4, kind: 'skip', color: 'yellow', value: null },
 ];
 
-export function FloatingCards() {
+interface Props {
+  onCardClick?: (card: CardData) => void;
+  fallen?: boolean;
+}
+
+export function FloatingCards({ onCardClick, fallen = false }: Props) {
   return (
-    <div className={styles.floating} aria-hidden="true">
+    <div className={styles.floating} data-clickable={onCardClick ? true : undefined} data-fallen={fallen || undefined}>
       {FLOATING.map(card => (
-        <div key={card.id} className={styles.float}>
+        <div key={card.id} className={styles.float} aria-hidden="true" onClick={() => onCardClick?.(card)}>
           <Card card={card} />
         </div>
       ))}

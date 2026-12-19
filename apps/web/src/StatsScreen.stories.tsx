@@ -69,3 +69,25 @@ export const OnlyTheFiveTopWinnersByDefault: Story = {
     await expect(rivals.getAllByRole('listitem')).toHaveLength(10);
   },
 };
+
+const FALL_CARDS_CODE = ['skip', 'number', 'reverse', 'number', 'draw2', 'draw2'];
+
+export const SecretSequenceDropsTheCards: Story = {
+  play: async ({ canvas, canvasElement }) => {
+    const floating = canvasElement.querySelector('[data-clickable]')!;
+    const tap = (kind: string) => userEvent.click(floating.querySelector(`[data-kind="${kind}"]`)!);
+    const wins = canvas.getByText('Wins');
+
+    for (const kind of ['skip', 'number', 'number']) await tap(kind);
+    for (const kind of FALL_CARDS_CODE.slice(2)) await tap(kind);
+    await userEvent.click(wins);
+    await expect(floating).not.toHaveAttribute('data-fallen');
+
+    for (const kind of FALL_CARDS_CODE) await tap(kind);
+    await userEvent.click(wins);
+    await expect(floating).toHaveAttribute('data-fallen');
+
+    await userEvent.click(wins);
+    await expect(floating).toHaveAttribute('data-fallen');
+  },
+};

@@ -35,6 +35,52 @@
   animation-delay: -7s;
 }
 
+.floating[data-clickable] {
+  z-index: 0;
+}
+.floating[data-clickable] .float {
+  pointer-events: auto;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.floating[data-fallen] .float {
+  animation: fall 0.9s cubic-bezier(0.5, 0, 1, 1) both;
+}
+.floating[data-fallen] .float:nth-child(2),
+.floating[data-fallen] .float:nth-child(3) {
+  animation:
+    fall 0.9s cubic-bezier(0.5, 0, 1, 1) both,
+    almost-flip 0.9s ease-in-out both;
+}
+.floating[data-fallen] .float:nth-child(2) {
+  --flip-axis: 0, 1, 0;
+}
+.floating[data-fallen] .float:nth-child(3) {
+  --flip-axis: 1, 0, 0;
+  animation-duration: 1.2s, 0.45s;
+}
+.floating[data-fallen] .float:nth-child(n + 3) {
+  animation-delay: 0.15s;
+}
+
+@keyframes fall {
+  to {
+    translate: 0 110dvh;
+  }
+}
+
+@keyframes almost-flip {
+  from {
+    transform: rotate(var(--r)) perspective(500px) rotate3d(var(--flip-axis), 0deg);
+  }
+  60% {
+    transform: rotate(var(--r)) perspective(500px) rotate3d(var(--flip-axis), 80deg);
+  }
+  to {
+    transform: rotate(var(--r)) perspective(500px) rotate3d(var(--flip-axis), 50deg);
+  }
+}
+
 @keyframes drift {
   from {
     transform: rotate(var(--r)) translateY(0);
@@ -69,5 +115,8 @@
 @media (prefers-reduced-motion: reduce) {
   .float {
     animation: none;
+  }
+  .floating[data-fallen] {
+    visibility: hidden;
   }
 }
