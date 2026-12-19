@@ -28,9 +28,15 @@ export const WithGames: Story = {
     const rivals = within(canvas.getByRole('region', { name: 'Rivals' }));
     const rows = rivals.getAllByRole('listitem');
     await expect(rows[0]).toHaveTextContent('Kira');
-    await expect(rows[0]).toHaveTextContent('beat you 5 of 12');
-    await expect(rows[1]).toHaveTextContent('beat you 2 of 3');
-    await expect(rows[2]).toHaveTextContent('beat you 0 of 9');
+    await expect(rows[0]).toHaveTextContent('beat you 5 of 12 games');
+    await expect(rows[1]).toHaveTextContent('beat you 2 of 3 games');
+    await expect(rows).toHaveLength(2);
+    await expect(rivals.queryByText('Rita')).toBeNull();
+    await userEvent.click(rivals.getByRole('button', { name: 'Show all' }));
+    await expect(rivals.getAllByRole('listitem')[2]).toHaveTextContent('Rita');
+    await expect(rivals.getAllByRole('listitem')[2]).toHaveTextContent('beat you 0 of 9 games');
+    await userEvent.click(rivals.getByRole('button', { name: 'Show top winners' }));
+    await expect(rivals.queryByText('Rita')).toBeNull();
     await userEvent.click(canvas.getByRole('button', { name: 'Back' }));
     await expect(args.onBack).toHaveBeenCalled();
   },
@@ -41,5 +47,25 @@ export const NoGamesYet: Story = {
   play: async ({ canvas }) => {
     await expect(canvas.getByText(/No games yet/)).toBeVisible();
     await expect(canvas.queryByText('Win rate')).toBeNull();
+  },
+};
+
+export const NobodyBeatYouYet: Story = {
+  args: { stats: { wins: 2, losses: 0 }, rivals: [{ name: 'Rita', bot: true, played: 2, wins: 0 }] },
+  play: async ({ canvas }) => {
+    const rivals = within(canvas.getByRole('region', { name: 'Rivals' }));
+    await expect(rivals.getByText('Nobody has beaten you yet.')).toBeVisible();
+    await userEvent.click(rivals.getByRole('button', { name: 'Show all' }));
+    await expect(rivals.getByText('Rita')).toBeVisible();
+  },
+};
+
+export const OnlyTheFiveTopWinnersByDefault: Story = {
+  args: { rivals: Array.from({ length: 10 }, (_, i) => ({ name: `Bot ${i}`, bot: true, played: 10, wins: 10 - i })) },
+  play: async ({ canvas }) => {
+    const rivals = within(canvas.getByRole('region', { name: 'Rivals' }));
+    await expect(rivals.getAllByRole('listitem')).toHaveLength(5);
+    await userEvent.click(rivals.getByRole('button', { name: 'Show all' }));
+    await expect(rivals.getAllByRole('listitem')).toHaveLength(10);
   },
 };
