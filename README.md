@@ -4,8 +4,10 @@ A shedding card game for the browser, played solo against bots or with friends o
 
 ## Playing
 
-- **Solo:** you against three bots, no turn timer.
-- **Room:** the host creates a room and shares its four-letter code. Up to six seats; the host fills empty ones with bots and starts the round. Each turn has a 15 s timer: when it runs out, a bot plays that seat until the next round.
+- **Solo:** you against 3 to 7 bots, no turn timer.
+- **Room:** the host creates a room and shares its four-letter code or a join link. A round needs 4 to 8 players; when the host starts, they choose how many bots fill the empty seats, and a short countdown runs before the deal. Each turn has a 15 s timer: when it runs out, a bot plays that seat until the next round.
+
+Before a solo game or a room, the host can turn on house rules (see below).
 
 ### Rules
 
@@ -15,6 +17,14 @@ A shedding card game for the browser, played solo against bots or with friends o
 - **Wild** lets you choose the color. **Wild draw four** does the same and the next player draws 4 and loses their turn.
 - **Last card:** when you play down to one card, press **LAST CARD!** before anyone catches you. Until the next player moves, any other player can press **Catch!** and you draw 2. Bots forget sometimes, and they catch you too.
 - First to empty their hand wins the round.
+
+### House rules
+
+All off by default; the host picks them before the round, and the table's **Rules** button shows which are on.
+
+- **Stack +2 and +4:** answer a +2 with a +2, or a +4 with a +4. The total keeps growing until someone can't stack, and they draw it all. A player with nothing to stack draws automatically after a short wait.
+- **Draw until you match:** with no playable card, keep drawing until one fits. Then play it, or keep it and draw again.
+- **Jump in:** when a card lands, anyone holding the identical card (same kind, color and value) has 1.5 s to play it out of turn, even on their own card. Play carries on from the jumper, and the card's effect counts from them: a skip skips the player after the jumper. Jumping in on a +2 or +4 spares the player who was about to draw; with Stack on, the totals add up instead. A wild or +4 played this way takes the color the jumper holds most of. Bots jump in too.
 
 ## Running it
 
@@ -32,19 +42,23 @@ For development, `pnpm dev` runs the server (port 3000) and the Vite dev server 
 
 ### Environment
 
-| Variable           | Default                  | What it does                |
-| ------------------ | ------------------------ | --------------------------- |
-| `PORT`             | `3000`                   | HTTP and socket port        |
-| `LASTCARD_TURN_MS` | `15000`                  | Turn timer in room games    |
-| `LASTCARD_LOG_DIR` | `logs/` at the repo root | Where play logs are written |
+| Variable                            | Default                  | What it does                                            |
+| ----------------------------------- | ------------------------ | ------------------------------------------------------- |
+| `PORT`                              | `3000`                   | HTTP and socket port                                    |
+| `LASTCARD_TURN_MS`                  | `15000`                  | Turn timer in room games                                |
+| `LASTCARD_LOG_DIR`                  | `logs/` at the repo root | Where play logs are written                             |
+| `LASTCARD_COUNTDOWN_MS`             | `4000`                   | Countdown before a room's round starts                  |
+| `LASTCARD_ROOM_REQUESTS_PER_MINUTE` | `20`                     | Room creations and joins allowed per address per minute |
 
 ### Play logs
 
 The server writes one file per round, in a folder per day: `logs/2026-12-16/MLXH-143205.jsonl` (room code and the time the round started; the day and time are UTC). Each line is a JSON event:
 
 - `start`: seats, host, first card, who plays first;
-- `move`: who did what (`play`, `draw`, `pass`, `callLast`, `catch`), the card, the current color, every player's card count and who is next;
-- `takeOver`: a bot took over an idle player;
+- `move`: who did what (`play`, `draw`, `pass`, `callLast`, `catch`), the card, the current color, every player's card count and who is next. A play made out of turn carries `jumpIn: true`;
+- `takeOver` / `resume`: a bot took over an idle player, or the player took their seat back;
+- `host`: the host changed;
+- `reshuffle` / `deckEmpty`: the discard pile was shuffled back in, or there were not enough cards to draw;
 - `end`: the winner and how many turns the round took.
 
 Players' hands are never written. `logs/` is git-ignored.
