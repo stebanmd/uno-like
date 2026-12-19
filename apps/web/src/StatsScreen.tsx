@@ -2,7 +2,7 @@ import { useState } from 'react';
 import type { CardKind } from '@lastcard/shared';
 import { playSfx } from './audio/engine';
 import styles from './landing/Landing.module.css';
-import { FloatingCards } from './landing/FloatingCards';
+import { cardsFallen, FloatingCards } from './landing/FloatingCards';
 import type { Rival, Stats } from './stats';
 import { LeaveButton } from './table/LeaveButton';
 
@@ -27,7 +27,10 @@ export function StatsScreen({ stats, rivals, onBack }: Props) {
   const press = (step: CardKind | 'wins') => {
     if (fallen) return;
     const next = step === FALL_CARDS_CODE[fallingProgress] ? fallingProgress + 1 : step === FALL_CARDS_CODE[0] ? 1 : 0;
-    if (next === FALL_CARDS_CODE.length) playSfx('cardsFall');
+    if (next === FALL_CARDS_CODE.length) {
+      playSfx('cardsFall');
+      cardsFallen.untilReload = true;
+    }
     setFallingProgress(next);
   };
   return (
