@@ -58,6 +58,34 @@ it('swooshes when a reverse lands, then chimes your turn once the spinner settle
     { sfx: 'yourTurn', delayMs: 950 },
   ]));
 
+const handsMoved = (kind: 'swap' | 'twist', turn: number): RoomView => {
+  const top: Card = { id: 10, kind, color: 'red', value: null };
+  return {
+    you: 0,
+    phase: 'playing',
+    game: {
+      turn,
+      top,
+      lastAction: { seat: 1, move: 'play', card: top, target: 3 },
+      counts: [5, 4, 5, 5],
+      direction: 1,
+      winner: null,
+    } as GameView,
+  } as RoomView;
+};
+
+it('whooshes across the table when a swap lands', () =>
+  expect(turnSound(before(1), handsMoved('swap', 2))).toEqual([
+    { sfx: 'swap', delayMs: 350 },
+    { sfx: 'tick', delayMs: 1000 },
+  ]));
+
+it('spins a whoosh round the table when a twist lands', () =>
+  expect(turnSound(before(1), handsMoved('twist', 2))).toEqual([
+    { sfx: 'twist', delayMs: 350 },
+    { sfx: 'tick', delayMs: 1000 },
+  ]));
+
 const blue2: Card = { id: 20, kind: 'number', color: 'blue', value: 2 };
 const twin: Card = { id: 21, kind: 'number', color: 'blue', value: 2 };
 const onTable = (top: Card, jumpInMsLeft: number | null): RoomView =>

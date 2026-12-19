@@ -30,3 +30,5 @@ export const JumpIn: Story = { args: { sfx: 'jumpIn' } };
 export const Challenge: Story = { args: { sfx: 'challenge' } };
 export const ChallengeWon: Story = { args: { sfx: 'challengeWon' } };
 export const ChallengeLost: Story = { args: { sfx: 'challengeLost' } };
+export const Swap: Story = { args: { sfx: 'swap' } };
+export const Twist: Story = { args: { sfx: 'twist' } };

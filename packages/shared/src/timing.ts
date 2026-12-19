@@ -14,6 +14,7 @@ export const COUNTDOWN_STEP_MS = 1000;
 export const JUMP_IN_MS = 1500;
 export const FORCED_DRAW_MS = 2 * JUMP_IN_MS;
 export const CHALLENGE_RESULT_MS = 1100;
+export const HANDS_FLIGHT_MS = 650;
 
 export type Moment =
   | { type: 'deal'; seats: number }
@@ -29,6 +30,7 @@ export interface Timeline {
   victimAt: number | null;
   drawShoutAt: number | null;
   resultAt: number | null;
+  handsAt: number | null;
   drawsAt: number;
   endsAt: number;
 }
@@ -36,7 +38,7 @@ export interface Timeline {
 const flightsEnd = (start: number, count: number, gap: number) => start + Math.max(0, count - 1) * gap + FLIGHT_MS;
 
 export function timeline(moment: Moment): Timeline {
-  const quiet = { revealAt: null, skipAt: null, spinAt: null, victimAt: null, drawShoutAt: null, resultAt: null };
+  const quiet = { revealAt: null, skipAt: null, spinAt: null, victimAt: null, drawShoutAt: null, resultAt: null, handsAt: null };
   switch (moment.type) {
     case 'deal':
       return { ...quiet, drawsAt: 0, endsAt: flightsEnd(0, moment.seats * HAND_SIZE, DEAL_GAP_MS) };
@@ -65,6 +67,8 @@ export function timeline(moment: Moment): Timeline {
       }
       if (moment.kind === 'skip') return { ...quiet, skipAt: landed, drawsAt: landed, endsAt: landed + SKIP_HOLD_MS };
       if (moment.kind === 'reverse') return { ...quiet, spinAt: landed, drawsAt: landed, endsAt: landed + SPIN_MS };
+      if (moment.kind === 'swap' || moment.kind === 'twist')
+        return { ...quiet, handsAt: landed, drawsAt: landed, endsAt: landed + HANDS_FLIGHT_MS };
       return { ...quiet, revealAt, drawsAt: settled, endsAt: settled };
     }
   }

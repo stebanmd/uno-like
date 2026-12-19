@@ -4,6 +4,7 @@ import {
   centredRect,
   challengeOutcome,
   drawsToAnimate,
+  handsToMove,
   momentOf,
   playToAnimate,
   revealedColor,
@@ -25,6 +26,12 @@ interface DrawFlight {
   from: DOMRect;
   to: DOMRect;
   delay: number;
+}
+interface HandsBefore {
+  key: number;
+  counts: number[];
+  hand: Card[];
+  ms: number;
 }
 interface Reveal {
   key: number;
@@ -62,6 +69,8 @@ interface HeldTurn {
 }
 
 const FAN_CARD_RATIO = 0.28;
+const MOVED_CARDS_SHOWN = 6;
+const MOVED_CARD_GAP_MS = 40;
 const HAND_FRAME_INSET = 12;
 
 const prefersReducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -109,6 +118,9 @@ export function useTableAnimations(game: GameView, you: number) {
   const endFlight = useCallback(() => setFlight(null), []);
   const [drawFlights, setDrawFlights] = useState<DrawFlight[]>([]);
   const endDrawFlight = (key: number) => setDrawFlights(current => current.filter(f => f.key !== key));
+  const [handFlights, setHandFlights] = useState<DrawFlight[]>([]);
+  const endHandFlight = (key: number) => setHandFlights(current => current.filter(f => f.key !== key));
+  const [handsBefore, setHandsBefore] = useState<HandsBefore | null>(null);
   const [reveal, setReveal] = useState<Reveal | null>(null);
   const endReveal = useCallback(() => setReveal(null), []);
   const [skip, setSkip] = useState<SkipHold | null>(null);
@@ -124,6 +136,12 @@ export function useTableAnimations(game: GameView, you: number) {
   const [held, setHeld] = useState<HeldTurn | null>(null);
   const turn = skip ? skip.seat : held ? held.seat : game.turn;
   const landing = (seat: number) => drawFlights.filter(f => f.seat === seat).length;
+
+  useEffect(() => {
+    if (!handsBefore) return;
+    const timer = setTimeout(() => setHandsBefore(null), handsBefore.ms);
+    return () => clearTimeout(timer);
+  }, [handsBefore]);
 
   useEffect(() => {
     if (!held) return;
@@ -177,12 +195,37 @@ export function useTableAnimations(game: GameView, you: number) {
     }
     const drawPile = drawPileRef.current?.getBoundingClientRect();
     if (!pile || !drawPile) return;
-    const flightTo = (seat: number, delay: number): DrawFlight[] => {
-      const target = seatEl(seat);
-      if (!target) return [];
+    const seatRect = (seat: number) => {
       const width = seat === you ? pile.width : pile.width * FAN_CARD_RATIO;
-      return [{ key: nextKey.current++, seat, from: drawPile, to: centredRect(target.getBoundingClientRect(), width), delay }];
+      const el = seatEl(seat);
+      return el ? centredRect(el.getBoundingClientRect(), width) : null;
     };
+    const flightTo = (seat: number, delay: number): DrawFlight[] => {
+      const to = seatRect(seat);
+      return to ? [{ key: nextKey.current++, seat, from: drawPile, to, delay }] : [];
+    };
+    const moves = handsToMove(previous, game);
+    if (moves.length > 0 && times?.handsAt != null) {
+      const played = playToAnimate(previous, game)!.card.id;
+      setHandsBefore({
+        key: nextKey.current++,
+        counts: previous!.counts.map((count, seat) => count - (seat === game.lastAction!.seat ? 1 : 0)),
+        hand: previous!.hand.filter(c => c.id !== played),
+        ms: times.endsAt + (MOVED_CARDS_SHOWN - 1) * MOVED_CARD_GAP_MS,
+      });
+      const flights = moves.flatMap(({ from, to, count }) => {
+        const [start, end] = [seatRect(from), seatRect(to)];
+        if (!start || !end) return [];
+        return Array.from({ length: Math.min(count, MOVED_CARDS_SHOWN) }, (_, i) => ({
+          key: nextKey.current++,
+          seat: to,
+          from: start,
+          to: end,
+          delay: times.handsAt! + i * MOVED_CARD_GAP_MS,
+        }));
+      });
+      setHandFlights(current => [...current, ...flights]);
+    }
     const seats = game.counts.length;
     const added = dealing
       ? Array.from({ length: seats * HAND_SIZE }, (_, i) => flightTo((you + 1 + i) % seats, i * DEAL_GAP_MS)).flat()
@@ -217,6 +260,9 @@ export function useTableAnimations(game: GameView, you: number) {
     endFlight,
     drawFlights,
     endDrawFlight,
+    handFlights,
+    endHandFlight,
+    handsBefore,
     reveal,
     endReveal,
     skip,

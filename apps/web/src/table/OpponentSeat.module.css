@@ -57,3 +57,29 @@
     height: 58px;
   }
 }
+
+.seat[data-pickable='true'] {
+  box-shadow:
+    0 0 0 2px var(--yellow),
+    0 0 16px rgba(245, 184, 61, 0.45);
+  transition: box-shadow 150ms;
+}
+.seat[data-pickable='true']:has(.pick:hover, .pick:focus-visible) {
+  box-shadow:
+    0 0 0 3px var(--yellow),
+    0 0 28px rgba(245, 184, 61, 0.85);
+}
+.pick {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border: 0;
+  border-radius: inherit;
+  padding: 0;
+  background: transparent;
+  cursor: pointer;
+  pointer-events: auto;
+}
+.pick:focus-visible {
+  outline: none;
+}

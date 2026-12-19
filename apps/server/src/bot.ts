@@ -6,6 +6,12 @@ const CALLS_LAST_CARD = 2 / 3;
 const CHALLENGES = 0.65;
 const BLUFFS = 0.5;
 
+export const fewestCards = (view: GameView) =>
+  view.counts.reduce(
+    (best, count, seat) => (seat !== view.turn && (best === view.turn || count < view.counts[best]) ? seat : best),
+    view.turn,
+  );
+
 export function chooseMove(view: GameView, rng: Rng = Math.random, canBluff = false): Move {
   if (view.canCallLast && rng() < CALLS_LAST_CARD) return { type: 'callLast' };
   if (view.canChallenge && rng() < CHALLENGES) return { type: 'challenge' };
@@ -18,6 +24,7 @@ export function chooseMove(view: GameView, rng: Rng = Math.random, canBluff = fa
     playable.find(c => c.color !== null) ??
     playable.find(c => c.kind === 'wild') ??
     playable.find(c => c.kind === 'wild4');
+  if (pick?.kind === 'swap') return { type: 'play', cardId: pick.id, swapWith: fewestCards(view) };
   if (pick)
     return pick.color
       ? { type: 'play', cardId: pick.id }

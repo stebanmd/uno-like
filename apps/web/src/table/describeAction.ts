@@ -5,6 +5,9 @@ export function describeAction(action: LastAction, seats: SeatView[]): string {
   const who = seats[action.seat]?.name ?? 'Someone';
   switch (action.move) {
     case 'play':
+      if (action.card?.kind === 'swap' && action.target !== undefined)
+        return `${who} swapped hands with ${seats[action.target]?.name ?? 'someone'}`;
+      if (action.card?.kind === 'twist') return `${who} played a twist: every hand moved on`;
       return `${who} played ${action.card ? cardLabel(action.card) : 'a card'}`;
     case 'draw':
       return action.count ? `${who} drew ${action.count} cards` : `${who} drew a card`;

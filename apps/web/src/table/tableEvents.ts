@@ -14,8 +14,28 @@ export function playToAnimate(prev: GameView | null, next: GameView): Flight | n
   return { card: next.top, fromSeat: next.lastAction.seat };
 }
 
+export interface HandMove {
+  from: number;
+  to: number;
+  count: number;
+}
+
+export function handsToMove(prev: GameView | null, next: GameView): HandMove[] {
+  const play = playToAnimate(prev, next);
+  if (!play || next.winner !== null) return [];
+  const held = (seat: number) => prev!.counts[seat] - (seat === play.fromSeat ? 1 : 0);
+  const move = (from: number, to: number) => ({ from, to, count: held(from) });
+  if (play.card.kind === 'swap') {
+    const other = next.lastAction!.target!;
+    return [move(play.fromSeat, other), move(other, play.fromSeat)];
+  }
+  if (play.card.kind !== 'twist') return [];
+  const seats = next.counts.length;
+  return next.counts.map((_, seat) => move(seat, (seat + next.direction + seats) % seats));
+}
+
 export function drawsToAnimate(prev: GameView | null, next: GameView): Draw[] {
-  if (!prev || prev.winner !== null) return [];
+  if (!prev || prev.winner !== null || handsToMove(prev, next).length > 0) return [];
   return next.counts.flatMap((count, seat) => (count > prev.counts[seat] ? [{ seat, count: count - prev.counts[seat] }] : []));
 }
 

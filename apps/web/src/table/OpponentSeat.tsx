@@ -28,12 +28,13 @@ interface Props {
   timer?: ReactNode;
   style?: CSSProperties;
   ref?: Ref<HTMLDivElement>;
+  onPick?: () => void;
   children?: ReactNode;
 }
 
-export function OpponentSeat({ seat, host, count, active, timer, style, ref, children }: Props) {
+export function OpponentSeat({ seat, host, count, active, timer, style, ref, onPick, children }: Props) {
   return (
-    <div ref={ref} className={styles.seat} data-active={active} data-offline={!seat.connected} style={style}>
+    <div ref={ref} className={styles.seat} data-active={active} data-offline={!seat.connected} data-pickable={!!onPick} style={style}>
       <span className={styles.seatName}>
         {seat.bot || seat.takenOver ? '🤖 ' : ''}
         {host ? '👑 ' : ''}
@@ -41,6 +42,7 @@ export function OpponentSeat({ seat, host, count, active, timer, style, ref, chi
       </span>
       <CardFan count={count} />
       {timer}
+      {onPick && <button className={styles.pick} aria-label={`Swap hands with ${seat.name}`} onClick={onPick} />}
       {children}
     </div>
   );

@@ -25,6 +25,8 @@ it('accepts only well-formed moves', () => {
   expect(isMove({ type: 'play', cardId: 3, chosenColor: 'red' })).toBe(true);
   expect(isMove({ type: 'play', cardId: 'x' })).toBe(false);
   expect(isMove({ type: 'play', cardId: 3, chosenColor: 'pink' })).toBe(false);
+  expect(isMove({ type: 'play', cardId: 3, swapWith: 2 })).toBe(true);
+  expect(isMove({ type: 'play', cardId: 3, swapWith: 'Ada' })).toBe(false);
   expect(isMove({ type: 'draw' })).toBe(true);
   expect(isMove({ type: 'shuffle' })).toBe(false);
   expect(isMove(null)).toBe(false);
@@ -41,18 +43,26 @@ it('never cuts a name in the middle of an emoji', () => {
 });
 
 it('reads house rules and falls back to the standard rules', () => {
-  expect(parseRules({ stacking: true, drawUntilMatch: false, jumpIn: false, challenge: false })).toEqual({
+  expect(parseRules({ stacking: true, drawUntilMatch: false, jumpIn: false, challenge: false, swapHands: false })).toEqual({
     stacking: true,
     drawUntilMatch: false,
     jumpIn: false,
     challenge: false,
+    swapHands: false,
   });
-  expect(parseRules({ stacking: false, drawUntilMatch: false, jumpIn: false, challenge: false })).toEqual({
+  expect(parseRules({ stacking: false, drawUntilMatch: false, jumpIn: false, challenge: false, swapHands: false })).toEqual({
     stacking: false,
     drawUntilMatch: false,
     jumpIn: false,
     challenge: false,
+    swapHands: false,
   });
-  expect(parseRules({ stacking: 'yes' })).toEqual({ stacking: false, drawUntilMatch: false, jumpIn: false, challenge: false });
-  expect(parseRules(undefined)).toEqual({ stacking: false, drawUntilMatch: false, jumpIn: false, challenge: false });
+  expect(parseRules({ stacking: 'yes' })).toEqual({
+    stacking: false,
+    drawUntilMatch: false,
+    jumpIn: false,
+    challenge: false,
+    swapHands: false,
+  });
+  expect(parseRules(undefined)).toEqual({ stacking: false, drawUntilMatch: false, jumpIn: false, challenge: false, swapHands: false });
 });

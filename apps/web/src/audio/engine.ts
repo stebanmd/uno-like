@@ -272,6 +272,44 @@ function cardsFall(g: Graph, at: number): void {
   rush.connect(g.sfx);
 }
 
+function rushOfAir(g: Graph, at: number, duration: number, from: number, to: number, peak: number): StereoPannerNode {
+  const air = noiseThrough(g, 'bandpass', from, at, duration);
+  air.Q.value = 2.5;
+  air.frequency.exponentialRampToValueAtTime(to, at + duration * 0.5);
+  const level = g.ctx.createGain();
+  level.gain.setValueAtTime(0.0001, at);
+  level.gain.exponentialRampToValueAtTime(peak, at + duration * 0.4);
+  level.gain.exponentialRampToValueAtTime(0.0001, at + duration);
+  const pan = g.ctx.createStereoPanner();
+  air.connect(level).connect(pan).connect(g.sfx);
+  return pan;
+}
+
+function crossingWhooshes(g: Graph, at: number): void {
+  for (const [start, from, to, side] of [
+    [0, 500, 2600, -0.8],
+    [0.08, 2600, 500, 0.8],
+  ] as const) {
+    const pan = rushOfAir(g, at + start, 0.45, from, to, 0.5).pan;
+    pan.setValueAtTime(side, at + start);
+    pan.linearRampToValueAtTime(-side, at + start + 0.45);
+  }
+  tone(g, g.sfx, 'sine', 784, at + 0.5, 0.18, 0.12);
+  tone(g, g.sfx, 'sine', 1047, at + 0.58, 0.25, 0.12);
+}
+
+function spinningWhoosh(g: Graph, at: number): void {
+  const pan = rushOfAir(g, at, 1.05, 400, 2200, 0.5);
+  const wobble = g.ctx.createOscillator();
+  wobble.frequency.setValueAtTime(2, at);
+  wobble.frequency.linearRampToValueAtTime(6, at + 0.9);
+  const depth = g.ctx.createGain();
+  depth.gain.value = 0.9;
+  wobble.connect(depth).connect(pan.pan);
+  wobble.start(at);
+  wobble.stop(at + 1.1);
+}
+
 function riser(g: Graph, at: number, duration: number): GainNode {
   const out = g.ctx.createGain();
   out.connect(g.sfx);
@@ -359,6 +397,8 @@ export function playSfx(kind: Sfx, delayMs = 0, durationMs = JUMP_IN_MS): void {
   if (kind === 'challenge') return bell(graph, at);
   if (kind === 'challengeWon') return sparkle(graph, at);
   if (kind === 'challengeLost') return sadTrombone(graph, at);
+  if (kind === 'swap') return crossingWhooshes(graph, at);
+  if (kind === 'twist') return spinningWhoosh(graph, at);
   if (kind === 'skip') {
     if (skipClip) sample(graph, skipClip, at);
     return;

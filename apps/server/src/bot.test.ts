@@ -49,7 +49,13 @@ it('bot draws the whole stack when it cannot add to it', () => {
 it('bots always choose legal moves and every game ends', () => {
   for (let g = 0; g < 200; g++) {
     const rng = mulberry32(g);
-    let s = createGame(4 + (g % 3), rng, { stacking: g % 2 === 0, drawUntilMatch: false, jumpIn: false, challenge: false });
+    let s = createGame(4 + (g % 3), rng, {
+      stacking: g % 2 === 0,
+      drawUntilMatch: false,
+      jumpIn: false,
+      challenge: false,
+      swapHands: false,
+    });
     for (let i = 0; i < 3000 && s.winner === null; i++) {
       const r = applyMove(s, s.turn, chooseMove(gameViewFor(s, s.turn), rng), rng);
       if (!r.ok) throw new Error(`game ${g}: ${r.error}`);
@@ -63,7 +69,7 @@ it('bots always choose legal moves and every game ends', () => {
 it('bots finish every game when drawing until they match', () => {
   for (let g = 0; g < 50; g++) {
     const rng = mulberry32(g);
-    let s = createGame(4 + (g % 3), rng, { stacking: false, drawUntilMatch: true, jumpIn: false, challenge: false });
+    let s = createGame(4 + (g % 3), rng, { stacking: false, drawUntilMatch: true, jumpIn: false, challenge: false, swapHands: false });
     for (let i = 0; i < 3000 && s.winner === null; i++) {
       const r = applyMove(s, s.turn, chooseMove(gameViewFor(s, s.turn), rng), rng);
       if (!r.ok) throw new Error(`game ${g}: ${r.error}`);
@@ -86,4 +92,17 @@ describe('bluffing a +4 when challenges are on', () => {
     expect(chooseMove(view(), () => 0.6, true)).toEqual({ type: 'play', cardId: red2.id }));
 
   it('never bluffs without the challenge rule', () => expect(chooseMove(view(), () => 0)).toEqual({ type: 'play', cardId: red2.id }));
+});
+
+it('bot swaps hands with whoever holds the fewest cards', () => {
+  const swap = card('swap', 'red');
+  const s = makeState({
+    hands: [
+      [swap, card('number', 'blue', 2)],
+      [card('number', 'blue', 3), card('number', 'blue', 4)],
+      [card('number', 'blue', 5)],
+      [card('number', 'blue', 6), card('number', 'blue', 7), card('number', 'blue', 8)],
+    ],
+  });
+  expect(chooseMove(gameViewFor(s, 0), () => 0.9)).toEqual({ type: 'play', cardId: swap.id, swapWith: 2 });
 });

@@ -33,6 +33,13 @@ export const HOUSE_RULES: HouseRule[] = [
     description:
       'Hit by a +4? Challenge it. If they held a card they could have played instead (wilds aside), they draw the cards. If not, you draw them plus 2.',
   },
+  {
+    key: 'swapHands',
+    name: 'Swap Hands',
+    label: 'Swap hands',
+    description:
+      'Adds two new cards to every colour. Swap: trade hands with the player you pick. Twist: every hand moves one seat along the direction of play.',
+  },
 ];
 
 const RULES = 'lc.rules';

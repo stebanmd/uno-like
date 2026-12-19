@@ -25,6 +25,8 @@ const everyKind = [
   card('skip', 'blue'),
   card('reverse', 'red'),
   card('draw2', 'yellow'),
+  card('swap', 'green'),
+  card('twist', 'blue'),
   card('wild', null),
   card('wild4', null),
 ];

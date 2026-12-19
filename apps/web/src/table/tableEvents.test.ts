@@ -1,5 +1,5 @@
 import type { Card, GameView, LastAction } from '@lastcard/shared';
-import { drawsToAnimate, momentOf, playToAnimate, revealedColor, shoutToShow, skippedSeat } from './tableEvents';
+import { drawsToAnimate, handsToMove, momentOf, playToAnimate, revealedColor, shoutToShow, skippedSeat } from './tableEvents';
 
 const card = (id: number, color: Card['color'] = 'red'): Card => ({ id, kind: 'number', color, value: 5 });
 const game = (top: Card, lastAction: LastAction | null): GameView => ({ top, lastAction }) as GameView;
@@ -145,4 +145,25 @@ describe('the moment to play out', () => {
     const drewStack = viewOf({ counts: [5, 11, 5, 5], lastAction: { seat: 1, move: 'draw', count: 6 } });
     expect(momentOf(viewOf({}), drewStack, 0)).toEqual({ type: 'draw', count: 6 });
   });
+});
+
+const handsAfter = (kind: 'swap' | 'twist', counts: number[], direction: 1 | -1 = 1): GameView => {
+  const top: Card = { id: 2, kind, color: 'red', value: null };
+  return { top, counts, direction, winner: null, lastAction: { seat: 0, move: 'play', card: top, target: 2 } } as GameView;
+};
+
+describe('hands moving', () => {
+  const before = { top: card(1), counts: [3, 7, 5, 2], winner: null } as unknown as GameView;
+
+  it('sends both hands across on a swap, and draws nothing', () => {
+    const swapped = handsAfter('swap', [5, 7, 2, 2]);
+    expect(handsToMove(before, swapped)).toEqual([
+      { from: 0, to: 2, count: 2 },
+      { from: 2, to: 0, count: 5 },
+    ]);
+    expect(drawsToAnimate(before, swapped)).toEqual([]);
+  });
+
+  it('moves every hand a seat along the direction of play on a twist', () =>
+    expect(handsToMove(before, handsAfter('twist', [7, 5, 2, 2], -1)).map(m => m.to)).toEqual([3, 0, 1, 2]));
 });

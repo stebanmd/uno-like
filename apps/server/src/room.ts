@@ -379,8 +379,7 @@ export class Room {
 
   private scheduleBotCatch(game: GameState): void {
     this.clearCatchTimer();
-    const target = game.catchable;
-    if (target === null || this.isBot(target)) return;
+    if (game.catchable.every(seat => this.isBot(seat))) return;
     const catchers = this.seats.flatMap((_, i) => (this.isBot(i) ? [i] : []));
     if (catchers.length === 0) return;
     const catcher = catchers[Math.floor(this.rng() * catchers.length)];

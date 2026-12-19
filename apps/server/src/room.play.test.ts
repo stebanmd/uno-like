@@ -378,7 +378,7 @@ describe('catching a missing last card call', () => {
     room.start('p1');
     room.game = makeState({ hands: [[red(1), red(2), red(3)], [red(4), red(5)], [red(6)], [red(7)]], turn: 1 });
     vi.advanceTimersByTime(5000);
-    expect(room.game!.catchable).toBe(1);
+    expect(room.game!.catchable).toEqual([1]);
     vi.advanceTimersByTime(3000);
     expect(room.game!.hands[1]).toHaveLength(1);
     room.dispose();
@@ -421,7 +421,11 @@ it('tells players how long the turn has left, so their own clocks do not matter'
 });
 
 function stackingRoom(log: RoomOptions['log']): Room {
-  const room = new Room('ABCD', { ...opts, rules: { stacking: true, drawUntilMatch: false, jumpIn: false, challenge: false }, log });
+  const room = new Room('ABCD', {
+    ...opts,
+    rules: { stacking: true, drawUntilMatch: false, jumpIn: false, challenge: false, swapHands: false },
+    log,
+  });
   room.join('p1', 'Ana');
   while (room.seats.length < 4) room.addBot('p1');
   return room;
@@ -430,8 +434,14 @@ function stackingRoom(log: RoomOptions['log']): Room {
 describe('house rules', () => {
   it('shows the room rules to every player', () => {
     const room = stackingRoom(undefined);
-    expect(room.viewFor('p1').rules).toEqual({ stacking: true, drawUntilMatch: false, jumpIn: false, challenge: false });
-    expect(new Room('EFGH', opts).viewFor('p1').rules).toEqual({ stacking: false, drawUntilMatch: false, jumpIn: false, challenge: false });
+    expect(room.viewFor('p1').rules).toEqual({ stacking: true, drawUntilMatch: false, jumpIn: false, challenge: false, swapHands: false });
+    expect(new Room('EFGH', opts).viewFor('p1').rules).toEqual({
+      stacking: false,
+      drawUntilMatch: false,
+      jumpIn: false,
+      challenge: false,
+      swapHands: false,
+    });
     room.dispose();
   });
 
@@ -441,7 +451,10 @@ describe('house rules', () => {
     room.start('p1');
     expect(room.game!.stacking).toBe(true);
     expect(log).toHaveBeenCalledWith(
-      expect.objectContaining({ type: 'start', rules: { stacking: true, drawUntilMatch: false, jumpIn: false, challenge: false } }),
+      expect.objectContaining({
+        type: 'start',
+        rules: { stacking: true, drawUntilMatch: false, jumpIn: false, challenge: false, swapHands: false },
+      }),
     );
     room.dispose();
   });
@@ -463,7 +476,11 @@ describe('house rules', () => {
 });
 
 function drawingRoom(log?: RoomOptions['log']): Room {
-  const room = new Room('ABCD', { ...opts, rules: { stacking: false, drawUntilMatch: true, jumpIn: false, challenge: false }, log });
+  const room = new Room('ABCD', {
+    ...opts,
+    rules: { stacking: false, drawUntilMatch: true, jumpIn: false, challenge: false, swapHands: false },
+    log,
+  });
   room.join('p1', 'Ana');
   while (room.seats.length < 4) room.addBot('p1');
   room.start('p1');
@@ -501,7 +518,11 @@ describe('draw until you match', () => {
 function jumpInRoom(ids: string[], botRoll?: number): Room {
   let started = false;
   const rng = () => (started && botRoll !== undefined ? botRoll : Math.random());
-  const room = new Room('ABCD', { ...opts, rules: { stacking: false, drawUntilMatch: false, jumpIn: true, challenge: false }, rng });
+  const room = new Room('ABCD', {
+    ...opts,
+    rules: { stacking: false, drawUntilMatch: false, jumpIn: true, challenge: false, swapHands: false },
+    rng,
+  });
   ids.forEach((id, i) => room.join(id, NAMES[i]));
   while (room.seats.length < 4) room.addBot(ids[0]);
   room.start('p1');
@@ -587,7 +608,10 @@ describe('jump in', () => {
 
 describe('a stacked draw the victim cannot answer', () => {
   it('is drawn on their own after a while', () => {
-    const room = new Room('ABCD', { ...opts, rules: { stacking: true, drawUntilMatch: false, jumpIn: false, challenge: false } });
+    const room = new Room('ABCD', {
+      ...opts,
+      rules: { stacking: true, drawUntilMatch: false, jumpIn: false, challenge: false, swapHands: false },
+    });
     ['p1', 'p2', 'p3', 'p4'].forEach((id, i) => room.join(id, NAMES[i]));
     room.start('p1');
     const plus2 = card('draw2', 'blue');
@@ -599,7 +623,10 @@ describe('a stacked draw the victim cannot answer', () => {
   });
 
   it('waits for a victim who can stack', () => {
-    const room = new Room('ABCD', { ...opts, rules: { stacking: true, drawUntilMatch: false, jumpIn: false, challenge: false } });
+    const room = new Room('ABCD', {
+      ...opts,
+      rules: { stacking: true, drawUntilMatch: false, jumpIn: false, challenge: false, swapHands: false },
+    });
     ['p1', 'p2', 'p3', 'p4'].forEach((id, i) => room.join(id, NAMES[i]));
     room.start('p1');
     const plus2 = card('draw2', 'blue');
@@ -616,7 +643,10 @@ describe('a stacked draw the victim cannot answer', () => {
 });
 
 it('plays a whole round with jump in and stacking on', () => {
-  const room = new Room('ABCD', { ...opts, rules: { stacking: true, drawUntilMatch: false, jumpIn: true, challenge: false } });
+  const room = new Room('ABCD', {
+    ...opts,
+    rules: { stacking: true, drawUntilMatch: false, jumpIn: true, challenge: false, swapHands: false },
+  });
   room.join('p1', 'Ana');
   room.start('p1', 3);
   playUntilFinished(room);
@@ -625,7 +655,7 @@ it('plays a whole round with jump in and stacking on', () => {
 });
 
 describe('challenge', () => {
-  const challengeRules = { stacking: false, drawUntilMatch: false, jumpIn: false, challenge: true };
+  const challengeRules = { stacking: false, drawUntilMatch: false, jumpIn: false, challenge: true, swapHands: false };
 
   it('gives the victim of a +4 their whole turn to challenge', () => {
     const room = new Room('ABCD', { ...opts, rules: challengeRules });
@@ -657,7 +687,10 @@ describe('challenge', () => {
   });
 
   it('plays a whole round with every rule on', () => {
-    const room = new Room('ABCD', { ...opts, rules: { stacking: true, drawUntilMatch: true, jumpIn: true, challenge: true } });
+    const room = new Room('ABCD', {
+      ...opts,
+      rules: { stacking: true, drawUntilMatch: true, jumpIn: true, challenge: true, swapHands: true },
+    });
     room.join('p1', 'Ana');
     room.start('p1', 3);
     playUntilFinished(room);
