@@ -1,4 +1,4 @@
-import { timeline } from '@lastcard/shared';
+import { FORCED_DRAW_MS, JUMP_IN_MS, timeline } from '@lastcard/shared';
 import { legalMoves } from './engine/game';
 import { card, makeState } from './engine/testUtils';
 import { Room, type RoomOptions } from './room';
@@ -421,7 +421,7 @@ it('tells players how long the turn has left, so their own clocks do not matter'
 });
 
 function stackingRoom(log: RoomOptions['log']): Room {
-  const room = new Room('ABCD', { ...opts, rules: { stacking: true, drawUntilMatch: false }, log });
+  const room = new Room('ABCD', { ...opts, rules: { stacking: true, drawUntilMatch: false, jumpIn: false }, log });
   room.join('p1', 'Ana');
   while (room.seats.length < 4) room.addBot('p1');
   return room;
@@ -430,8 +430,8 @@ function stackingRoom(log: RoomOptions['log']): Room {
 describe('house rules', () => {
   it('shows the room rules to every player', () => {
     const room = stackingRoom(undefined);
-    expect(room.viewFor('p1').rules).toEqual({ stacking: true, drawUntilMatch: false });
-    expect(new Room('EFGH', opts).viewFor('p1').rules).toEqual({ stacking: false, drawUntilMatch: false });
+    expect(room.viewFor('p1').rules).toEqual({ stacking: true, drawUntilMatch: false, jumpIn: false });
+    expect(new Room('EFGH', opts).viewFor('p1').rules).toEqual({ stacking: false, drawUntilMatch: false, jumpIn: false });
     room.dispose();
   });
 
@@ -440,7 +440,9 @@ describe('house rules', () => {
     const room = stackingRoom(log);
     room.start('p1');
     expect(room.game!.stacking).toBe(true);
-    expect(log).toHaveBeenCalledWith(expect.objectContaining({ type: 'start', rules: { stacking: true, drawUntilMatch: false } }));
+    expect(log).toHaveBeenCalledWith(
+      expect.objectContaining({ type: 'start', rules: { stacking: true, drawUntilMatch: false, jumpIn: false } }),
+    );
     room.dispose();
   });
 
@@ -461,7 +463,7 @@ describe('house rules', () => {
 });
 
 function drawingRoom(log?: RoomOptions['log']): Room {
-  const room = new Room('ABCD', { ...opts, rules: { stacking: false, drawUntilMatch: true }, log });
+  const room = new Room('ABCD', { ...opts, rules: { stacking: false, drawUntilMatch: true, jumpIn: false }, log });
   room.join('p1', 'Ana');
   while (room.seats.length < 4) room.addBot('p1');
   room.start('p1');
@@ -494,4 +496,130 @@ describe('draw until you match', () => {
     expect(room.viewFor('p1').game!.drawnCardId).toBeNull();
     room.dispose();
   });
+});
+
+function jumpInRoom(ids: string[], botRoll?: number): Room {
+  let started = false;
+  const rng = () => (started && botRoll !== undefined ? botRoll : Math.random());
+  const room = new Room('ABCD', { ...opts, rules: { stacking: false, drawUntilMatch: false, jumpIn: true }, rng });
+  ids.forEach((id, i) => room.join(id, NAMES[i]));
+  while (room.seats.length < 4) room.addBot(ids[0]);
+  room.start('p1');
+  started = true;
+  return room;
+}
+
+const blue2 = () => card('number', 'blue', 2);
+
+describe('jump in', () => {
+  it('gives a player with the identical card a short window to jump in', () => {
+    const room = jumpInRoom(['p1', 'p2', 'p3', 'p4']);
+    const [played, twin] = [blue2(), blue2()];
+    room.game = makeState({ jumpIn: true, color: 'blue', hands: [[played, red(1)], [red(2)], [red(3)], [twin, red(4)]] });
+    room.move('p1', { type: 'play', cardId: played.id });
+    expect(room.viewFor('p4')).toMatchObject({ jumpInMsLeft: JUMP_IN_MS, game: { jumpIn: [twin.id] } });
+    expect(room.viewFor('p3')).toMatchObject({ jumpInMsLeft: null, game: { jumpIn: [] } });
+    vi.advanceTimersByTime(JUMP_IN_MS - 1);
+    expect(room.move('p4', { type: 'jumpIn', cardId: twin.id })).toEqual({ ok: true });
+    expect(room.game!.turn).toBe(0);
+    room.dispose();
+  });
+
+  it('refuses a jump in once the window has passed', () => {
+    const room = jumpInRoom(['p1', 'p2', 'p3', 'p4']);
+    const [played, twin] = [blue2(), blue2()];
+    room.game = makeState({ jumpIn: true, color: 'blue', hands: [[played, red(1)], [red(2)], [red(3)], [twin, red(4)]] });
+    room.move('p1', { type: 'play', cardId: played.id });
+    vi.advanceTimersByTime(JUMP_IN_MS + 1);
+    expect(room.viewFor('p4')).toMatchObject({ jumpInMsLeft: null, game: { jumpIn: [] } });
+    expect(room.move('p4', { type: 'jumpIn', cardId: twin.id })).toEqual({ ok: false, error: 'Too late to jump in' });
+    room.dispose();
+  });
+
+  it('lets bots jump in within the window', () => {
+    const room = jumpInRoom(['p1'], 0);
+    const [played, twin] = [blue2(), blue2()];
+    room.game = makeState({ jumpIn: true, color: 'blue', hands: [[played, red(1)], [red(2)], [twin, red(3)], [red(4)]] });
+    room.move('p1', { type: 'play', cardId: played.id });
+    vi.advanceTimersByTime(600);
+    expect(room.game!.lastAction).toEqual({ seat: 2, move: 'play', card: twin });
+    expect(room.game!.turn).toBe(3);
+    room.dispose();
+  });
+
+  it('flags jump ins in the play log', () => {
+    const log = vi.fn();
+    opts.log = log;
+    const room = jumpInRoom(['p1', 'p2', 'p3', 'p4']);
+    const [played, twin] = [blue2(), blue2()];
+    room.game = makeState({ jumpIn: true, color: 'blue', hands: [[played, red(1)], [red(2)], [red(3)], [twin, red(4)]] });
+    room.move('p1', { type: 'play', cardId: played.id });
+    room.move('p4', { type: 'jumpIn', cardId: twin.id });
+    const moves = log.mock.calls.map(([event]) => event).filter(event => event.type === 'move');
+    expect(moves.at(-2)).not.toHaveProperty('jumpIn');
+    expect(moves.at(-1)).toMatchObject({ move: 'play', jumpIn: true, name: 'Dee' });
+    room.dispose();
+  });
+
+  it('lets bots miss the jump some of the time', () => {
+    const room = jumpInRoom(['p1'], 0.7);
+    const [played, twin] = [blue2(), blue2()];
+    room.game = makeState({ jumpIn: true, color: 'blue', hands: [[played, red(1)], [red(2)], [twin, red(3)], [red(4)]] });
+    room.move('p1', { type: 'play', cardId: played.id });
+    vi.advanceTimersByTime(JUMP_IN_MS);
+    expect(room.game!.hands[2]).toContainEqual(twin);
+    room.dispose();
+  });
+
+  it('makes the victim of a +2 draw on their own after a while', () => {
+    const room = jumpInRoom(['p1', 'p2', 'p3', 'p4']);
+    const plus2 = card('draw2', 'blue');
+    room.game = makeState({ jumpIn: true, color: 'blue', hands: [[plus2, red(1), red(5)], [red(2)], [red(3)], [red(4)]] });
+    room.move('p1', { type: 'play', cardId: plus2.id });
+    vi.advanceTimersByTime(FORCED_DRAW_MS - 1);
+    expect(room.game!.hands[1]).toHaveLength(1);
+    vi.advanceTimersByTime(1);
+    expect(room.game!.hands[1]).toHaveLength(3);
+    expect(room.game!.turn).toBe(2);
+    room.dispose();
+  });
+});
+
+describe('a stacked draw the victim cannot answer', () => {
+  it('is drawn on their own after a while', () => {
+    const room = new Room('ABCD', { ...opts, rules: { stacking: true, drawUntilMatch: false, jumpIn: false } });
+    ['p1', 'p2', 'p3', 'p4'].forEach((id, i) => room.join(id, NAMES[i]));
+    room.start('p1');
+    const plus2 = card('draw2', 'blue');
+    room.game = makeState({ stacking: true, color: 'blue', hands: [[plus2, red(1), red(5)], [red(2)], [red(3)], [red(4)]] });
+    room.move('p1', { type: 'play', cardId: plus2.id });
+    vi.advanceTimersByTime(FORCED_DRAW_MS);
+    expect(room.game!.hands[1]).toHaveLength(3);
+    room.dispose();
+  });
+
+  it('waits for a victim who can stack', () => {
+    const room = new Room('ABCD', { ...opts, rules: { stacking: true, drawUntilMatch: false, jumpIn: false } });
+    ['p1', 'p2', 'p3', 'p4'].forEach((id, i) => room.join(id, NAMES[i]));
+    room.start('p1');
+    const plus2 = card('draw2', 'blue');
+    room.game = makeState({
+      stacking: true,
+      color: 'blue',
+      hands: [[plus2, red(1), red(5)], [card('draw2', 'red'), red(2)], [red(3)], [red(4)]],
+    });
+    room.move('p1', { type: 'play', cardId: plus2.id });
+    vi.advanceTimersByTime(5000);
+    expect(room.game!.pendingDraw).toBe(2);
+    room.dispose();
+  });
+});
+
+it('plays a whole round with jump in and stacking on', () => {
+  const room = new Room('ABCD', { ...opts, rules: { stacking: true, drawUntilMatch: false, jumpIn: true } });
+  room.join('p1', 'Ana');
+  room.start('p1', 3);
+  playUntilFinished(room);
+  expect(room.phase).toBe('finished');
+  room.dispose();
 });

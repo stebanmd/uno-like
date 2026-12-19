@@ -31,6 +31,8 @@ export function makeState(overrides: Partial<GameState>): GameState {
     drawnCardId: null,
     stacking: false,
     drawUntilMatch: false,
+    jumpIn: false,
+    jumpable: false,
     pendingDraw: 0,
     saidLast: [false, false, false, false],
     catchable: null,

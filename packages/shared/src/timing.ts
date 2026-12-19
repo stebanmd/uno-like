@@ -11,6 +11,8 @@ export const HAND_SIZE = 7;
 export const RESULT_DELAY_MS = 1500;
 export const COUNTDOWN_MS = 4000;
 export const COUNTDOWN_STEP_MS = 1000;
+export const JUMP_IN_MS = 1500;
+export const FORCED_DRAW_MS = 2 * JUMP_IN_MS;
 
 export type Moment =
   | { type: 'deal'; seats: number }

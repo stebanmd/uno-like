@@ -36,6 +36,35 @@ export const DrewAPlayableCard: Story = {
     await expect(args.actions.move).toHaveBeenCalledWith({ type: 'play', cardId: drawnRed8.id });
   },
 };
+const playedBlue2 = num('blue', 2);
+const twinBlue2 = num('blue', 2);
+export const JumpIn: Story = {
+  args: {
+    room: makeRoom(
+      {
+        hand: [twinBlue2, num('green', 4)],
+        top: playedBlue2,
+        color: 'blue',
+        turn: 2,
+        jumpIn: [twinBlue2.id],
+        lastAction: { seat: 1, move: 'play', card: playedBlue2 },
+      },
+      { jumpInMsLeft: 1500 },
+    ),
+  },
+  play: async ({ canvas, args }) => {
+    await canvas.getByRole('button', { name: 'Jump in with blue 2' }).click();
+    await expect(args.actions.move).toHaveBeenCalledWith({ type: 'jumpIn', cardId: twinBlue2.id });
+  },
+};
+export const PlayAgain: Story = {
+  args: { room: makeRoom({ winner: 0 }, { phase: 'finished' }) },
+  play: async ({ canvas, args }) => {
+    (await canvas.findByRole('button', { name: 'Play again' }, { timeout: 3000 })).click();
+    await expect(args.actions.start).toHaveBeenCalledWith();
+  },
+};
+
 export const KeepingDrawsAgainWhenDrawingUntilYouMatch: Story = {
   args: {
     room: makeRoom({ hand: [num('blue', 2), drawnRed8], turn: 0, playable: [drawnRed8.id], canDraw: true, drawnCardId: drawnRed8.id }),
@@ -109,7 +138,7 @@ export const SeeNoHouseRules: Story = {
 };
 
 export const SeeTheActiveHouseRules: Story = {
-  args: { room: makeRoom({}, { rules: { stacking: true, drawUntilMatch: false } }) },
+  args: { room: makeRoom({}, { rules: { stacking: true, drawUntilMatch: false, jumpIn: false } }) },
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole('button', { name: 'House rules' }));
     const dialog = within(await canvas.findByRole('dialog', { name: 'House rules' }));

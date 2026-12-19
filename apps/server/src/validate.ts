@@ -27,6 +27,8 @@ export function isMove(x: unknown): x is Move {
   switch (r?.type) {
     case 'play':
       return Number.isInteger(r.cardId) && (r.chosenColor === undefined || COLORS.includes(r.chosenColor as Color));
+    case 'jumpIn':
+      return Number.isInteger(r.cardId);
     case 'draw':
     case 'pass':
     case 'callLast':
