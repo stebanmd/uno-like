@@ -38,3 +38,35 @@ test('everyone sees a countdown before the game starts, and the host can cancel 
   await expect(guest.getByTestId('room-code')).toBeHidden();
   await expect(countdown(guest)).toBeHidden();
 });
+
+test('the host copies a link that opens the join form with the room code', async ({ browser }) => {
+  const context = await browser.newContext({ permissions: ['clipboard-read', 'clipboard-write'] });
+  const host = await context.newPage();
+  await host.goto('/');
+  await host.getByLabel('Your name').fill('Ana');
+  await host.getByRole('button', { name: 'Create a room' }).click();
+  await host.getByRole('button', { name: 'Create room' }).click();
+  const code = (await host.getByTestId('room-code').textContent())!.trim();
+
+  await host.getByRole('button', { name: 'Copy link' }).click();
+  await expect(host.getByRole('button', { name: 'Link copied' })).toBeVisible();
+  const link = await host.evaluate(() => navigator.clipboard.readText());
+  expect(link).toMatch(new RegExp(`/\\?join=${code}$`));
+
+  const guest = await (await browser.newContext()).newPage();
+  await guest.goto(link);
+  await expect(guest.getByRole('tab', { name: 'Join' })).toHaveAttribute('aria-selected', 'true');
+  await expect(guest.getByLabel('Room code')).toHaveValue(code);
+  await expect(guest).toHaveURL(/\/$/);
+});
+
+test('the Add bot button stays put as seats fill up', async ({ browser }) => {
+  const { host } = await createAndJoin(browser);
+  const addBot = host.getByRole('button', { name: 'Add bot' });
+  await expect(host.getByRole('listitem').filter({ hasText: 'Bea' })).toBeVisible();
+  const before = await addBot.boundingBox();
+  await addBot.click();
+  await addBot.click();
+  await expect(host.getByRole('list', { name: 'Players' }).getByRole('listitem')).toHaveCount(4);
+  expect(await addBot.boundingBox()).toEqual(before);
+});

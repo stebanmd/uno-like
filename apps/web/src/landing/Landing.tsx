@@ -1,4 +1,4 @@
-import { useState, type FormEvent, type KeyboardEvent } from 'react';
+import { useEffect, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { getName } from '../connection/identity';
 import { FloatingCards } from './FloatingCards';
 import styles from './Landing.module.css';
@@ -12,6 +12,14 @@ interface Props {
 }
 
 type Tab = 'play' | 'join';
+
+export const JOIN_PARAM = 'join';
+const cleanCode = (text: string) =>
+  text
+    .toUpperCase()
+    .replace(/[^A-Z]/g, '')
+    .slice(0, 4);
+const invitedCode = () => cleanCode(new URLSearchParams(location.search).get(JOIN_PARAM) ?? '');
 
 const LAST_STROKE =
   'M98 14 C84 38 58 72 34 88 C22 96 10 96 12 90 C14 84 28 84 44 88 C60 92 80 91 93 84 M123 64 C117 56 98 60 94 76 C90 90 105 92 114 82 C118 77 122 70 125 61 C122 72 117 84 118 88 C119 92 126 90 130 84 C136 78 140 68 142 62 C150 72 154 86 140 90 C133 92 130 88 134 86 C144 88 154 86 160 80 C166 72 170 46 174 30 L166 84 C166 93 178 91 190 82';
@@ -28,8 +36,15 @@ function ScriptLast() {
 
 export function Landing({ onSolo, onCreate, onJoin, onStats, onHowToPlay }: Props) {
   const [name, setName] = useState(getName);
-  const [code, setCode] = useState('');
-  const [tab, setTab] = useState<Tab>('play');
+  const [code, setCode] = useState(invitedCode);
+  const [tab, setTab] = useState<Tab>(code ? 'join' : 'play');
+
+  useEffect(() => {
+    const url = new URL(location.href);
+    if (!url.searchParams.has(JOIN_PARAM)) return;
+    url.searchParams.delete(JOIN_PARAM);
+    history.replaceState(null, '', url);
+  }, []);
   const hasName = name.trim().length > 0;
 
   const join = (e: FormEvent) => {
@@ -89,7 +104,7 @@ export function Landing({ onSolo, onCreate, onJoin, onStats, onHowToPlay }: Prop
               <input
                 className={styles.code}
                 value={code}
-                onChange={e => setCode(e.target.value.toUpperCase().replace(/\s/g, ''))}
+                onChange={e => setCode(cleanCode(e.target.value))}
                 maxLength={4}
                 autoCapitalize="characters"
                 autoComplete="off"

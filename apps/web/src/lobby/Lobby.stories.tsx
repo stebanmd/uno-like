@@ -1,7 +1,7 @@
 import type { SeatView } from '@lastcard/shared';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useEffect, useState } from 'react';
-import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
+import { expect, fn, spyOn, userEvent, waitFor, within } from 'storybook/test';
 import { Lobby } from './Lobby';
 import { makeRoom } from '../tutorial/fixtures';
 
@@ -103,5 +103,15 @@ export const GuestSeesTheStartCancelled: Story = {
   play: async ({ canvas }) => {
     await expect(await canvas.findByRole('status', { name: 'The start was cancelled' })).toBeVisible();
     await waitFor(() => expect(canvas.queryByRole('status')).toBeNull(), { timeout: 3000 });
+  },
+};
+
+export const CopyTheJoinLink: Story = {
+  play: async ({ canvas }) => {
+    const write = spyOn(navigator.clipboard, 'writeText').mockResolvedValue(undefined);
+    await userEvent.click(canvas.getByRole('button', { name: 'Copy link' }));
+    await expect(write).toHaveBeenCalledWith(`${location.origin}/?join=KRRV`);
+    await expect(await canvas.findByRole('button', { name: 'Link copied' })).toBeVisible();
+    write.mockRestore();
   },
 };
