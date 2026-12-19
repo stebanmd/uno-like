@@ -6,10 +6,43 @@
   flex-direction: column;
   gap: 16px;
 }
-.row {
-  display: flex;
-  flex-direction: column;
+.screen:has(.actions) {
+  padding-bottom: 160px;
+}
+.actions {
+  position: fixed;
+  z-index: 10;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 24px max(20px, calc(50% - 200px)) calc(20px + env(safe-area-inset-bottom));
+  display: grid;
+  grid-template-rows: repeat(2, 44px);
   gap: 10px;
+  background: linear-gradient(transparent, var(--felt-dark) 40%);
+}
+.codeRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+.share {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 16px;
+  white-space: nowrap;
+}
+.share svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 .codeHeader {
   display: flex;

@@ -5,6 +5,7 @@ import { LeaveButton } from '../table/LeaveButton';
 import { NoRulesTile, RuleTile } from '../setup/RuleTile';
 import { HOUSE_RULES } from '../setup/rules';
 import { CountdownCancelled, StartCountdown } from './StartCountdown';
+import { ShareButton } from './ShareButton';
 import styles from './Lobby.module.css';
 import { leaveRoom } from '../connection/socket';
 
@@ -38,10 +39,13 @@ export function Lobby({ room, onAddBot, onRemoveBot, onStart, onCancelStart }: P
           {seatCount} of {MIN_SEATS}–{MAX_SEATS} seats
         </p>
       </div>
-      <p className={styles.code} data-testid="room-code">
-        {room.code}
-      </p>
-      <p className={styles.hint}>Friends on the same network open this page and enter the code.</p>
+      <div className={styles.codeRow}>
+        <p className={styles.code} data-testid="room-code">
+          {room.code}
+        </p>
+        <ShareButton code={room.code} />
+      </div>
+      <p className={styles.hint}>Send the link to friends on the same network, or have them open this page and enter the code.</p>
       <ul className={styles.seats} aria-label="Players">
         {room.seats.map((seat, i) => (
           <li key={i}>
@@ -81,7 +85,7 @@ export function Lobby({ room, onAddBot, onRemoveBot, onStart, onCancelStart }: P
         )}
       </section>
       {isHost ? (
-        <div className={styles.row}>
+        <div className={styles.actions}>
           {seatCount < MAX_SEATS && (
             <button onClick={onAddBot}>
               <span aria-hidden="true">＋ </span>Add bot
