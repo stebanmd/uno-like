@@ -131,6 +131,9 @@
   margin: 0;
 }
 .stats div {
+  cursor: default;
+  -webkit-user-select: none;
+  user-select: none;
   padding: 12px;
   border-radius: 14px;
   background: rgba(255, 255, 255, 0.06);
@@ -204,4 +207,17 @@
   display: block;
   height: 100%;
   background: var(--red);
+}
+
+.showAll {
+  width: 100%;
+  margin-top: 10px;
+}
+
+.divider {
+  align-self: stretch;
+  height: 1px;
+  margin: 4px 0;
+  border: 0;
+  background: rgba(255, 255, 255, 0.14);
 }

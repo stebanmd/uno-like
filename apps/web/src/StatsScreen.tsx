@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import styles from './landing/Landing.module.css';
 import { FloatingCards } from './landing/FloatingCards';
 import type { Rival, Stats } from './stats';
@@ -9,15 +10,19 @@ interface Props {
   onBack: () => void;
 }
 
-const MAX_RIVALS = 8;
+const MAX_RIVALS = 5;
 
 export function StatsScreen({ stats, rivals, onBack }: Props) {
   const played = stats.wins + stats.losses;
-  const ranking = rivals.toSorted((a, b) => b.wins - a.wins || b.played - a.played).slice(0, MAX_RIVALS);
+  const [showAll, setShowAll] = useState(false);
+  const sorted = rivals.toSorted((a, b) => b.wins - a.wins || b.played - a.played);
+  const topWinners = sorted.filter(rival => rival.wins > 0).slice(0, MAX_RIVALS);
+  const ranking = showAll ? sorted : topWinners;
+  const hasMore = sorted.length > topWinners.length;
   return (
     <main className={styles.landing}>
       <FloatingCards />
-      <LeaveButton onClick={onBack} />
+      <LeaveButton onClick={onBack} stuck />
       <div className={styles.panel}>
         <h1 className={styles.statsTitle}>Your record</h1>
         {played === 0 ? (
@@ -42,9 +47,10 @@ export function StatsScreen({ stats, rivals, onBack }: Props) {
             </div>
           </dl>
         )}
-        {played > 0 && ranking.length > 0 && (
+        {played > 0 && sorted.length > 0 && (
           <section className={styles.rivals} aria-label="Rivals">
-            <h2>Who beats you</h2>
+            <h2>Who challenges you</h2>
+            {ranking.length === 0 && <p className={styles.noStats}>Nobody has beaten you yet.</p>}
             <ol>
               {ranking.map(rival => (
                 <li key={`${rival.bot}:${rival.name}`} data-nemesis={rival === ranking[0] && rival.wins > 0}>
@@ -53,7 +59,7 @@ export function StatsScreen({ stats, rivals, onBack }: Props) {
                     {rival.name}
                   </span>
                   <span className={styles.rivalCount}>
-                    beat you {rival.wins} of {rival.played}
+                    beat you {rival.wins} of {rival.played} {rival.played === 1 ? 'game' : 'games'}
                   </span>
                   <span className={styles.bar} aria-hidden="true">
                     <span style={{ width: `${(rival.wins / rival.played) * 100}%` }} />
@@ -61,6 +67,11 @@ export function StatsScreen({ stats, rivals, onBack }: Props) {
                 </li>
               ))}
             </ol>
+            {(hasMore || showAll) && (
+              <button className={styles.showAll} onClick={() => setShowAll(!showAll)}>
+                {showAll ? 'Show top winners' : 'Show all'}
+              </button>
+            )}
           </section>
         )}
         <button className="primary" onClick={onBack}>

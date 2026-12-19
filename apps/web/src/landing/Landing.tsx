@@ -74,6 +74,7 @@ export function Landing({ onSolo, onCreate, onJoin, onStats, onHowToPlay }: Prop
         </label>
         {tab === 'play' ? (
           <div role="tabpanel" id="panel-play" aria-labelledby="tab-play" className={styles.tabPanel}>
+            <hr className={styles.divider} />
             <button className="primary" disabled={!hasName} onClick={() => onSolo(name)}>
               <span aria-hidden="true">▶ </span>Play solo
             </button>
@@ -95,6 +96,7 @@ export function Landing({ onSolo, onCreate, onJoin, onStats, onHowToPlay }: Prop
                 spellCheck={false}
               />
             </label>
+            <hr className={styles.divider} />
             <button className="primary" disabled={!hasName || code.length !== 4}>
               <span aria-hidden="true">→ </span>Join room
             </button>

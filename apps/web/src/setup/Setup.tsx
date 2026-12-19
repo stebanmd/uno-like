@@ -22,11 +22,9 @@ export function Setup({ mode, initialRules, onConfirm, onBack }: Props) {
     <main className={landing.landing}>
       <FloatingCards />
       <LeaveButton onClick={onBack} />
+      <HouseRulesHelp />
       <div className={landing.panel}>
-        <div className={styles.heading}>
-          <h1 className={styles.setupTitle}>House rules</h1>
-          <HouseRulesHelp />
-        </div>
+        <h1 className={styles.setupTitle}>House rules</h1>
         <ul className={styles.rules}>
           {HOUSE_RULES.map(rule => (
             <li key={rule.key}>
@@ -45,6 +43,7 @@ export function Setup({ mode, initialRules, onConfirm, onBack }: Props) {
             ))}
           </fieldset>
         )}
+        <hr className={landing.divider} />
         <button className="primary" onClick={() => onConfirm(rules, opponents)}>
           {mode === 'solo' ? 'Start game' : 'Create room'}
         </button>
