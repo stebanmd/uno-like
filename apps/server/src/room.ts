@@ -1,5 +1,7 @@
 import {
   DEFAULT_RULES,
+  FORCED_DRAW_MS,
+  JUMP_IN_MS,
   MAX_SEATS,
   MIN_SEATS,
   timeline,
@@ -14,7 +16,7 @@ import { randomInt } from 'node:crypto';
 import { BOT_NAMES } from './botNames';
 import { shuffle, type Rng } from './engine/deck';
 import { chooseMove } from './bot';
-import { applyMove, CARDS_GIVEN, createGame, legalMoves, type GameState, type MoveResult } from './engine/game';
+import { applyMove, CARDS_GIVEN, createGame, drawsDeferred, legalMoves, type GameState, type MoveResult } from './engine/game';
 import { gameViewFor } from './engine/view';
 import type { PlayEvent, PlayLogger } from './playLog';
 
@@ -39,12 +41,14 @@ interface Seat {
   connected: boolean;
 }
 
-const BOT_CATCH_MS: [number, number] = [1000, 2000];
+const BOT_CATCH_MS: [number, number] = [600, 2000];
+const BOT_JUMP_IN_MS: [number, number] = [900, 1100];
+const BOT_JUMPS_IN = 0.65;
 const BOT_PAUSE_AFTER_ANIMATIONS_MS = 700;
 
 const cardsInHands = (state: GameState) => state.hands.reduce((total, hand) => total + hand.length, 0);
 
-const cardsGiven = (action: LastAction, state: GameState) => (state.stacking ? 0 : (CARDS_GIVEN[action.card!.kind] ?? 0));
+const cardsGiven = (action: LastAction, state: GameState) => (drawsDeferred(state) ? 0 : (CARDS_GIVEN[action.card!.kind] ?? 0));
 
 function handGrowthOwed(state: GameState): number {
   const action = state.lastAction;
@@ -82,6 +86,9 @@ export class Room {
   private botTimer: ReturnType<typeof setTimeout> | null = null;
   private turnTimer: ReturnType<typeof setTimeout> | null = null;
   private catchTimer: ReturnType<typeof setTimeout> | null = null;
+  private forcedDrawTimer: ReturnType<typeof setTimeout> | null = null;
+  private jumpTimers: ReturnType<typeof setTimeout>[] = [];
+  private jumpInUntil: number | null = null;
   private readonly rng: Rng;
   private readonly botNames: string[];
   readonly rules: Rules;
@@ -203,9 +210,12 @@ export class Room {
 
   viewFor(playerId: string): RoomView {
     const you = this.seatOf(playerId);
+    const jumpInMsLeft = this.jumpInUntil === null ? null : this.jumpInUntil - Date.now();
+    const jumpInOpen = jumpInMsLeft !== null && jumpInMsLeft > 0;
     let game = this.game && you >= 0 ? gameViewFor(this.game, you) : null;
+    if (game && !jumpInOpen) game = { ...game, jumpIn: [] };
     if (game && this.seats[you].takenOver) {
-      game = { ...game, playable: [], canDraw: false, canPass: false, drawnCardId: null, canCallLast: false, canCatch: false };
+      game = { ...game, playable: [], jumpIn: [], canDraw: false, canPass: false, drawnCardId: null, canCallLast: false, canCatch: false };
     }
     return {
       code: this.code,
@@ -218,6 +228,7 @@ export class Room {
       turnEndsAt: this.turnEndsAt,
       turnMs: this.opts.turnMs,
       turnMsLeft: this.turnEndsAt === null ? null : Math.max(0, this.turnEndsAt - Date.now()),
+      jumpInMsLeft: jumpInOpen && game?.jumpIn.length ? jumpInMsLeft : null,
       startMsLeft: this.startsAt === null ? null : Math.max(0, this.startsAt - Date.now()),
     };
   }
@@ -279,14 +290,19 @@ export class Room {
 
   private apply(seat: number, move: Move): MoveResult {
     const before = this.game!;
+    if (move.type === 'jumpIn' && (this.jumpInUntil === null || Date.now() > this.jumpInUntil))
+      return { ok: false, error: 'Too late to jump in' };
     const result = applyMove(before, seat, move, this.rng);
     if (!result.ok) return result;
     const game = (this.game = result.state);
+    if (!game.jumpable) this.jumpInUntil = null;
+    else if (move.type === 'play' || move.type === 'jumpIn') this.jumpInUntil = Date.now() + JUMP_IN_MS;
     if (game.drawPile.length > before.drawPile.length) this.record({ type: 'reshuffle', drawPile: game.drawPile.length });
     if (cardsInHands(game) - cardsInHands(before) < handGrowthOwed(game)) this.record({ type: 'deckEmpty' });
     this.record({
       type: 'move',
       ...game.lastAction,
+      ...(move.type === 'jumpIn' && { jumpIn: true }),
       name: this.seats[seat].name,
       bot: this.isBot(seat),
       color: game.color,
@@ -318,6 +334,8 @@ export class Room {
     if (this.botTimer) clearTimeout(this.botTimer);
     this.botTimer = null;
     this.scheduleBotCatch(game);
+    this.scheduleBotJumpIns(game);
+    this.scheduleForcedDraw(game);
     if (this.isBot(game.turn)) {
       this.clearTurnTimer();
       const [min, max] = this.opts.botDelayMs;
@@ -363,6 +381,38 @@ export class Room {
     this.afterChange(animationsAfter(this.game!));
   }
 
+  private scheduleBotJumpIns(game: GameState): void {
+    this.clearJumpTimers();
+    if (this.jumpInUntil === null) return;
+    const [min, max] = BOT_JUMP_IN_MS;
+    for (let seat = 0; seat < this.seats.length; seat++) {
+      const jump = legalMoves(game, seat).find(m => m.type === 'jumpIn');
+      if (!jump || !this.isBot(seat) || this.rng() >= BOT_JUMPS_IN) continue;
+      this.jumpTimers.push(setTimeout(() => this.botJumpIn(seat, jump), min + this.rng() * (max - min)));
+    }
+  }
+
+  private botJumpIn(seat: number, jump: Move): void {
+    if (!this.apply(seat, jump).ok) return;
+    this.afterChange(animationsAfter(this.game!));
+  }
+
+  private clearJumpTimers(): void {
+    this.jumpTimers.forEach(clearTimeout);
+    this.jumpTimers = [];
+  }
+
+  private scheduleForcedDraw(game: GameState): void {
+    if (this.forcedDrawTimer) clearTimeout(this.forcedDrawTimer);
+    this.forcedDrawTimer = null;
+    const seat = game.turn;
+    if (game.pendingDraw === 0 || legalMoves(game, seat).some(m => m.type === 'play')) return;
+    this.forcedDrawTimer = setTimeout(() => {
+      this.forcedDrawTimer = null;
+      if (this.apply(seat, { type: 'draw' }).ok) this.afterChange(animationsAfter(this.game!));
+    }, FORCED_DRAW_MS);
+  }
+
   private clearCatchTimer(): void {
     if (this.catchTimer) clearTimeout(this.catchTimer);
     this.catchTimer = null;
@@ -397,6 +447,10 @@ export class Room {
     this.cancelCountdown();
     this.clearTurnTimer();
     this.clearCatchTimer();
+    this.clearJumpTimers();
+    this.jumpInUntil = null;
+    if (this.forcedDrawTimer) clearTimeout(this.forcedDrawTimer);
+    this.forcedDrawTimer = null;
     if (this.botTimer) clearTimeout(this.botTimer);
     this.botTimer = null;
   }

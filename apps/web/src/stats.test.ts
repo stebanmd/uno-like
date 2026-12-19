@@ -13,8 +13,9 @@ function room(phase: Phase, winner: number | null, you = 0): RoomView {
     turnEndsAt: null,
     turnMs: 15000,
     turnMsLeft: null,
+    jumpInMsLeft: null,
     startMsLeft: null,
-    rules: { stacking: false, drawUntilMatch: false },
+    rules: { stacking: false, drawUntilMatch: false, jumpIn: false },
   };
 }
 

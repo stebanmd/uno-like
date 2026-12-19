@@ -14,6 +14,7 @@ export interface Card {
 
 export type Move =
   | { type: 'play'; cardId: number; chosenColor?: Color }
+  | { type: 'jumpIn'; cardId: number }
   | { type: 'draw' }
   | { type: 'pass' }
   | { type: 'callLast' }
@@ -21,7 +22,7 @@ export type Move =
 
 export interface LastAction {
   seat: number;
-  move: Move['type'];
+  move: Exclude<Move['type'], 'jumpIn'>;
   card?: Card;
   target?: number;
   count?: number;
@@ -30,13 +31,14 @@ export interface LastAction {
 export interface Rules {
   stacking: boolean;
   drawUntilMatch: boolean;
+  jumpIn: boolean;
 }
-export const DEFAULT_RULES: Rules = { stacking: false, drawUntilMatch: false };
+export const DEFAULT_RULES: Rules = { stacking: false, drawUntilMatch: false, jumpIn: false };
 
 export function parseRules(x: unknown): Rules {
   const given = (x ?? {}) as Record<string, unknown>;
   const pick = (key: keyof Rules) => (typeof given[key] === 'boolean' ? (given[key] as boolean) : DEFAULT_RULES[key]);
-  return { stacking: pick('stacking'), drawUntilMatch: pick('drawUntilMatch') };
+  return { stacking: pick('stacking'), drawUntilMatch: pick('drawUntilMatch'), jumpIn: pick('jumpIn') };
 }
 
 export interface GameView {
@@ -51,6 +53,7 @@ export interface GameView {
   winner: number | null;
   lastAction: LastAction | null;
   playable: number[];
+  jumpIn: number[];
   canDraw: boolean;
   canPass: boolean;
   drawnCardId: number | null;
@@ -76,6 +79,7 @@ export interface RoomView {
   turnEndsAt: number | null;
   turnMs: number;
   turnMsLeft: number | null;
+  jumpInMsLeft: number | null;
   startMsLeft: number | null;
 }
 

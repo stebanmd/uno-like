@@ -5,6 +5,8 @@ import styles from './RuleIcons.module.css';
 
 const draw2 = (color: 'yellow' | 'blue' | 'red' | 'green'): CardData => ({ id: 0, kind: 'draw2', color, value: null });
 const wild4: CardData = { id: 0, kind: 'wild4', color: null, value: null };
+const wild: CardData = { id: 0, kind: 'wild', color: null, value: null };
+const green3: CardData = { id: 0, kind: 'number', color: 'green', value: 3 };
 
 function Fan({ cards, tilt, step = 0 }: { cards: (CardData | null)[]; tilt: number; step?: number }) {
   return (
@@ -34,6 +36,20 @@ export const RULE_ICONS: Record<keyof Rules, ReactNode> = {
           </span>
         ))}
       </span>
+    </span>
+  ),
+  jumpIn: (
+    <span className={`${styles.icon} ${styles.jump}`}>
+      <span className={styles.landing}>
+        <span>
+          <Card card={green3} />
+        </span>
+      </span>
+      <Fan cards={[wild, green3]} tilt={28} step={5} />
+      <svg className={styles.leap} viewBox="0 0 96 80">
+        <path d="M37 17C42 4 69 0 79 28" />
+        <path className={styles.head} d="M71 27L80 38L85 24Z" />
+      </svg>
     </span>
   ),
 };

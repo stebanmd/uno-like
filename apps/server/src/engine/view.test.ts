@@ -16,6 +16,7 @@ it('shows only your own cards', () => {
     'drawPileCount',
     'drawnCardId',
     'hand',
+    'jumpIn',
     'lastAction',
     'pendingDraw',
     'playable',

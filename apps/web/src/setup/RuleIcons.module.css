@@ -145,3 +145,49 @@
   stroke-width: 2.6;
   stroke-linecap: round;
 }
+
+.icon.jump > .fan {
+  transform: translate(-30px, 6px) scale(0.9) rotate(-12deg);
+}
+.landing {
+  position: absolute;
+  left: 60px;
+  top: 30px;
+  width: var(--w);
+  height: calc(var(--w) * 1.5);
+  scale: 0.78;
+  perspective: 260px;
+  perspective-origin: 50% 20%;
+}
+.landing::before {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.45);
+  filter: blur(6px);
+  transform: translateY(8px);
+}
+.landing > span {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  transform: rotateX(52deg) rotateZ(-14deg);
+}
+.leap {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+  filter: drop-shadow(0 1px 1.5px rgba(0, 0, 0, 0.6));
+}
+.leap path {
+  fill: none;
+  stroke: var(--red);
+  stroke-width: 3.4;
+  stroke-linecap: round;
+}
+.leap .head {
+  fill: var(--red);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}

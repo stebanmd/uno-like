@@ -20,6 +20,12 @@ export const HOUSE_RULES: HouseRule[] = [
     label: "Draw 'til match",
     description: 'With no playable card, keep drawing until one fits. Then play it, or keep it and draw again.',
   },
+  {
+    key: 'jumpIn',
+    name: 'Jump in',
+    label: 'Jump in',
+    description: 'Hold the exact card just played? Jump in out of turn before the timer runs out. Play carries on from you.',
+  },
 ];
 
 const RULES = 'lc.rules';

@@ -16,6 +16,7 @@ export function gameViewFor(state: GameState, seat: number): GameView {
     winner: state.winner,
     lastAction: state.lastAction,
     playable: [...new Set(moves.flatMap(m => (m.type === 'play' ? [m.cardId] : [])))],
+    jumpIn: moves.flatMap(m => (m.type === 'jumpIn' ? [m.cardId] : [])),
     canDraw: can('draw'),
     canPass: can('pass'),
     drawnCardId: state.turn === seat ? state.drawnCardId : null,

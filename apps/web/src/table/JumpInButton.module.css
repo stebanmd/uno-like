@@ -1,0 +1,60 @@
+.jumpIn {
+  position: absolute;
+  left: calc(100% + 14px);
+  top: 50%;
+  translate: 0 -50%;
+  z-index: 6;
+  display: grid;
+  place-items: center;
+  width: 76px;
+  height: 76px;
+  padding: 0;
+  border-radius: 50%;
+  background: rgba(11, 18, 36, 0.85);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.5);
+  animation: pop 0.15s ease-out;
+}
+.jumpIn:active {
+  scale: 0.9;
+}
+.ring {
+  position: absolute;
+  inset: 0;
+  rotate: -90deg;
+}
+.ring circle {
+  fill: none;
+  stroke: var(--yellow);
+  stroke-width: 7;
+  stroke-linecap: round;
+  stroke-dasharray: 100;
+  animation: drain linear forwards;
+}
+.card {
+  --w: 24px;
+  margin-top: -16px;
+}
+.label {
+  position: absolute;
+  bottom: 10px;
+  font-size: 10px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+}
+@keyframes drain {
+  to {
+    stroke-dashoffset: 100;
+  }
+}
+@keyframes pop {
+  from {
+    scale: 0.6;
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .jumpIn {
+    animation: none;
+  }
+}

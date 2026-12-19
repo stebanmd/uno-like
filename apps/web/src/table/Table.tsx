@@ -3,6 +3,7 @@ import { useCallback, useState, type CSSProperties } from 'react';
 import { CatchIcon } from './CatchIcon';
 import { LastCardIcon } from './LastCardIcon';
 import { HouseRulesButton } from './HouseRulesButton';
+import { JumpInButton } from './JumpInButton';
 import { LeaveButton } from './LeaveButton';
 import { Card } from '../cards/Card';
 import { cardLabel } from '../cards/cardLabel';
@@ -104,7 +105,10 @@ export function Table({ room, actions, muted, onToggleMute, onLeave }: Props) {
     if (game.winner !== null) return '';
     if (skip) return skip.seat === room.you ? "You're skipped" : `${room.seats[skip.seat].name} is skipped`;
     if (turn === null) return 'Dealing…';
-    if (turn === room.you && game.pendingDraw > 0) return `Stack a ${game.top.kind === 'wild4' ? '+4' : '+2'} or draw ${game.pendingDraw}`;
+    if (turn === room.you && game.pendingDraw > 0)
+      return game.playable.length > 0
+        ? `Stack a ${game.top.kind === 'wild4' ? '+4' : '+2'} or draw ${game.pendingDraw}`
+        : `Draw ${game.pendingDraw}`;
     return turn === room.you ? 'Your turn' : `${room.seats[turn].name}'s turn`;
   };
 
@@ -179,6 +183,14 @@ export function Table({ room, actions, muted, onToggleMute, onLeave }: Props) {
           >
             <Card card={pileCard} />
           </div>
+          {game.jumpIn.length > 0 && room.jumpInMsLeft !== null && (
+            <JumpInButton
+              key={game.top.id}
+              card={game.top}
+              msLeft={room.jumpInMsLeft}
+              onJump={() => actions.move({ type: 'jumpIn', cardId: game.jumpIn[0] })}
+            />
+          )}
           {reveal && <ColorReveal key={reveal.key} color={reveal.color} delay={reveal.delay} onDone={endReveal} />}
         </div>
         <div className={styles.status}>
@@ -246,7 +258,7 @@ export function Table({ room, actions, muted, onToggleMute, onLeave }: Props) {
         />
       )}
       {pendingWild !== null && <ColorPicker onPick={pickColor} onCancel={cancelWild} />}
-      {room.phase === 'finished' && <RoundOver room={room} onPlayAgain={actions.start} onLeave={onLeave} />}
+      {room.phase === 'finished' && <RoundOver room={room} onPlayAgain={() => actions.start()} onLeave={onLeave} />}
     </main>
   );
 }
