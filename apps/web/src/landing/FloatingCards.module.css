@@ -10,6 +10,8 @@
   opacity: 0.9;
   animation: drift 9s ease-in-out infinite alternate;
   transform: rotate(var(--r));
+  rotate: calc(var(--hits, 0) * 4deg);
+  transition: rotate 0.3s ease-out;
 }
 .float:nth-child(1) {
   --r: -20deg;
