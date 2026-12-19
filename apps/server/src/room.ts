@@ -48,7 +48,8 @@ const BOT_PAUSE_AFTER_ANIMATIONS_MS = 700;
 
 const cardsInHands = (state: GameState) => state.hands.reduce((total, hand) => total + hand.length, 0);
 
-const cardsGiven = (action: LastAction, state: GameState) => (drawsDeferred(state) ? 0 : (CARDS_GIVEN[action.card!.kind] ?? 0));
+const cardsGiven = (action: LastAction, state: GameState) =>
+  drawsDeferred(state, action.card!.kind) ? 0 : (CARDS_GIVEN[action.card!.kind] ?? 0);
 
 function handGrowthOwed(state: GameState): number {
   const action = state.lastAction;
