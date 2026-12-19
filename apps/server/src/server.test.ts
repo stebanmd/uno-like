@@ -74,13 +74,18 @@ it('plays a room to the end with timed-out humans and bots', async () => {
   c.on('notice', text => notices.push(text));
   const finished = nextRoom(c, v => v.phase === 'finished', 10000);
   await create(c, 'p1', 'Ana');
-  c.emit('addBot');
-  c.emit('addBot');
-  c.emit('addBot');
-  c.emit('start');
+  c.emit('start', 3);
   const v = await finished;
   expect(v.game!.winner).not.toBeNull();
   expect(notices.some(n => n.endsWith('is now played by a bot'))).toBe(true);
+});
+
+it('fills the table with bots when the requested count is not a number', async () => {
+  const c = client();
+  await create(c, 'p1', 'Ana');
+  const playing = nextRoom(c, v => v.phase === 'playing');
+  c.emit('start', 'lots' as unknown as number);
+  expect((await playing).seats.map(s => s.bot)).toEqual([false, true, true, true]);
 });
 
 it('joins by a code typed in lower case with spaces', async () => {
@@ -192,9 +197,8 @@ it('keeps your seat when joining another room fails', async () => {
   const code = await createAndGetCode(ana, 'p1', 'Ana');
   const bea = client();
   const started = await createAndGetCode(bea, 'p2', 'Bea');
-  for (let i = 0; i < 3; i++) bea.emit('addBot');
   const playing = nextRoom(bea, v => v.phase === 'playing');
-  bea.emit('start');
+  bea.emit('start', 3);
   await playing;
   expect((await join(ana, 'p1', 'Ana', started)).ok).toBe(false);
   expect(app.rooms.get(code)!.seats[0].connected).toBe(true);
@@ -245,9 +249,8 @@ it('never rate-limits a player reconnecting to their seat in a running game', as
   const bea = client();
   expect(await join(bea, 'p2', 'Bea', code)).toEqual({ ok: true });
   expect((await join(client(), 'p3', 'Cid', 'ZZZZ')).ok).toBe(false);
-  for (let i = 0; i < 2; i++) ana.emit('addBot');
   const playing = nextRoom(ana, v => v.phase === 'playing');
-  ana.emit('start');
+  ana.emit('start', 2);
   await playing;
   bea.disconnect();
   expect(await join(client(), 'p2', 'Bea', code)).toEqual({ ok: true });
@@ -258,9 +261,8 @@ it('keeps a room while someone in it is only briefly offline', async () => {
   const code = await createAndGetCode(ana, 'p1', 'Ana');
   const bea = client();
   await join(bea, 'p2', 'Bea', code);
-  for (let i = 0; i < 2; i++) ana.emit('addBot');
   const playing = nextRoom(ana, v => v.phase === 'playing');
-  ana.emit('start');
+  ana.emit('start', 2);
   await playing;
   bea.disconnect();
   await create(ana, 'p1', 'Ana');

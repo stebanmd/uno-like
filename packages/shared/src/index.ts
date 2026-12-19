@@ -89,9 +89,7 @@ export interface ClientToServerEvents {
   playSolo(p: Hello & { rules?: Rules; opponents?: number }, ack: (a: Ack) => void): void;
   createRoom(p: Hello & { rules?: Rules }, ack: (a: Ack) => void): void;
   joinRoom(p: Hello & { code: string }, ack: (a: Ack) => void): void;
-  addBot(): void;
-  removeBot(name: string): void;
-  start(): void;
+  start(bots: number): void;
   cancelStart(): void;
   resume(): void;
   move(m: Move): void;

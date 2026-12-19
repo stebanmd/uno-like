@@ -41,8 +41,7 @@ export function App() {
         onHowToPlay={() => setShowHowToPlay(true)}
       />
     );
-  else if (r.room.phase === 'lobby')
-    screen = <Lobby room={r.room} onAddBot={r.addBot} onRemoveBot={r.removeBot} onStart={r.start} onCancelStart={r.cancelStart} />;
+  else if (r.room.phase === 'lobby') screen = <Lobby room={r.room} onStart={r.start} onCancelStart={r.cancelStart} />;
   else screen = <Table room={r.room} actions={r} muted={sound.muted} onToggleMute={sound.toggleMuted} onLeave={leaveRoom} />;
   return (
     <>

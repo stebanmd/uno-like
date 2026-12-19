@@ -6,24 +6,36 @@ import { NoRulesTile, RuleTile } from '../setup/RuleTile';
 import { HOUSE_RULES } from '../setup/rules';
 import { CountdownCancelled, StartCountdown } from './StartCountdown';
 import { ShareButton } from './ShareButton';
+import { StartModal } from './StartModal';
 import styles from './Lobby.module.css';
 import { leaveRoom } from '../connection/socket';
 
 interface Props {
   room: RoomView;
-  onAddBot: () => void;
-  onRemoveBot: (name: string) => void;
-  onStart: () => void;
+  onStart: (bots: number) => void;
   onCancelStart: () => void;
 }
 
-export function Lobby({ room, onAddBot, onRemoveBot, onStart, onCancelStart }: Props) {
+export function Lobby({ room, onStart, onCancelStart }: Props) {
   const isHost = room.you === room.hostSeat;
   const seatCount = room.seats.length;
   const activeRules = HOUSE_RULES.filter(rule => room.rules[rule.key]);
   const counting = room.startMsLeft !== null;
   const [wasCounting, setWasCounting] = useState(counting);
   const [cancelled, setCancelled] = useState(false);
+  const [choosing, setChoosing] = useState(false);
+  const [wantedBots, setWantedBots] = useState(0);
+  const minBots = Math.max(0, MIN_SEATS - seatCount);
+  const maxBots = MAX_SEATS - seatCount;
+  const bots = Math.min(Math.max(wantedBots, minBots), maxBots);
+  const chooseBots = () => {
+    setWantedBots(minBots);
+    setChoosing(true);
+  };
+  const start = () => {
+    setChoosing(false);
+    onStart(bots);
+  };
   if (counting !== wasCounting) {
     setWasCounting(counting);
     setCancelled(!counting && !isHost);
@@ -32,7 +44,7 @@ export function Lobby({ room, onAddBot, onRemoveBot, onStart, onCancelStart }: P
   return (
     <main className={styles.screen}>
       <FloatingCards />
-      <LeaveButton onClick={leaveRoom} />
+      <LeaveButton onClick={leaveRoom} stuck />
       <div className={styles.codeHeader}>
         <p className={styles.label}>Room code</p>
         <p className={styles.label}>
@@ -48,19 +60,7 @@ export function Lobby({ room, onAddBot, onRemoveBot, onStart, onCancelStart }: P
       <p className={styles.hint}>Send the link to friends on the same network, or have them open this page and enter the code.</p>
       <ul className={styles.seats} aria-label="Players">
         {room.seats.map((seat, i) => (
-          <li key={i}>
-            <span>
-              {seat.bot ? '🤖 ' : ''}
-              {seat.name}
-              {i === room.hostSeat ? ' · host' : ''}
-              {i === room.you ? ' · you' : ''}
-            </span>
-            {isHost && seat.bot && (
-              <button className="icon" aria-label={`Remove ${seat.name}`} onClick={() => onRemoveBot(seat.name)}>
-                ✕
-              </button>
-            )}
-          </li>
+          <li key={i}>{[seat.name, i === room.hostSeat && 'host', i === room.you && 'you'].filter(Boolean).join(' · ')}</li>
         ))}
       </ul>
       <section className={styles.houseRules} aria-label="House rules">
@@ -86,19 +86,23 @@ export function Lobby({ room, onAddBot, onRemoveBot, onStart, onCancelStart }: P
       </section>
       {isHost ? (
         <div className={styles.actions}>
-          {seatCount < MAX_SEATS && (
-            <button onClick={onAddBot}>
-              <span aria-hidden="true">＋ </span>Add bot
-            </button>
-          )}
-          {seatCount >= MIN_SEATS && (
-            <button className="primary" onClick={onStart}>
-              Start game
-            </button>
-          )}
+          <button className="primary" onClick={chooseBots}>
+            Start game
+          </button>
         </div>
       ) : (
         <p className={styles.hint}>Waiting for the host to start…</p>
+      )}
+      {choosing && (
+        <StartModal
+          people={room.seats.map(seat => seat.name)}
+          bots={bots}
+          minBots={minBots}
+          maxBots={maxBots}
+          onBotsChange={setWantedBots}
+          onStart={start}
+          onClose={() => setChoosing(false)}
+        />
       )}
       {cancelled && <CountdownCancelled onDone={() => setCancelled(false)} />}
       {room.startMsLeft !== null && <StartCountdown msLeft={room.startMsLeft} onCancel={isHost ? onCancelStart : undefined} />}
