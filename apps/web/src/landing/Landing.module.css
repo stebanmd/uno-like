@@ -9,43 +9,6 @@
   padding: 24px 20px;
   overflow: hidden;
 }
-.title {
-  position: relative;
-  margin: 0;
-  display: flex;
-  align-items: baseline;
-  justify-content: center;
-  gap: 6px;
-  font-size: 54px;
-  line-height: 1;
-}
-.script {
-  width: 150px;
-  overflow: visible;
-  fill: none;
-  stroke: var(--red);
-  stroke-width: 6;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.35));
-}
-.card {
-  font-weight: 900;
-  letter-spacing: 1px;
-  text-shadow: 0 3px 0 rgba(0, 0, 0, 0.35);
-}
-.card span:nth-child(1) {
-  color: var(--red);
-}
-.card span:nth-child(2) {
-  color: var(--yellow);
-}
-.card span:nth-child(3) {
-  color: var(--green);
-}
-.card span:nth-child(4) {
-  color: var(--blue);
-}
 .panel {
   position: relative;
   width: 100%;

@@ -1,0 +1,46 @@
+.preview {
+  position: relative;
+  width: 1200px;
+  height: 630px;
+  overflow: hidden;
+  background: radial-gradient(ellipse at 30% 50%, #14513f 0%, var(--felt) 55%, var(--felt-dark) 100%);
+}
+.brand {
+  position: absolute;
+  left: 70px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 40px;
+}
+.logo h1 {
+  font-size: 104px;
+  gap: 14px;
+}
+.logo svg {
+  width: 280px;
+  stroke-width: 7;
+}
+.tagline {
+  margin: 0;
+  padding: 14px 34px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.3);
+  color: var(--ink);
+  font-size: 40px;
+  font-weight: 800;
+}
+.fan {
+  --w: 160px;
+  position: absolute;
+  right: 270px;
+  top: 50%;
+}
+.fan > div {
+  position: absolute;
+  transform-origin: 50% 230%;
+  transform: translate(-50%, -60%) rotate(var(--r));
+  filter: drop-shadow(0 10px 14px rgba(0, 0, 0, 0.35));
+}

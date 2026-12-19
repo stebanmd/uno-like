@@ -1,4 +1,5 @@
 import { randomInt } from 'node:crypto';
+import { readFile } from 'node:fs/promises';
 import { createServer, type IncomingMessage, type Server as HttpServer } from 'node:http';
 import { extname, join } from 'node:path';
 import {
@@ -60,6 +61,20 @@ const opponentsIn = (payload: unknown): number => {
     : MIN_OPPONENTS;
 };
 
+const SAFE_HOST = /^[A-Za-z0-9.-]+(:\d{1,5})?$|^\[[0-9A-Fa-f:]+\](:\d{1,5})?$/;
+
+export function withLinkPreview(html: string, origin: string | null, code: string | null): string {
+  const path = code ? `/?join=${code}` : '/';
+  let page = html;
+  if (origin) {
+    page = page
+      .replace(/(<meta property="og:image" content=")[^"]*/, `$1${origin}/og-image.png`)
+      .replace(/(<meta property="og:url" content=")[^"]*/, `$1${origin}${path}`);
+  }
+  if (code) page = page.replace(/(<meta property="og:title" content=")[^"]*/, `$1Join my Last Card room ${code}`);
+  return page;
+}
+
 const rulesIn = (payload: unknown): Rules => parseRules((payload as { rules?: unknown } | null)?.rules);
 
 export function createAppServer(opts: AppServerOptions): {
@@ -80,10 +95,15 @@ export function createAppServer(opts: AppServerOptions): {
   });
   if (opts.staticDir) {
     const staticDir = opts.staticDir;
-    app.use(express.static(staticDir));
+    app.use(express.static(staticDir, { index: false }));
     app.get('/{*page}', (req, res, next) => {
       if (extname(req.path) || !req.accepts('html')) return next();
-      res.sendFile(join(staticDir, 'index.html'), error => error && res.status(404).end());
+      const host = req.get('host') ?? '';
+      const origin = SAFE_HOST.test(host) ? `${req.protocol}://${host}` : null;
+      readFile(join(staticDir, 'index.html'), 'utf8').then(
+        html => res.type('html').send(withLinkPreview(html, origin, parseCode(req.query.join))),
+        () => res.status(404).end(),
+      );
     });
   }
   const httpServer = createServer(app);
