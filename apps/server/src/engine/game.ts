@@ -63,14 +63,14 @@ function matches(state: GameState, card: Card): boolean {
 
 export const CARDS_GIVEN: Partial<Record<Card['kind'], number>> = { draw2: 2, wild4: 4 };
 
-export const drawsDeferred = (state: GameState) => state.stacking || state.jumpIn;
+export const drawsDeferred = (state: GameState, kind: Card['kind']) => state.stacking || (state.jumpIn && kind !== 'wild4');
 
 function stacksOn(state: GameState, card: Card): boolean {
   return state.stacking && card.kind === topCard(state).kind;
 }
 
 function identical(a: Card, b: Card): boolean {
-  return a.kind === b.kind && a.color === b.color && a.value === b.value;
+  return !isWild(a) && a.kind === b.kind && a.color === b.color && a.value === b.value;
 }
 
 function canJumpIn(state: GameState, seat: number): boolean {
@@ -167,8 +167,8 @@ function play(state: GameState, seat: number, cardId: number, chosenColor: Color
     1,
   );
   state.discard.push(card);
-  state.color = card.color ?? chosenColor ?? favouriteColor(hand, state.color);
-  state.jumpable = state.jumpIn;
+  state.color = card.color ?? chosenColor!;
+  state.jumpable = state.jumpIn && !isWild(card);
   state.lastAction = { seat, move: 'play', card };
   if (hand.length === 1 && !state.saidLast[seat]) state.catchable = seat;
   state.saidLast[seat] = false;
@@ -179,7 +179,7 @@ function play(state: GameState, seat: number, cardId: number, chosenColor: Color
     return;
   }
   const given = CARDS_GIVEN[card.kind];
-  if (given && drawsDeferred(state)) {
+  if (given && drawsDeferred(state, card.kind)) {
     state.pendingDraw += given;
     return advance(state, 1);
   }

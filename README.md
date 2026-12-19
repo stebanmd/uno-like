@@ -24,7 +24,7 @@ All off by default; the host picks them before the round, and the table's **Rule
 
 - **Stack +2 and +4:** answer a +2 with a +2, or a +4 with a +4. The total keeps growing until someone can't stack, and they draw it all. A player with nothing to stack draws automatically after a short wait.
 - **Draw until you match:** with no playable card, keep drawing until one fits. Then play it, or keep it and draw again.
-- **Jump in:** when a card lands, anyone holding the identical card (same kind, color and value) has 1.5 s to play it out of turn, even on their own card. Play carries on from the jumper, and the card's effect counts from them: a skip skips the player after the jumper. Jumping in on a +2 or +4 spares the player who was about to draw; with Stack on, the totals add up instead. A wild or +4 played this way takes the color the jumper holds most of. Bots jump in too.
+- **Jump in:** when a card lands, anyone holding the identical card (same kind, color and value) has 1.5 s to play it out of turn, even on their own card. Play carries on from the jumper, and the card's effect counts from them: a skip skips the player after the jumper. Jumping in on a +2 spares the player who was about to draw; with Stack on, the totals add up instead. Wilds and +4s can't be jumped in on. Bots jump in too.
 
 ## Running it
 

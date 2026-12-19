@@ -77,16 +77,18 @@ describe('jump in', () => {
     expect(s.turn).toBe(1);
   });
 
-  it('picks the wild colour the jumper holds most of', () => {
-    const [wild4, otherWild4] = [card('wild4', null), card('wild4', null)];
-    let s = play(
-      jumpState([[wild4, filler()], [filler()], [otherWild4, card('number', 'green', 1), card('number', 'green', 4)], [filler()]]),
-      0,
-      wild4,
-      'red',
-    );
-    s = jumpIn(s, 2, otherWild4);
-    expect(s.color).toBe('green');
+  it.each(['wild', 'wild4'] as const)('never lets anyone jump in on a %s', kind => {
+    const [wild, otherWild] = [card(kind, null), card(kind, null)];
+    const s = play(jumpState([[wild, filler()], [filler()], [otherWild, filler()], [filler()]]), 0, wild, 'red');
+    expect(s.jumpable).toBe(false);
+    expect(legalMoves(s, 2).some(m => m.type === 'jumpIn')).toBe(false);
+  });
+
+  it('makes the victim of a +4 draw at once, as there is no jumping in on it', () => {
+    const wild4 = card('wild4', null);
+    const s = play(jumpState([[wild4, filler()], [filler()], [filler()], [filler()]]), 0, wild4, 'red');
+    expect(s.hands[1]).toHaveLength(5);
+    expect(s.turn).toBe(2);
   });
 
   it('wins the round when the jump empties the hand', () => {
