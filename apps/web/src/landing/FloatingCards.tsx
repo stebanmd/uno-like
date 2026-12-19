@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import type { Card as CardData } from '@lastcard/shared';
 import { Card } from '../cards/Card';
 import styles from './FloatingCards.module.css';
@@ -14,7 +15,11 @@ interface Props {
   fallen?: boolean;
 }
 
+export const cardsFallen = { untilReload: false };
+
 export function FloatingCards({ onCardClick, fallen = false }: Props) {
+  const [fellOnAnotherScreen] = useState(cardsFallen.untilReload);
+  if (fellOnAnotherScreen) return null;
   return (
     <div className={styles.floating} data-clickable={onCardClick ? true : undefined} data-fallen={fallen || undefined}>
       {FLOATING.map(card => (

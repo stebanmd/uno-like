@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, fn, userEvent, within } from 'storybook/test';
+import { cardsFallen } from './landing/FloatingCards';
 import { StatsScreen } from './StatsScreen';
 
 const meta = {
@@ -73,6 +74,9 @@ export const OnlyTheFiveTopWinnersByDefault: Story = {
 const FALL_CARDS_CODE = ['skip', 'number', 'reverse', 'number', 'draw2', 'draw2'];
 
 export const SecretSequenceDropsTheCards: Story = {
+  beforeEach: () => {
+    cardsFallen.untilReload = false;
+  },
   play: async ({ canvas, canvasElement }) => {
     const floating = canvasElement.querySelector('[data-clickable]')!;
     const tap = (kind: string) => userEvent.click(floating.querySelector(`[data-kind="${kind}"]`)!);
@@ -89,5 +93,17 @@ export const SecretSequenceDropsTheCards: Story = {
 
     await userEvent.click(wins);
     await expect(floating).toHaveAttribute('data-fallen');
+  },
+};
+
+export const CardsStayFallenUntilReload: Story = {
+  beforeEach: () => {
+    cardsFallen.untilReload = true;
+    return () => {
+      cardsFallen.untilReload = false;
+    };
+  },
+  play: async ({ canvasElement }) => {
+    await expect(canvasElement.querySelector('[data-clickable]')).toBeNull();
   },
 };
