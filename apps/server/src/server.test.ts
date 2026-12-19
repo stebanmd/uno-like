@@ -1,4 +1,5 @@
 import { mkdtempSync, writeFileSync } from 'node:fs';
+import { request } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join as joinPath } from 'node:path';
@@ -253,6 +254,31 @@ it('gives a shared room link a preview naming the room, with full image and page
   expect(page).toContain(`content="${url}/?join=FPTK"`);
   expect(page).toContain(`content="${url}/og-image.png"`);
   expect(await (await fetch(`${url}/`, { headers: { Accept: 'text/html' } })).text()).toContain('content="Last Card"');
+});
+
+const pageWithHost = (host: string) =>
+  new Promise<string>((resolve, reject) => {
+    const get = request(`${url}/?join=ABCD`, { headers: { Host: host, Accept: 'text/html' } }, res => {
+      let body = '';
+      res.setEncoding('utf8');
+      res.on('data', chunk => (body += chunk));
+      res.on('end', () => resolve(body));
+    });
+    get.on('error', reject).end();
+  });
+
+it('ignores a Host header that is not a plain host name', async () => {
+  const staticDir = mkdtempSync(joinPath(tmpdir(), 'lastcard-'));
+  writeFileSync(
+    joinPath(staticDir, 'index.html'),
+    '<meta property="og:url" content="/" /><meta property="og:image" content="/og-image.png" />',
+  );
+  await restartWith({ staticDir });
+  for (const host of ['evil.example"><script>alert(1)</script>', 'evil.example/$&', 'evil example']) {
+    const page = await pageWithHost(host);
+    expect(page).not.toContain('evil');
+    expect(page).toContain('<meta property="og:image" content="/og-image.png" />');
+  }
 });
 
 it('keeps relative preview addresses when the host is unknown', () => {
