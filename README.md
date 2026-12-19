@@ -25,6 +25,7 @@ All off by default; the host picks them before the round, and the table's **Rule
 - **Stack +2 and +4:** answer a +2 with a +2, or a +4 with a +4. The total keeps growing until someone can't stack, and they draw it all. A player with nothing to stack draws automatically after a short wait.
 - **Draw until you match:** with no playable card, keep drawing until one fits. Then play it, or keep it and draw again.
 - **Jump in:** when a card lands, anyone holding the identical card (same kind, color and value) has 1.5 s to play it out of turn, even on their own card. Play carries on from the jumper, and the card's effect counts from them: a skip skips the player after the jumper. Jumping in on a +2 spares the player who was about to draw; with Stack on, the totals add up instead. Wilds and +4s can't be jumped in on. Bots jump in too.
+- **Challenge:** the victim of a +4 may challenge it instead of drawing. If the player held a card they could have played instead (same color, number or symbol; wilds aside), the bluff is caught and they draw the cards; if not, the challenger draws them plus 2. Either way the chosen color stays and play passes to the player after the victim. With Stack on, only a victim with no +4 to answer can challenge, and the challenge judges the player who started the chain, against the stack's whole total. Bots challenge 65% of the time, and play a +4 they could have held back half the time.
 
 ## Running it
 

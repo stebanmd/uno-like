@@ -33,7 +33,7 @@ export function skippedSeat(prev: GameView | null, next: GameView): number | nul
 
 export interface Shout {
   seat: number;
-  mark: '1' | '!';
+  mark: '1' | '!' | 'challenge';
 }
 
 export function shoutToShow(prev: GameView | null, next: GameView): Shout | null {
@@ -41,7 +41,19 @@ export function shoutToShow(prev: GameView | null, next: GameView): Shout | null
   if (!prev || !action || JSON.stringify(action) === JSON.stringify(prev.lastAction)) return null;
   if (action.move === 'callLast') return { seat: action.seat, mark: '1' };
   if (action.move === 'catch') return { seat: action.seat, mark: '!' };
+  if (action.move === 'challenge') return { seat: action.seat, mark: 'challenge' };
   return null;
+}
+
+export interface ChallengeOutcome {
+  seat: number;
+  bluff: boolean;
+}
+
+export function challengeOutcome(prev: GameView | null, next: GameView): ChallengeOutcome | null {
+  const action = next.lastAction;
+  if (shoutToShow(prev, next)?.mark !== 'challenge') return null;
+  return { seat: action!.target!, bluff: action!.bluff! };
 }
 
 export function momentOf(prev: GameView | null, next: GameView, you: number): Moment | null {
@@ -52,7 +64,9 @@ export function momentOf(prev: GameView | null, next: GameView, you: number): Mo
     const mostDrawn = Math.max(0, ...draws.map(d => d.count));
     return { type: 'play', kind: play.card.kind, draws: mostDrawn, reveal: revealedColor(prev, next, you) !== null };
   }
-  if (shoutToShow(prev, next)?.mark === '!') return { type: 'catch' };
+  const shout = shoutToShow(prev, next)?.mark;
+  if (shout === '!') return { type: 'catch' };
+  if (shout === 'challenge') return { type: 'challenge', count: next.lastAction!.count! };
   if (next.lastAction?.move === 'draw' && draws.length > 0) return { type: 'draw', count: draws[0].count };
   return null;
 }

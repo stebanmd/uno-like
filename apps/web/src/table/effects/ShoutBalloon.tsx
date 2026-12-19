@@ -1,4 +1,5 @@
 import type { CSSProperties } from 'react';
+import { ChallengeIcon } from '../ChallengeIcon';
 import styles from './ShoutBalloon.module.css';
 
 interface Props {
@@ -17,7 +18,7 @@ export function ShoutBalloon({ mark, delay = 0, onDone }: Props) {
       data-testid="shout"
       onAnimationEnd={e => e.target === e.currentTarget && onDone()}
     >
-      {mark}
+      {mark === 'challenge' ? <ChallengeIcon /> : mark}
     </div>
   );
 }

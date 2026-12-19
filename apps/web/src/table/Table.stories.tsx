@@ -127,6 +127,25 @@ export const CatchAvailable: Story = {
   },
 };
 
+const wild4 = card('wild4', null);
+export const ChallengeAvailable: Story = {
+  args: {
+    room: makeRoom({
+      top: wild4,
+      color: 'green',
+      turn: 0,
+      pendingDraw: 4,
+      canDraw: true,
+      canChallenge: true,
+      lastAction: { seat: 3, move: 'play', card: wild4 },
+    }),
+  },
+  play: async ({ args, canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole('button', { name: 'Challenge' }));
+    await expect(args.actions.move).toHaveBeenCalledWith({ type: 'challenge' });
+  },
+};
+
 const blue2 = card('draw2', 'blue');
 export const AStackComesYourWay: Story = {
   args: {
@@ -160,7 +179,7 @@ export const SeeNoHouseRules: Story = {
 };
 
 export const SeeTheActiveHouseRules: Story = {
-  args: { room: makeRoom({}, { rules: { stacking: true, drawUntilMatch: false, jumpIn: false } }) },
+  args: { room: makeRoom({}, { rules: { stacking: true, drawUntilMatch: false, jumpIn: false, challenge: false } }) },
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole('button', { name: 'House rules' }));
     const dialog = within(await canvas.findByRole('dialog', { name: 'House rules' }));

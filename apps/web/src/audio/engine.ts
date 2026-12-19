@@ -204,6 +204,43 @@ function womp(g: Graph, at: number): void {
   }
 }
 
+function bell(g: Graph, at: number): void {
+  for (const start of [0, 0.22])
+    for (const [ratio, peak, length] of [
+      [1, 0.2, 1.1],
+      [2.76, 0.1, 0.7],
+      [5.4, 0.06, 0.4],
+      [8.9, 0.03, 0.25],
+    ])
+      tone(g, g.sfx, 'sine', 820 * ratio, at + start, length, peak);
+}
+
+function sparkle(g: Graph, at: number): void {
+  [84, 88, 91, 96, 100].forEach((note, i) => tone(g, g.sfx, 'sine', midiToHz(note), at + i * 0.07, 0.35, 0.12));
+  for (const note of [96, 100, 103]) tone(g, g.sfx, 'triangle', midiToHz(note), at + 0.4, 0.6, 0.06);
+}
+
+function sadTrombone(g: Graph, at: number): void {
+  for (const [start, from, to, length] of [
+    [0, 330, 311, 0.28],
+    [0.3, 311, 294, 0.28],
+    [0.6, 294, 277, 0.28],
+    [0.9, 277, 200, 0.75],
+  ]) {
+    const osc = g.ctx.createOscillator();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(from, at + start);
+    osc.frequency.exponentialRampToValueAtTime(to, at + start + length * 0.9);
+    const muffle = g.ctx.createBiquadFilter();
+    muffle.type = 'lowpass';
+    muffle.frequency.value = 1400;
+    osc.connect(muffle);
+    muffle.connect(envelope(g, g.sfx, at + start, length, 0.16));
+    osc.start(at + start);
+    osc.stop(at + start + length + 0.05);
+  }
+}
+
 function alarm(g: Graph, at: number): void {
   for (const start of [0, 0.26]) {
     tone(g, g.sfx, 'square', 660, at + start, 0.11, 0.12);
@@ -319,6 +356,9 @@ export function playSfx(kind: Sfx, delayMs = 0, durationMs = JUMP_IN_MS): void {
   if (kind === 'reverse') return swoosh(graph, at);
   if (kind === 'cancel') return womp(graph, at);
   if (kind === 'cardsFall') return cardsFall(graph, at);
+  if (kind === 'challenge') return bell(graph, at);
+  if (kind === 'challengeWon') return sparkle(graph, at);
+  if (kind === 'challengeLost') return sadTrombone(graph, at);
   if (kind === 'skip') {
     if (skipClip) sample(graph, skipClip, at);
     return;

@@ -92,6 +92,33 @@ it('stays quiet when you call last card', () => expect(turnSound(quiet, shouted(
 it('blows the whistle for any catch', () =>
   expect(turnSound(quiet, shouted({ seat: 0, move: 'catch', target: 1 }))).toEqual([{ sfx: 'whistle', delayMs: 0 }]));
 
+const challenged = (bluff: boolean, counts: number[]): RoomView =>
+  ({
+    you: 0,
+    phase: 'playing',
+    game: {
+      turn: 2,
+      top: opening,
+      counts,
+      winner: null,
+      lastAction: { seat: 1, move: 'challenge', target: 0, bluff, count: 4 },
+    } as GameView,
+  }) as RoomView;
+
+describe('challenge', () => {
+  const times = timeline({ type: 'challenge', count: 4 });
+
+  it('rings the bell, then sparkles when the bluff is caught', () =>
+    expect(turnSound(view(1), challenged(true, [9, 5, 5, 5]))).toEqual([
+      { sfx: 'challenge', delayMs: 0 },
+      { sfx: 'challengeWon', delayMs: times.resultAt },
+      { sfx: 'tick', delayMs: times.endsAt },
+    ]));
+
+  it('plays the sad trombone when there was no bluff', () =>
+    expect(turnSound(view(1), challenged(false, [5, 9, 5, 5]))).toContainEqual({ sfx: 'challengeLost', delayMs: times.resultAt }));
+});
+
 const ended = (winner: number, phase: Phase = 'finished'): RoomView =>
   ({ you: 0, phase, game: { turn: 1, winner, top: opening, counts: [5, 5, 5, 5], lastAction: passed } as GameView }) as RoomView;
 

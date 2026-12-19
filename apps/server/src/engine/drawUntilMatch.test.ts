@@ -20,7 +20,9 @@ const stateWith = (drawPile: ReturnType<typeof card>[], overrides: Partial<GameS
 
 describe('draw until you match', () => {
   it('starts with the rule from the room', () => {
-    expect(createGame(4, mulberry32(1), { stacking: false, drawUntilMatch: true, jumpIn: false }).drawUntilMatch).toBe(true);
+    expect(createGame(4, mulberry32(1), { stacking: false, drawUntilMatch: true, jumpIn: false, challenge: false }).drawUntilMatch).toBe(
+      true,
+    );
     expect(createGame(4, mulberry32(1)).drawUntilMatch).toBe(false);
   });
 
@@ -72,7 +74,9 @@ describe('draw until you match', () => {
   });
 
   it('still draws a single card when the rule is off', () => {
-    const s = draw(stateWith([card('number', 'green', 9), card('number', 'red', 1)], { drawUntilMatch: false, jumpIn: false }));
+    const s = draw(
+      stateWith([card('number', 'green', 9), card('number', 'red', 1)], { drawUntilMatch: false, jumpIn: false, challenge: false }),
+    );
     expect(s.hands[0]).toHaveLength(3);
   });
 });

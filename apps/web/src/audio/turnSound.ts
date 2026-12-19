@@ -12,7 +12,10 @@ export type Sfx =
   | 'defeat'
   | 'cancel'
   | 'cardsFall'
-  | 'jumpIn';
+  | 'jumpIn'
+  | 'challenge'
+  | 'challengeWon'
+  | 'challengeLost';
 interface Cue {
   sfx: Sfx;
   delayMs: number;
@@ -33,8 +36,13 @@ export function turnSound(prev: RoomView | null, next: RoomView): Cue[] {
   if (roundStarting) return yourTurn ? [{ sfx: 'yourTurn', delayMs: settled }] : [];
   const shout = shoutToShow(prev.game, next.game);
   if (shout?.mark === '!') return [{ sfx: 'whistle', delayMs: 0 }];
-  if (shout) return shout.seat === next.you ? [] : [{ sfx: 'lastCard', delayMs: 0 }];
+  if (shout?.mark === '1') return shout.seat === next.you ? [] : [{ sfx: 'lastCard', delayMs: 0 }];
   const cues: Cue[] = [];
+  if (shout?.mark === 'challenge')
+    cues.push(
+      { sfx: 'challenge', delayMs: 0 },
+      { sfx: next.game.lastAction!.bluff ? 'challengeWon' : 'challengeLost', delayMs: times!.resultAt! },
+    );
   if (times?.skipAt != null) cues.push({ sfx: 'skip', delayMs: times.skipAt });
   if (times?.spinAt != null) cues.push({ sfx: 'reverse', delayMs: times.spinAt });
   const turnMoved = prev.game!.turn !== next.game.turn;

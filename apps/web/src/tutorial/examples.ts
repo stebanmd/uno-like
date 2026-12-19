@@ -131,6 +131,52 @@ export const youJumpIn = [
 
 export const youJumpInTaps: Tap[] = [{ step: 1, at: 900, label: `Jump in with ${cardLabel(twinBlue2)}` }];
 
+const botWild4 = card('wild4', null);
+export const youCatchABluff = [
+  makeRoom({
+    hand: nothingToPlay,
+    top: botWild4,
+    color: 'green',
+    turn: 0,
+    counts: [3, 6, 6, 5],
+    pendingDraw: 4,
+    canDraw: true,
+    canChallenge: true,
+    lastAction: { seat: 3, move: 'play', card: botWild4 },
+  }),
+  makeRoom({
+    hand: nothingToPlay,
+    top: botWild4,
+    color: 'green',
+    turn: 1,
+    counts: [3, 6, 6, 9],
+    lastAction: { seat: 0, move: 'challenge', target: 3, bluff: true, count: 4 },
+  }),
+];
+
+export const youCatchABluffTaps: Tap[] = [{ step: 0, at: 900, label: 'Challenge' }];
+
+const yourWild4 = card('wild4', null);
+export const botChallengesYou = [
+  makeRoom({
+    hand: nothingToPlay,
+    top: yourWild4,
+    color: 'yellow',
+    turn: 1,
+    counts: [3, 6, 6, 6],
+    pendingDraw: 4,
+    lastAction: { seat: 0, move: 'play', card: yourWild4 },
+  }),
+  makeRoom({
+    hand: nothingToPlay,
+    top: yourWild4,
+    color: 'yellow',
+    turn: 2,
+    counts: [3, 12, 6, 6],
+    lastAction: { seat: 1, move: 'challenge', target: 0, bluff: false, count: 6 },
+  }),
+];
+
 export const EXAMPLES = {
   draw: { title: 'Drawing a card', steps: youDrawAPlayableCard },
   wild: { title: 'Wild', steps: youPlayAWild, taps: youPlayAWildTaps },

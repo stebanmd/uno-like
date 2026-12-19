@@ -8,6 +8,7 @@ it('shows only your own cards', () => {
   expect(Object.keys(v).toSorted()).toEqual([
     'canCallLast',
     'canCatch',
+    'canChallenge',
     'canDraw',
     'canPass',
     'color',

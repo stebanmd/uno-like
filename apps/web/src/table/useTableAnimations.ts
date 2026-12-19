@@ -1,6 +1,16 @@
 import { DEAL_GAP_MS, DRAW_GAP_MS, HAND_SIZE, timeline, type Card, type Color, type GameView } from '@lastcard/shared';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { centredRect, drawsToAnimate, momentOf, playToAnimate, revealedColor, shoutToShow, skippedSeat, type Shout } from './tableEvents';
+import {
+  centredRect,
+  challengeOutcome,
+  drawsToAnimate,
+  momentOf,
+  playToAnimate,
+  revealedColor,
+  shoutToShow,
+  skippedSeat,
+  type Shout,
+} from './tableEvents';
 import { useForgetOnReconnect } from '../connection/useForgetOnReconnect';
 
 interface PlayFlight {
@@ -32,6 +42,12 @@ interface ShoutShown extends Shout {
 interface DrawShout {
   key: number;
   mark: string;
+  delay: number;
+}
+interface Reaction {
+  key: number;
+  seat: number;
+  bluff: boolean;
   delay: number;
 }
 interface Spin {
@@ -101,6 +117,8 @@ export function useTableAnimations(game: GameView, you: number) {
   const endShout = useCallback(() => setShout(null), []);
   const [drawShout, setDrawShout] = useState<DrawShout | null>(null);
   const endDrawShout = useCallback(() => setDrawShout(null), []);
+  const [reaction, setReaction] = useState<Reaction | null>(null);
+  const endReaction = useCallback(() => setReaction(null), []);
   const [spin, setSpin] = useState<Spin | null>(null);
   const endSpin = useCallback(() => setSpin(null), []);
   const [held, setHeld] = useState<HeldTurn | null>(null);
@@ -144,6 +162,8 @@ export function useTableAnimations(game: GameView, you: number) {
     if (times?.spinAt != null) setSpin({ key: nextKey.current++, delay: times.spinAt });
     const shouted = shoutToShow(previous, game);
     if (shouted) setShout({ ...shouted, key: nextKey.current++ });
+    const outcome = challengeOutcome(previous, game);
+    if (outcome && times?.resultAt != null) setReaction({ ...outcome, key: nextKey.current++, delay: times.resultAt });
     const dealing = moment?.type === 'deal';
     const draws = dealing ? [] : drawsToAnimate(previous, game);
     const mostDrawn = Math.max(0, ...draws.map(d => d.count));
@@ -207,6 +227,8 @@ export function useTableAnimations(game: GameView, you: number) {
     endDrawShout,
     spin,
     endSpin,
+    reaction,
+    endReaction,
     landing,
   };
 }
