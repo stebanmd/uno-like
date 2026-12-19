@@ -11,6 +11,8 @@ import {
   skipLandsOnYou,
   youCallLastCard,
   youDrawAPlayableCard,
+  youJumpIn,
+  youJumpInTaps,
 } from '../tutorial/examples';
 import { Scenario } from '../tutorial/Scenario';
 
@@ -183,6 +185,23 @@ export const ReverseByABot: Story = {
     await expect(page.getByRole('img', { name: 'Play goes counter-clockwise' })).toBeVisible();
     await expect(await page.findByText("Bot 1's turn", {}, slow)).toBeVisible();
     await waitFor(() => expect(page.getByTestId('direction')).toHaveAttribute('data-pulsing', 'false'));
+  },
+};
+
+export const YouJumpIn: Story = {
+  args: {
+    steps: youJumpIn,
+    taps: youJumpInTaps,
+  },
+  play: async ({ canvasElement }) => {
+    await pressNext(canvasElement);
+    const page = within(canvasElement);
+    await waitFor(() => expect(page.getByRole('button', { name: 'Jump in with blue 2' })).toBeVisible());
+    await expect(within(page.getByTestId('hand')).getByRole('button', { name: 'blue 2' }).className).toMatch(/playable/);
+    await new Promise(tapLands => setTimeout(tapLands, 1300));
+    await pressNext(canvasElement);
+    await waitFor(() => expect(page.queryByRole('button', { name: 'Jump in with blue 2' })).toBeNull());
+    await expect(await page.findByText("Bot 1's turn", {}, slow)).toBeVisible();
   },
 };
 

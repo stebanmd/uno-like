@@ -1,3 +1,4 @@
+import { JUMP_IN_MS } from '@lastcard/shared';
 import { loadMuted } from '../connection/identity';
 import { midiToHz, notesInWindow, TUNE, type ScheduledNote } from './tune';
 import type { Sfx } from './turnSound';
@@ -21,6 +22,7 @@ let graph: Graph | null = null;
 let skipClip: AudioBuffer | null = null;
 let defeat: AudioBuffer | null = null;
 let defeatPlaying: AudioBufferSourceNode | null = null;
+let riserPlaying: GainNode | null = null;
 let muted = loadMuted();
 let musicWanted = false;
 let pump: ReturnType<typeof setInterval> | undefined;
@@ -233,6 +235,49 @@ function cardsFall(g: Graph, at: number): void {
   rush.connect(g.sfx);
 }
 
+function riser(g: Graph, at: number, duration: number): GainNode {
+  const out = g.ctx.createGain();
+  out.connect(g.sfx);
+  tone(g, out, 'triangle', midiToHz(91), at, 0.12, 0.22);
+  tone(g, out, 'triangle', midiToHz(96), at + 0.07, 0.2, 0.18);
+  const rise = at + 0.1;
+  const end = at + duration;
+  const osc = g.ctx.createOscillator();
+  osc.type = 'sawtooth';
+  osc.frequency.setValueAtTime(330, rise);
+  osc.frequency.exponentialRampToValueAtTime(990, end);
+  const wobble = g.ctx.createOscillator();
+  wobble.frequency.setValueAtTime(6, rise);
+  wobble.frequency.linearRampToValueAtTime(18, end);
+  const depth = g.ctx.createGain();
+  depth.gain.value = 0.5;
+  const tremolo = g.ctx.createGain();
+  tremolo.gain.value = 0.5;
+  const level = g.ctx.createGain();
+  level.gain.setValueAtTime(0.0001, rise);
+  level.gain.exponentialRampToValueAtTime(0.07, rise + (end - rise) * 0.85);
+  level.gain.linearRampToValueAtTime(0, end);
+  const muffle = g.ctx.createBiquadFilter();
+  muffle.type = 'lowpass';
+  muffle.frequency.value = 1800;
+  wobble.connect(depth);
+  depth.connect(tremolo.gain);
+  osc.connect(muffle);
+  muffle.connect(tremolo);
+  tremolo.connect(level);
+  level.connect(out);
+  for (const node of [osc, wobble]) {
+    node.start(rise);
+    node.stop(end + 0.02);
+  }
+  return out;
+}
+
+export function stopJumpIn(): void {
+  riserPlaying?.disconnect();
+  riserPlaying = null;
+}
+
 export function unlockAudio(): void {
   if (graph) {
     if (graph.ctx.state !== 'running') void graph.ctx.resume();
@@ -255,7 +300,7 @@ export function setMusicOn(on: boolean): void {
   else stopMusic(graph);
 }
 
-export function playSfx(kind: Sfx, delayMs = 0): void {
+export function playSfx(kind: Sfx, delayMs = 0, durationMs = JUMP_IN_MS): void {
   if (!graph || graph.ctx.state !== 'running') return;
   const at = graph.ctx.currentTime + 0.01 + delayMs / 1000;
   if (kind === 'whistle') return whistle(graph, at);
@@ -263,6 +308,11 @@ export function playSfx(kind: Sfx, delayMs = 0): void {
   if (kind === 'defeat') {
     stopDefeat();
     if (defeat) defeatPlaying = sample(graph, defeat, at);
+    return;
+  }
+  if (kind === 'jumpIn') {
+    stopJumpIn();
+    riserPlaying = riser(graph, at, durationMs / 1000);
     return;
   }
   if (kind === 'lastCard') return alarm(graph, at);

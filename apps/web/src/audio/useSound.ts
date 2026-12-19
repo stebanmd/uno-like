@@ -2,7 +2,7 @@ import type { RoomView } from '@lastcard/shared';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { loadMuted, saveMuted } from '../connection/identity';
 import { useForgetOnReconnect } from '../connection/useForgetOnReconnect';
-import { playSfx, setMusicOn, setMuted, stopDefeat } from './engine';
+import { playSfx, setMusicOn, setMuted, stopDefeat, stopJumpIn } from './engine';
 import { turnSound } from './turnSound';
 
 const isVisible = () => document.visibilityState === 'visible';
@@ -25,7 +25,8 @@ export function useSound(room: RoomView | null) {
   useEffect(() => {
     const cues = room ? turnSound(previous.current, room) : [];
     if (room?.phase !== 'finished') stopDefeat();
-    cues.forEach(cue => playSfx(cue.sfx, cue.delayMs));
+    if (room?.jumpInMsLeft == null) stopJumpIn();
+    cues.forEach(cue => playSfx(cue.sfx, cue.delayMs, cue.durationMs));
     previous.current = room;
   }, [room]);
 

@@ -1,5 +1,5 @@
 import type { Card as CardData } from '@lastcard/shared';
-import { useEffect, useState, type CSSProperties } from 'react';
+import type { CSSProperties } from 'react';
 import { Card } from '../cards/Card';
 import { cardLabel } from '../cards/cardLabel';
 import styles from './JumpInButton.module.css';
@@ -11,12 +11,6 @@ interface Props {
 }
 
 export function JumpInButton({ card, msLeft, onJump }: Props) {
-  const [open, setOpen] = useState(true);
-  useEffect(() => {
-    const timer = setTimeout(() => setOpen(false), msLeft);
-    return () => clearTimeout(timer);
-  }, [msLeft]);
-  if (!open) return null;
   return (
     <button className={styles.jumpIn} aria-label={`Jump in with ${cardLabel(card)}`} onClick={onJump}>
       <svg className={styles.ring} viewBox="0 0 100 100" aria-hidden="true">
