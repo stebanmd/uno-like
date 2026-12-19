@@ -43,26 +43,26 @@ it('never cuts a name in the middle of an emoji', () => {
 });
 
 it('reads house rules and falls back to the standard rules', () => {
-  expect(parseRules({ stacking: true, drawUntilMatch: false, jumpIn: false, challenge: false, swapHands: false })).toEqual({
+  expect(parseRules({ stacking: true, drawUntilMatch: false, jumpIn: false, challenge: false, swapTwist: false })).toEqual({
     stacking: true,
     drawUntilMatch: false,
     jumpIn: false,
     challenge: false,
-    swapHands: false,
+    swapTwist: false,
   });
-  expect(parseRules({ stacking: false, drawUntilMatch: false, jumpIn: false, challenge: false, swapHands: false })).toEqual({
+  expect(parseRules({ stacking: false, drawUntilMatch: false, jumpIn: false, challenge: false, swapTwist: false })).toEqual({
     stacking: false,
     drawUntilMatch: false,
     jumpIn: false,
     challenge: false,
-    swapHands: false,
+    swapTwist: false,
   });
   expect(parseRules({ stacking: 'yes' })).toEqual({
     stacking: false,
     drawUntilMatch: false,
     jumpIn: false,
     challenge: false,
-    swapHands: false,
+    swapTwist: false,
   });
-  expect(parseRules(undefined)).toEqual({ stacking: false, drawUntilMatch: false, jumpIn: false, challenge: false, swapHands: false });
+  expect(parseRules(undefined)).toEqual({ stacking: false, drawUntilMatch: false, jumpIn: false, challenge: false, swapTwist: false });
 });

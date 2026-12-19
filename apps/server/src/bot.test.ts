@@ -54,7 +54,7 @@ it('bots always choose legal moves and every game ends', () => {
       drawUntilMatch: false,
       jumpIn: false,
       challenge: false,
-      swapHands: false,
+      swapTwist: false,
     });
     for (let i = 0; i < 3000 && s.winner === null; i++) {
       const r = applyMove(s, s.turn, chooseMove(gameViewFor(s, s.turn), rng), rng);
@@ -69,7 +69,7 @@ it('bots always choose legal moves and every game ends', () => {
 it('bots finish every game when drawing until they match', () => {
   for (let g = 0; g < 50; g++) {
     const rng = mulberry32(g);
-    let s = createGame(4 + (g % 3), rng, { stacking: false, drawUntilMatch: true, jumpIn: false, challenge: false, swapHands: false });
+    let s = createGame(4 + (g % 3), rng, { stacking: false, drawUntilMatch: true, jumpIn: false, challenge: false, swapTwist: false });
     for (let i = 0; i < 3000 && s.winner === null; i++) {
       const r = applyMove(s, s.turn, chooseMove(gameViewFor(s, s.turn), rng), rng);
       if (!r.ok) throw new Error(`game ${g}: ${r.error}`);

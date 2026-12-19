@@ -35,9 +35,9 @@ export interface Rules {
   drawUntilMatch: boolean;
   jumpIn: boolean;
   challenge: boolean;
-  swapHands: boolean;
+  swapTwist: boolean;
 }
-export const DEFAULT_RULES: Rules = { stacking: false, drawUntilMatch: false, jumpIn: false, challenge: false, swapHands: false };
+export const DEFAULT_RULES: Rules = { stacking: false, drawUntilMatch: false, jumpIn: false, challenge: false, swapTwist: false };
 
 export function parseRules(x: unknown): Rules {
   const given = (x ?? {}) as Record<string, unknown>;
@@ -47,7 +47,7 @@ export function parseRules(x: unknown): Rules {
     drawUntilMatch: pick('drawUntilMatch'),
     jumpIn: pick('jumpIn'),
     challenge: pick('challenge'),
-    swapHands: pick('swapHands'),
+    swapTwist: pick('swapTwist'),
   };
 }
 

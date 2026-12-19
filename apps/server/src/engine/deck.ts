@@ -2,7 +2,7 @@ import { COLORS, type Card, type CardKind, type Color } from '@lastcard/shared';
 
 export type Rng = () => number;
 
-export function createDeck(swapHands = false): Card[] {
+export function createDeck(swapTwist = false): Card[] {
   const deck: Card[] = [];
   const add = (kind: CardKind, color: Color | null, value: number | null = null) => deck.push({ id: deck.length, kind, color, value });
   for (const color of COLORS) {
@@ -11,7 +11,7 @@ export function createDeck(swapHands = false): Card[] {
       add('number', color, v);
       add('number', color, v);
     }
-    for (const kind of swapHands ? (['skip', 'reverse', 'draw2', 'swap', 'twist'] as const) : (['skip', 'reverse', 'draw2'] as const)) {
+    for (const kind of swapTwist ? (['skip', 'reverse', 'draw2', 'swap', 'twist'] as const) : (['skip', 'reverse', 'draw2'] as const)) {
       add(kind, color);
       add(kind, color);
     }
