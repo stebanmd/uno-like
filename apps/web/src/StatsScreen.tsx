@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import type { CardKind } from '@lastcard/shared';
+import { playSfx } from './audio/engine';
 import styles from './landing/Landing.module.css';
 import { FloatingCards } from './landing/FloatingCards';
 import type { Rival, Stats } from './stats';
@@ -11,6 +13,7 @@ interface Props {
 }
 
 const MAX_RIVALS = 5;
+const FALL_CARDS_CODE: (CardKind | 'wins')[] = ['skip', 'number', 'reverse', 'number', 'draw2', 'draw2', 'wins'];
 
 export function StatsScreen({ stats, rivals, onBack }: Props) {
   const played = stats.wins + stats.losses;
@@ -19,9 +22,17 @@ export function StatsScreen({ stats, rivals, onBack }: Props) {
   const topWinners = sorted.filter(rival => rival.wins > 0).slice(0, MAX_RIVALS);
   const ranking = showAll ? sorted : topWinners;
   const hasMore = sorted.length > topWinners.length;
+  const [fallingProgress, setFallingProgress] = useState(0);
+  const fallen = fallingProgress === FALL_CARDS_CODE.length;
+  const press = (step: CardKind | 'wins') => {
+    if (fallen) return;
+    const next = step === FALL_CARDS_CODE[fallingProgress] ? fallingProgress + 1 : step === FALL_CARDS_CODE[0] ? 1 : 0;
+    if (next === FALL_CARDS_CODE.length) playSfx('cardsFall');
+    setFallingProgress(next);
+  };
   return (
     <main className={styles.landing}>
-      <FloatingCards />
+      <FloatingCards onCardClick={card => press(card.kind)} fallen={fallen} />
       <LeaveButton onClick={onBack} stuck />
       <div className={styles.panel}>
         <h1 className={styles.statsTitle}>Your record</h1>
@@ -33,7 +44,8 @@ export function StatsScreen({ stats, rivals, onBack }: Props) {
               <dt>Played</dt>
               <dd>{played}</dd>
             </div>
-            <div data-kind="wins">
+            {/* oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- hidden pointer-only easter egg */}
+            <div data-kind="wins" onClick={() => press('wins')}>
               <dt>Wins</dt>
               <dd>{stats.wins}</dd>
             </div>

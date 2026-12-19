@@ -6,6 +6,8 @@ const LOOKAHEAD_S = 0.12;
 const PUMP_MS = 25;
 const FADE_S = 1;
 const MUSIC_LEVEL = 0.35;
+// in step with the slowest `fall` in FloatingCards.module.css: the +2's 0.15s lag plus its 1.2s fall
+const CARDS_FALL_S = 1.35;
 
 interface Graph {
   ctx: AudioContext;
@@ -207,6 +209,30 @@ function alarm(g: Graph, at: number): void {
   }
 }
 
+function noiseThrough(g: Graph, filter: BiquadFilterType, hz: number, at: number, duration: number): BiquadFilterNode {
+  const src = g.ctx.createBufferSource();
+  src.buffer = g.noise;
+  src.loop = true;
+  const shape = g.ctx.createBiquadFilter();
+  shape.type = filter;
+  shape.frequency.setValueAtTime(hz, at);
+  src.connect(shape);
+  src.start(at);
+  src.stop(at + duration + 0.02);
+  return shape;
+}
+
+function cardsFall(g: Graph, at: number): void {
+  const air = noiseThrough(g, 'bandpass', 2600, at, CARDS_FALL_S);
+  air.frequency.exponentialRampToValueAtTime(500, at + CARDS_FALL_S);
+  const rush = g.ctx.createGain();
+  rush.gain.setValueAtTime(0.0001, at);
+  rush.gain.exponentialRampToValueAtTime(0.12, at + CARDS_FALL_S * 0.6);
+  rush.gain.linearRampToValueAtTime(0, at + CARDS_FALL_S);
+  air.connect(rush);
+  rush.connect(g.sfx);
+}
+
 export function unlockAudio(): void {
   if (graph) {
     if (graph.ctx.state !== 'running') void graph.ctx.resume();
@@ -242,6 +268,7 @@ export function playSfx(kind: Sfx, delayMs = 0): void {
   if (kind === 'lastCard') return alarm(graph, at);
   if (kind === 'reverse') return swoosh(graph, at);
   if (kind === 'cancel') return womp(graph, at);
+  if (kind === 'cardsFall') return cardsFall(graph, at);
   if (kind === 'skip') {
     if (skipClip) sample(graph, skipClip, at);
     return;
