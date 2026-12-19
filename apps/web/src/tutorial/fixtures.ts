@@ -47,7 +47,7 @@ export function makeRoom(game: Partial<GameView> = {}, overrides: Partial<RoomVi
     hostSeat: 0,
     seats: seats(players),
     phase: 'playing',
-    rules: { stacking: false, drawUntilMatch: false, jumpIn: false, challenge: false, swapHands: false },
+    rules: { stacking: false, drawUntilMatch: false, jumpIn: false, challenge: false, swapTwist: false },
     game: makeGame(game, players),
     turnEndsAt: null,
     turnMsLeft: null,

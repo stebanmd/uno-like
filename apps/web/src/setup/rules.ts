@@ -34,7 +34,7 @@ export const HOUSE_RULES: HouseRule[] = [
       'Hit by a +4? Challenge it. If they held a card they could have played instead (wilds aside), they draw the cards. If not, you draw them plus 2.',
   },
   {
-    key: 'swapHands',
+    key: 'swapTwist',
     name: "Swap 'n Twist",
     label: "Swap 'n Twist",
     description:

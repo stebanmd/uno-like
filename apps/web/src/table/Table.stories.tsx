@@ -211,7 +211,7 @@ export const SeeNoHouseRules: Story = {
 };
 
 export const SeeTheActiveHouseRules: Story = {
-  args: { room: makeRoom({}, { rules: { stacking: true, drawUntilMatch: false, jumpIn: false, challenge: false, swapHands: false } }) },
+  args: { room: makeRoom({}, { rules: { stacking: true, drawUntilMatch: false, jumpIn: false, challenge: false, swapTwist: false } }) },
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole('button', { name: 'House rules' }));
     const dialog = within(await canvas.findByRole('dialog', { name: 'House rules' }));

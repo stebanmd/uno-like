@@ -21,7 +21,7 @@ const stateWith = (drawPile: ReturnType<typeof card>[], overrides: Partial<GameS
 describe('draw until you match', () => {
   it('starts with the rule from the room', () => {
     expect(
-      createGame(4, mulberry32(1), { stacking: false, drawUntilMatch: true, jumpIn: false, challenge: false, swapHands: false })
+      createGame(4, mulberry32(1), { stacking: false, drawUntilMatch: true, jumpIn: false, challenge: false, swapTwist: false })
         .drawUntilMatch,
     ).toBe(true);
     expect(createGame(4, mulberry32(1)).drawUntilMatch).toBe(false);

@@ -21,7 +21,7 @@ Before writing any code, ask the user, and wait for the answers:
 2. **The icon for the rule tile:** what it shows. Make a mock first and get it approved.
 3. **Sound effects:** whether the rule needs one, and when it plays. Offer a mock with a few options to listen to.
 
-Then follow an existing rule through each step: `stacking`, `drawUntilMatch` or `jumpIn` for a rule that changes play, `challenge` for a new move and a corner button, `swapHands` for new cards and a control on the seats.
+Then follow an existing rule through each step: `stacking`, `drawUntilMatch` or `jumpIn` for a rule that changes play, `challenge` for a new move and a corner button, `swapTwist` for new cards and a control on the seats.
 
 1. **Shared:** add the flag to `Rules`, `DEFAULT_RULES` and `parseRules` in `packages/shared/src/index.ts`. Add any new `Move`, `GameView` or `RoomView` field there, and any timing constant in `timing.ts`.
 2. **Engine:** add the flag to `GameState` and copy it in `createGame`, then change `legalMoves` and `applyMove` in `engine/game.ts`. Add the default to `makeState` in `engine/testUtils.ts`, and expose new data in `engine/view.ts`.

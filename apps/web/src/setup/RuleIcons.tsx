@@ -60,7 +60,7 @@ export const RULE_ICONS: Record<keyof Rules, ReactNode> = {
       <ChallengeIcon />
     </span>
   ),
-  swapHands: (
+  swapTwist: (
     <span className={`${styles.icon} ${styles.swap}`}>
       <Fan cards={[greenSwap, redTwist]} tilt={34} step={4} />
     </span>

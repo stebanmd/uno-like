@@ -24,7 +24,7 @@ export interface GameState {
 }
 
 export function createGame(seatCount: number, rng: Rng = Math.random, rules: Rules = DEFAULT_RULES): GameState {
-  let pile = shuffle(createDeck(rules.swapHands), rng);
+  let pile = shuffle(createDeck(rules.swapTwist), rng);
   const hands = Array.from({ length: seatCount }, () => pile.splice(0, HAND_SIZE));
   while (pile[0].kind !== 'number') pile = shuffle(pile, rng);
   const first = pile.shift()!;

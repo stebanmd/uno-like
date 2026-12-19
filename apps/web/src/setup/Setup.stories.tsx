@@ -7,7 +7,7 @@ const meta = {
   component: Setup,
   args: {
     mode: 'solo',
-    initialRules: { stacking: false, drawUntilMatch: false, jumpIn: false, challenge: false, swapHands: false },
+    initialRules: { stacking: false, drawUntilMatch: false, jumpIn: false, challenge: false, swapTwist: false },
     onConfirm: fn(),
     onBack: fn(),
   },
@@ -23,7 +23,7 @@ export const PlaySolo: Story = {
     await userEvent.click(stacking);
     await userEvent.click(canvas.getByRole('button', { name: 'Start game' }));
     await expect(args.onConfirm).toHaveBeenCalledWith(
-      { stacking: true, drawUntilMatch: false, jumpIn: false, challenge: false, swapHands: false },
+      { stacking: true, drawUntilMatch: false, jumpIn: false, challenge: false, swapTwist: false },
       3,
     );
   },
@@ -35,21 +35,21 @@ export const ChooseOpponents: Story = {
     await userEvent.click(canvas.getByRole('radio', { name: '7' }));
     await userEvent.click(canvas.getByRole('button', { name: 'Start game' }));
     await expect(args.onConfirm).toHaveBeenCalledWith(
-      { stacking: false, drawUntilMatch: false, jumpIn: false, challenge: false, swapHands: false },
+      { stacking: false, drawUntilMatch: false, jumpIn: false, challenge: false, swapTwist: false },
       7,
     );
   },
 };
 
 export const CreateARoom: Story = {
-  args: { mode: 'room', initialRules: { stacking: true, drawUntilMatch: false, jumpIn: false, challenge: false, swapHands: false } },
+  args: { mode: 'room', initialRules: { stacking: true, drawUntilMatch: false, jumpIn: false, challenge: false, swapTwist: false } },
   play: async ({ canvas, args }) => {
     await expect(canvas.getByRole('switch', { name: 'Stack +2 and +4' })).toBeChecked();
     await userEvent.click(canvas.getByRole('button', { name: 'Leave' }));
     await expect(args.onBack).toHaveBeenCalled();
     await userEvent.click(canvas.getByRole('button', { name: 'Create room' }));
     await expect(args.onConfirm).toHaveBeenCalledWith(
-      { stacking: true, drawUntilMatch: false, jumpIn: false, challenge: false, swapHands: false },
+      { stacking: true, drawUntilMatch: false, jumpIn: false, challenge: false, swapTwist: false },
       3,
     );
     await expect(canvas.queryByRole('radio', { name: '3' })).not.toBeInTheDocument();
@@ -63,7 +63,7 @@ export const DrawUntilYouMatch: Story = {
     await userEvent.click(rule);
     await userEvent.click(canvas.getByRole('button', { name: 'Start game' }));
     await expect(args.onConfirm).toHaveBeenCalledWith(
-      { stacking: false, drawUntilMatch: true, jumpIn: false, challenge: false, swapHands: false },
+      { stacking: false, drawUntilMatch: true, jumpIn: false, challenge: false, swapTwist: false },
       3,
     );
   },
