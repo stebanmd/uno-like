@@ -13,11 +13,13 @@ export const COUNTDOWN_MS = 4000;
 export const COUNTDOWN_STEP_MS = 1000;
 export const JUMP_IN_MS = 1500;
 export const FORCED_DRAW_MS = 2 * JUMP_IN_MS;
+export const CHALLENGE_RESULT_MS = 1100;
 
 export type Moment =
   | { type: 'deal'; seats: number }
   | { type: 'draw'; count?: number }
   | { type: 'catch' }
+  | { type: 'challenge'; count: number }
   | { type: 'play'; kind: CardKind; draws: number; reveal: boolean };
 
 export interface Timeline {
@@ -26,6 +28,7 @@ export interface Timeline {
   spinAt: number | null;
   victimAt: number | null;
   drawShoutAt: number | null;
+  resultAt: number | null;
   drawsAt: number;
   endsAt: number;
 }
@@ -33,7 +36,7 @@ export interface Timeline {
 const flightsEnd = (start: number, count: number, gap: number) => start + Math.max(0, count - 1) * gap + FLIGHT_MS;
 
 export function timeline(moment: Moment): Timeline {
-  const quiet = { revealAt: null, skipAt: null, spinAt: null, victimAt: null, drawShoutAt: null };
+  const quiet = { revealAt: null, skipAt: null, spinAt: null, victimAt: null, drawShoutAt: null, resultAt: null };
   switch (moment.type) {
     case 'deal':
       return { ...quiet, drawsAt: 0, endsAt: flightsEnd(0, moment.seats * HAND_SIZE, DEAL_GAP_MS) };
@@ -41,6 +44,16 @@ export function timeline(moment: Moment): Timeline {
       return { ...quiet, drawsAt: 0, endsAt: flightsEnd(0, moment.count ?? 1, DRAW_GAP_MS) };
     case 'catch':
       return { ...quiet, drawShoutAt: STEP_MS, drawsAt: 2 * STEP_MS, endsAt: flightsEnd(2 * STEP_MS, 2, DRAW_GAP_MS) };
+    case 'challenge': {
+      const drawsAt = CHALLENGE_RESULT_MS + STEP_MS;
+      return {
+        ...quiet,
+        resultAt: CHALLENGE_RESULT_MS,
+        drawShoutAt: CHALLENGE_RESULT_MS,
+        drawsAt,
+        endsAt: flightsEnd(drawsAt, moment.count, DRAW_GAP_MS),
+      };
+    }
     case 'play': {
       const landed = FLIGHT_MS;
       const revealAt = moment.reveal ? landed : null;

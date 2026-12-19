@@ -34,6 +34,7 @@ export function makeGame(overrides: Partial<GameView> = {}, players = 4): GameVi
     drawnCardId: null,
     canCallLast: false,
     canCatch: false,
+    canChallenge: false,
     ...overrides,
   };
 }
@@ -46,7 +47,7 @@ export function makeRoom(game: Partial<GameView> = {}, overrides: Partial<RoomVi
     hostSeat: 0,
     seats: seats(players),
     phase: 'playing',
-    rules: { stacking: false, drawUntilMatch: false, jumpIn: false },
+    rules: { stacking: false, drawUntilMatch: false, jumpIn: false, challenge: false },
     game: makeGame(game, players),
     turnEndsAt: null,
     turnMsLeft: null,

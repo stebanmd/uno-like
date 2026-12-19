@@ -48,7 +48,8 @@
       const playable = buttons.filter(button => button.className.includes('playable'));
       const card = drawn ?? playable.find(button => !/wild/.test(label(button))) ?? playable[0];
       const myTurn = /Your turn|or draw|Draw \d/.test(document.body.innerText);
-      const action = color ?? card ?? (myTurn ? find(/^Draw a card|^Pass$/) : undefined);
+      const challenge = Math.random() < 0.5 ? find(/^Challenge$/) : undefined;
+      const action = color ?? card ?? challenge ?? (myTurn ? find(/^Draw (a card|\d+ cards)$|^Pass$/) : undefined);
       if (!action) return;
       note(`${color ? 'COLOR' : card ? 'PLAY' : 'ACT'} ${label(action)}`);
       action.click();

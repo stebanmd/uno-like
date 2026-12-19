@@ -421,7 +421,7 @@ it('tells players how long the turn has left, so their own clocks do not matter'
 });
 
 function stackingRoom(log: RoomOptions['log']): Room {
-  const room = new Room('ABCD', { ...opts, rules: { stacking: true, drawUntilMatch: false, jumpIn: false }, log });
+  const room = new Room('ABCD', { ...opts, rules: { stacking: true, drawUntilMatch: false, jumpIn: false, challenge: false }, log });
   room.join('p1', 'Ana');
   while (room.seats.length < 4) room.addBot('p1');
   return room;
@@ -430,8 +430,8 @@ function stackingRoom(log: RoomOptions['log']): Room {
 describe('house rules', () => {
   it('shows the room rules to every player', () => {
     const room = stackingRoom(undefined);
-    expect(room.viewFor('p1').rules).toEqual({ stacking: true, drawUntilMatch: false, jumpIn: false });
-    expect(new Room('EFGH', opts).viewFor('p1').rules).toEqual({ stacking: false, drawUntilMatch: false, jumpIn: false });
+    expect(room.viewFor('p1').rules).toEqual({ stacking: true, drawUntilMatch: false, jumpIn: false, challenge: false });
+    expect(new Room('EFGH', opts).viewFor('p1').rules).toEqual({ stacking: false, drawUntilMatch: false, jumpIn: false, challenge: false });
     room.dispose();
   });
 
@@ -441,7 +441,7 @@ describe('house rules', () => {
     room.start('p1');
     expect(room.game!.stacking).toBe(true);
     expect(log).toHaveBeenCalledWith(
-      expect.objectContaining({ type: 'start', rules: { stacking: true, drawUntilMatch: false, jumpIn: false } }),
+      expect.objectContaining({ type: 'start', rules: { stacking: true, drawUntilMatch: false, jumpIn: false, challenge: false } }),
     );
     room.dispose();
   });
@@ -463,7 +463,7 @@ describe('house rules', () => {
 });
 
 function drawingRoom(log?: RoomOptions['log']): Room {
-  const room = new Room('ABCD', { ...opts, rules: { stacking: false, drawUntilMatch: true, jumpIn: false }, log });
+  const room = new Room('ABCD', { ...opts, rules: { stacking: false, drawUntilMatch: true, jumpIn: false, challenge: false }, log });
   room.join('p1', 'Ana');
   while (room.seats.length < 4) room.addBot('p1');
   room.start('p1');
@@ -501,7 +501,7 @@ describe('draw until you match', () => {
 function jumpInRoom(ids: string[], botRoll?: number): Room {
   let started = false;
   const rng = () => (started && botRoll !== undefined ? botRoll : Math.random());
-  const room = new Room('ABCD', { ...opts, rules: { stacking: false, drawUntilMatch: false, jumpIn: true }, rng });
+  const room = new Room('ABCD', { ...opts, rules: { stacking: false, drawUntilMatch: false, jumpIn: true, challenge: false }, rng });
   ids.forEach((id, i) => room.join(id, NAMES[i]));
   while (room.seats.length < 4) room.addBot(ids[0]);
   room.start('p1');
@@ -587,7 +587,7 @@ describe('jump in', () => {
 
 describe('a stacked draw the victim cannot answer', () => {
   it('is drawn on their own after a while', () => {
-    const room = new Room('ABCD', { ...opts, rules: { stacking: true, drawUntilMatch: false, jumpIn: false } });
+    const room = new Room('ABCD', { ...opts, rules: { stacking: true, drawUntilMatch: false, jumpIn: false, challenge: false } });
     ['p1', 'p2', 'p3', 'p4'].forEach((id, i) => room.join(id, NAMES[i]));
     room.start('p1');
     const plus2 = card('draw2', 'blue');
@@ -599,7 +599,7 @@ describe('a stacked draw the victim cannot answer', () => {
   });
 
   it('waits for a victim who can stack', () => {
-    const room = new Room('ABCD', { ...opts, rules: { stacking: true, drawUntilMatch: false, jumpIn: false } });
+    const room = new Room('ABCD', { ...opts, rules: { stacking: true, drawUntilMatch: false, jumpIn: false, challenge: false } });
     ['p1', 'p2', 'p3', 'p4'].forEach((id, i) => room.join(id, NAMES[i]));
     room.start('p1');
     const plus2 = card('draw2', 'blue');
@@ -616,10 +616,52 @@ describe('a stacked draw the victim cannot answer', () => {
 });
 
 it('plays a whole round with jump in and stacking on', () => {
-  const room = new Room('ABCD', { ...opts, rules: { stacking: true, drawUntilMatch: false, jumpIn: true } });
+  const room = new Room('ABCD', { ...opts, rules: { stacking: true, drawUntilMatch: false, jumpIn: true, challenge: false } });
   room.join('p1', 'Ana');
   room.start('p1', 3);
   playUntilFinished(room);
   expect(room.phase).toBe('finished');
   room.dispose();
+});
+
+describe('challenge', () => {
+  const challengeRules = { stacking: false, drawUntilMatch: false, jumpIn: false, challenge: true };
+
+  it('gives the victim of a +4 their whole turn to challenge', () => {
+    const room = new Room('ABCD', { ...opts, rules: challengeRules });
+    ['p1', 'p2', 'p3', 'p4'].forEach((id, i) => room.join(id, NAMES[i]));
+    room.start('p1');
+    const wild4 = card('wild4', null);
+    room.game = makeState({ challenge: true, hands: [[wild4, red(1), red(5)], [red(2)], [red(3)], [red(4)]] });
+    room.move('p1', { type: 'play', cardId: wild4.id, chosenColor: 'blue' });
+    vi.advanceTimersByTime(5000);
+    expect(room.game!.pendingDraw).toBe(4);
+    expect(room.move('p2', { type: 'challenge' })).toEqual({ ok: true });
+    expect(room.game!.hands[0]).toHaveLength(6);
+    room.dispose();
+  });
+
+  it('lets a bot challenge on its turn', () => {
+    let started = false;
+    const room = new Room('ABCD', { ...opts, rules: challengeRules, rng: () => (started ? 0 : Math.random()) });
+    room.join('p1', 'Ana');
+    room.start('p1', 3);
+    started = true;
+    const wild4 = card('wild4', null);
+    room.game = makeState({ challenge: true, hands: [[wild4, red(1), red(5)], [red(2)], [red(3)], [red(4)]] });
+    room.move('p1', { type: 'play', cardId: wild4.id, chosenColor: 'blue' });
+    vi.advanceTimersByTime(5000);
+    expect(room.game!.hands[0]).toHaveLength(6);
+    expect(room.game!.hands[1]).toHaveLength(1);
+    room.dispose();
+  });
+
+  it('plays a whole round with every rule on', () => {
+    const room = new Room('ABCD', { ...opts, rules: { stacking: true, drawUntilMatch: true, jumpIn: true, challenge: true } });
+    room.join('p1', 'Ana');
+    room.start('p1', 3);
+    playUntilFinished(room);
+    expect(room.phase).toBe('finished');
+    room.dispose();
+  });
 });

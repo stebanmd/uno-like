@@ -33,6 +33,7 @@ export function isMove(x: unknown): x is Move {
     case 'pass':
     case 'callLast':
     case 'catch':
+    case 'challenge':
       return true;
     default:
       return false;

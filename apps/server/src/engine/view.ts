@@ -22,5 +22,6 @@ export function gameViewFor(state: GameState, seat: number): GameView {
     drawnCardId: state.turn === seat ? state.drawnCardId : null,
     canCallLast: can('callLast'),
     canCatch: can('catch'),
+    canChallenge: can('challenge'),
   };
 }

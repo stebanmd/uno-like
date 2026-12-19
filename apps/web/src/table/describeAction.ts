@@ -14,5 +14,11 @@ export function describeAction(action: LastAction, seats: SeatView[]): string {
       return `${who} called LAST CARD!`;
     case 'catch':
       return `${who} caught ${seats[action.target ?? -1]?.name ?? 'someone'}: +2 cards`;
+    case 'challenge': {
+      const target = seats[action.target ?? -1]?.name ?? 'someone';
+      return action.bluff
+        ? `${who} caught ${target} bluffing: ${target} draws ${action.count}`
+        : `${who} challenged ${target} and lost: +${action.count} cards`;
+    }
   }
 }

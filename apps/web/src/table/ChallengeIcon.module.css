@@ -1,0 +1,43 @@
+.icon {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+.icon pattern {
+  fill: #0b1224;
+}
+.burst {
+  fill: #fff;
+  stroke: #1d1f2e;
+  stroke-width: 3.5;
+  stroke-linejoin: round;
+}
+.spark {
+  stroke: #1d1f2e;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+}
+.glove,
+.cuff {
+  stroke: #1d1f2e;
+  stroke-width: 2.4;
+  stroke-linejoin: round;
+}
+.glove {
+  fill: var(--fill);
+}
+.cuff {
+  fill: var(--cuff);
+}
+.shine {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.75);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+.lace {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}

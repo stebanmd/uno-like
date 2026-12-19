@@ -1,6 +1,7 @@
 import { SPIN_MS, type Card as CardData, type Color, type Move, type RoomView } from '@lastcard/shared';
 import { useCallback, useState, type CSSProperties } from 'react';
 import { CatchIcon } from './CatchIcon';
+import { ChallengeIcon } from './ChallengeIcon';
 import { LastCardIcon } from './LastCardIcon';
 import { HouseRulesButton } from './HouseRulesButton';
 import { JumpInButton } from './JumpInButton';
@@ -9,6 +10,7 @@ import { Card } from '../cards/Card';
 import { cardLabel } from '../cards/cardLabel';
 import { ColorPicker } from './ColorPicker';
 import { describeAction } from './describeAction';
+import { ChallengeReaction } from './effects/ChallengeReaction';
 import { ColorReveal } from './effects/ColorReveal';
 import { FlyingCard } from './effects/FlyingCard';
 import { OpponentSeat } from './OpponentSeat';
@@ -95,6 +97,8 @@ export function Table({ room, actions, muted, onToggleMute, onLeave }: Props) {
     endDrawShout,
     spin,
     endSpin,
+    reaction,
+    endReaction,
     landing,
   } = useTableAnimations(game, room.you);
   const myTurn = turn === room.you && game.turn === room.you;
@@ -155,6 +159,9 @@ export function Table({ room, actions, muted, onToggleMute, onLeave }: Props) {
             >
               {skip?.seat === seatIndex && <SkipPulse key={skip.key} delay={skip.delay} onDone={endSkip} />}
               {shout?.seat === seatIndex && <ShoutBalloon key={shout.key} mark={shout.mark} onDone={endShout} />}
+              {reaction?.seat === seatIndex && (
+                <ChallengeReaction key={reaction.key} bluff={reaction.bluff} delay={reaction.delay} onDone={endReaction} />
+              )}
             </OpponentSeat>
           );
         })}
@@ -209,6 +216,9 @@ export function Table({ room, actions, muted, onToggleMute, onLeave }: Props) {
       <section ref={refs.me} className={styles.me}>
         {skip?.seat === room.you && <SkipPulse key={skip.key} delay={skip.delay} onDone={endSkip} />}
         {shout?.seat === room.you && <ShoutBalloon key={shout.key} mark={shout.mark} onDone={endShout} />}
+        {reaction?.seat === room.you && (
+          <ChallengeReaction key={reaction.key} bluff={reaction.bluff} delay={reaction.delay} onDone={endReaction} />
+        )}
         {room.seats[room.you]?.takenOver && room.phase === 'playing' && (
           <p className={styles.banner}>
             A bot is playing for you.{' '}
@@ -237,6 +247,15 @@ export function Table({ room, actions, muted, onToggleMute, onLeave }: Props) {
       {game.canCallLast && (
         <button className={`${styles.corner} ${styles.lastCard}`} aria-label="Last card" onClick={() => actions.move({ type: 'callLast' })}>
           <LastCardIcon />
+        </button>
+      )}
+      {game.canChallenge && (
+        <button
+          className={`${styles.corner} ${styles.challenge}`}
+          aria-label="Challenge"
+          onClick={() => actions.move({ type: 'challenge' })}
+        >
+          <ChallengeIcon />
         </button>
       )}
       {game.canCatch && (

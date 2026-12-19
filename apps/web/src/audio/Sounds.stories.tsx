@@ -27,3 +27,6 @@ export const Victory: Story = { args: { sfx: 'victory' } };
 export const Cancel: Story = { args: { sfx: 'cancel' } };
 export const CardsFall: Story = { args: { sfx: 'cardsFall' } };
 export const JumpIn: Story = { args: { sfx: 'jumpIn' } };
+export const Challenge: Story = { args: { sfx: 'challenge' } };
+export const ChallengeWon: Story = { args: { sfx: 'challengeWon' } };
+export const ChallengeLost: Story = { args: { sfx: 'challengeLost' } };

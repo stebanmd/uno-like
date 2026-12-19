@@ -1,6 +1,7 @@
 import type { Card as CardData, Rules } from '@lastcard/shared';
 import type { CSSProperties, ReactNode } from 'react';
 import { Card } from '../cards/Card';
+import { ChallengeIcon } from '../table/ChallengeIcon';
 import styles from './RuleIcons.module.css';
 
 const draw2 = (color: 'yellow' | 'blue' | 'red' | 'green'): CardData => ({ id: 0, kind: 'draw2', color, value: null });
@@ -50,6 +51,11 @@ export const RULE_ICONS: Record<keyof Rules, ReactNode> = {
         <path d="M37 17C42 4 69 0 79 28" />
         <path className={styles.head} d="M71 27L80 38L85 24Z" />
       </svg>
+    </span>
+  ),
+  challenge: (
+    <span className={`${styles.icon} ${styles.challenge}`}>
+      <ChallengeIcon />
     </span>
   ),
 };

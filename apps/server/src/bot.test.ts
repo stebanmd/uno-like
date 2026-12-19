@@ -49,7 +49,7 @@ it('bot draws the whole stack when it cannot add to it', () => {
 it('bots always choose legal moves and every game ends', () => {
   for (let g = 0; g < 200; g++) {
     const rng = mulberry32(g);
-    let s = createGame(4 + (g % 3), rng, { stacking: g % 2 === 0, drawUntilMatch: false, jumpIn: false });
+    let s = createGame(4 + (g % 3), rng, { stacking: g % 2 === 0, drawUntilMatch: false, jumpIn: false, challenge: false });
     for (let i = 0; i < 3000 && s.winner === null; i++) {
       const r = applyMove(s, s.turn, chooseMove(gameViewFor(s, s.turn), rng), rng);
       if (!r.ok) throw new Error(`game ${g}: ${r.error}`);
@@ -63,7 +63,7 @@ it('bots always choose legal moves and every game ends', () => {
 it('bots finish every game when drawing until they match', () => {
   for (let g = 0; g < 50; g++) {
     const rng = mulberry32(g);
-    let s = createGame(4 + (g % 3), rng, { stacking: false, drawUntilMatch: true, jumpIn: false });
+    let s = createGame(4 + (g % 3), rng, { stacking: false, drawUntilMatch: true, jumpIn: false, challenge: false });
     for (let i = 0; i < 3000 && s.winner === null; i++) {
       const r = applyMove(s, s.turn, chooseMove(gameViewFor(s, s.turn), rng), rng);
       if (!r.ok) throw new Error(`game ${g}: ${r.error}`);
@@ -72,4 +72,18 @@ it('bots finish every game when drawing until they match', () => {
     }
     expect(s.winner).not.toBeNull();
   }
+});
+
+describe('bluffing a +4 when challenges are on', () => {
+  const wild4 = card('wild4', null);
+  const red2 = card('number', 'red', 2);
+  const view = () => gameViewFor(makeState({ hands: [[wild4, red2, card('number', 'green', 4)], [], [], []] }), 0);
+
+  it('plays the +4 half the time though it holds a matching card', () =>
+    expect(chooseMove(view(), () => 0.4, true)).toMatchObject({ type: 'play', cardId: wild4.id }));
+
+  it('plays the matching card the other half', () =>
+    expect(chooseMove(view(), () => 0.6, true)).toEqual({ type: 'play', cardId: red2.id }));
+
+  it('never bluffs without the challenge rule', () => expect(chooseMove(view(), () => 0)).toEqual({ type: 'play', cardId: red2.id }));
 });

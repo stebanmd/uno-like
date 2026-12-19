@@ -14,6 +14,8 @@ export interface GameState {
   drawUntilMatch: boolean;
   jumpIn: boolean;
   jumpable: boolean;
+  challenge: boolean;
+  challengeable: { seat: number; bluff: boolean } | null;
   pendingDraw: number;
   saidLast: boolean[];
   catchable: number | null;
@@ -39,6 +41,8 @@ export function createGame(seatCount: number, rng: Rng = Math.random, rules: Rul
     drawUntilMatch: rules.drawUntilMatch,
     jumpIn: rules.jumpIn,
     jumpable: false,
+    challenge: rules.challenge,
+    challengeable: null,
     pendingDraw: 0,
     saidLast: hands.map(() => false),
     catchable: null,
@@ -63,7 +67,10 @@ function matches(state: GameState, card: Card): boolean {
 
 export const CARDS_GIVEN: Partial<Record<Card['kind'], number>> = { draw2: 2, wild4: 4 };
 
-export const drawsDeferred = (state: GameState, kind: Card['kind']) => state.stacking || (state.jumpIn && kind !== 'wild4');
+const CHALLENGE_PENALTY = 2;
+
+export const drawsDeferred = (state: GameState, kind: Card['kind']) =>
+  state.stacking || (state.jumpIn && kind !== 'wild4') || (state.challenge && kind === 'wild4');
 
 function stacksOn(state: GameState, card: Card): boolean {
   return state.stacking && card.kind === topCard(state).kind;
@@ -95,8 +102,10 @@ export function legalMoves(state: GameState, seat: number): Move[] {
   if (seat === state.turn) {
     const hand = state.hands[seat];
     if (state.pendingDraw > 0) {
-      for (const card of hand) if (stacksOn(state, card)) moves.push(...playMoves(card));
+      const stackable = hand.filter(card => stacksOn(state, card));
+      for (const card of stackable) moves.push(...playMoves(card));
       moves.push({ type: 'draw' });
+      if (state.challengeable && stackable.length === 0) moves.push({ type: 'challenge' });
     } else if (state.drawnCardId === null) {
       for (const card of hand) if (matches(state, card)) moves.push(...playMoves(card));
       moves.push({ type: 'draw' });
@@ -166,6 +175,8 @@ function play(state: GameState, seat: number, cardId: number, chosenColor: Color
     hand.findIndex(c => c.id === cardId),
     1,
   );
+  const startsChain = card.kind === 'wild4' && state.pendingDraw === 0;
+  if (startsChain && state.challenge) state.challengeable = { seat, bluff: hand.some(c => !isWild(c) && matches(state, c)) };
   state.discard.push(card);
   state.color = card.color ?? chosenColor!;
   state.jumpable = state.jumpIn && !isWild(card);
@@ -220,6 +231,7 @@ export function applyMove(state: GameState, seat: number, move: Move, rng: Rng =
         const count = next.pendingDraw;
         drawCards(next, seat, count, rng);
         next.pendingDraw = 0;
+        next.challengeable = null;
         next.lastAction = { seat, move: 'draw', count };
         advance(next, 1);
         break;
@@ -241,6 +253,20 @@ export function applyMove(state: GameState, seat: number, move: Move, rng: Rng =
       else next.saidLast[seat] = true;
       next.lastAction = { seat, move: 'callLast' };
       break;
+    case 'challenge': {
+      const { seat: target, bluff } = next.challengeable!;
+      const loser = bluff ? target : seat;
+      const count = next.pendingDraw + (bluff ? 0 : CHALLENGE_PENALTY);
+      drawCards(next, loser, count, rng);
+      next.catchable = null;
+      next.jumpable = false;
+      next.saidLast[loser] = false;
+      next.pendingDraw = 0;
+      next.challengeable = null;
+      next.lastAction = { seat, move: 'challenge', target, bluff, count };
+      advance(next, 1);
+      break;
+    }
     case 'catch': {
       const target = next.catchable!;
       drawCards(next, target, 2, rng);

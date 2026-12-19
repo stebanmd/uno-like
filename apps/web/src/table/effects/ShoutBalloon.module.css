@@ -32,6 +32,15 @@
 .shout[data-mark='!'] {
   color: var(--red);
 }
+.shout[data-mark='challenge'] {
+  width: 64px;
+  background: none;
+  box-shadow: none;
+  filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.45));
+}
+.shout[data-mark='challenge']::after {
+  content: none;
+}
 .shout[data-mark^='+'] {
   width: auto;
   min-width: 46px;

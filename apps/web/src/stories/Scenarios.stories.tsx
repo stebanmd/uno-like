@@ -3,6 +3,7 @@ import { expect, userEvent, waitFor, within } from 'storybook/test';
 import { card, makeRoom, num, sampleHand, yourTurn } from '../tutorial/fixtures';
 import {
   botGetsCaught,
+  botChallengesYou,
   botGetsCaughtTaps,
   youPlayAWild,
   youPlayAWildTaps,
@@ -12,6 +13,8 @@ import {
   youCallLastCard,
   youDrawAPlayableCard,
   youJumpIn,
+  youCatchABluff,
+  youCatchABluffTaps,
   youJumpInTaps,
 } from '../tutorial/examples';
 import { Scenario } from '../tutorial/Scenario';
@@ -202,6 +205,38 @@ export const YouJumpIn: Story = {
     await pressNext(canvasElement);
     await waitFor(() => expect(page.queryByRole('button', { name: 'Jump in with blue 2' })).toBeNull());
     await expect(await page.findByText("Bot 1's turn", {}, slow)).toBeVisible();
+  },
+};
+
+export const YouCatchABluff: Story = {
+  args: {
+    steps: youCatchABluff,
+    taps: youCatchABluffTaps,
+  },
+  play: async ({ canvasElement }) => {
+    const page = within(canvasElement);
+    await expect(page.getByRole('button', { name: 'Challenge' })).toBeVisible();
+    await new Promise(tapLands => setTimeout(tapLands, 1300));
+    await pressNext(canvasElement);
+    await expect(page.queryByRole('button', { name: 'Challenge' })).toBeNull();
+    await waitFor(() => expect(isVisible(shownShout(canvasElement, 'challenge'))).toBe(true));
+    const reaction = await page.findByTestId('challenge-reaction', {}, slow);
+    await expect(reaction.dataset.reaction).toBe('shake');
+    await expect(await page.findByText("Bot 1's turn", {}, slow)).toBeVisible();
+  },
+};
+
+export const BotChallengesYou: Story = {
+  args: {
+    steps: botChallengesYou,
+  },
+  play: async ({ canvasElement }) => {
+    const page = within(canvasElement);
+    await pressNext(canvasElement);
+    await waitFor(() => expect(isVisible(shownShout(canvasElement, 'challenge'))).toBe(true));
+    const reaction = await page.findByTestId('challenge-reaction', {}, slow);
+    await expect(reaction.dataset.reaction).toBe('bounce');
+    await expect(await page.findByText("Bot 2's turn", {}, slow)).toBeVisible();
   },
 };
 

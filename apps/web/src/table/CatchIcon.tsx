@@ -1,6 +1,6 @@
 import styles from './CatchIcon.module.css';
 
-const BURST =
+export const BURST =
   '56,4 61,22 74,18 76,30 93,32 79,46 92,55 80,62 86,77 69,74 65,86 54,80 44,98 38,81 25,83 27,68 10,67 18,55 10,45 22,39 12,22 31,26 34,11 45,17';
 
 export function CatchIcon() {

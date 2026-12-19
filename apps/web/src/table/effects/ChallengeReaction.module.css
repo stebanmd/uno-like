@@ -1,0 +1,125 @@
+.fear,
+.joy {
+  position: absolute;
+  z-index: 6;
+  overflow: visible;
+  pointer-events: none;
+  fill: none;
+  stroke-linecap: round;
+}
+.fear {
+  left: 50%;
+  top: -30px;
+  width: 90px;
+  height: 30px;
+  translate: -50% 0;
+  stroke: #4fb2ff;
+  stroke-width: 3.2;
+  animation: linger 1.5s ease-out forwards;
+}
+.fear path {
+  animation: quiver 120ms linear infinite alternate;
+}
+.fear path:nth-child(2) {
+  animation-delay: -60ms;
+}
+.fear path:nth-child(4) {
+  animation-delay: -40ms;
+}
+.joy {
+  left: -26px;
+  top: -26px;
+  width: 40px;
+  height: 40px;
+  stroke: var(--yellow);
+  stroke-width: 3.4;
+  animation: linger 1.3s ease-out forwards;
+}
+.joy path {
+  transform-box: fill-box;
+  transform-origin: bottom right;
+  animation: sparkle 1.3s ease-out both;
+}
+.joy path:nth-child(2n) {
+  animation-delay: 60ms;
+}
+@keyframes linger {
+  0% {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  12% {
+    opacity: 1;
+    transform: none;
+  }
+  80% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes quiver {
+  from {
+    transform: translateX(-1.5px);
+  }
+  to {
+    transform: translateX(1.5px);
+  }
+}
+@keyframes sparkle {
+  0% {
+    stroke-dasharray: 0 24;
+  }
+  25% {
+    stroke-dasharray: 24 24;
+  }
+  55%,
+  100% {
+    stroke-dasharray: 24 24;
+    transform: scale(1.12);
+  }
+}
+:has(> .fear) {
+  animation: shake 520ms ease-in-out;
+}
+:has(> .joy) {
+  animation: bounce 620ms ease-out;
+}
+@keyframes shake {
+  0%,
+  100% {
+    translate: 0;
+  }
+  15%,
+  55% {
+    translate: -6px 0;
+  }
+  35%,
+  75% {
+    translate: 6px 0;
+  }
+}
+@keyframes bounce {
+  0%,
+  100% {
+    translate: 0;
+  }
+  30% {
+    translate: 0 -14px;
+  }
+  55% {
+    translate: 0;
+  }
+  75% {
+    translate: 0 -6px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fear path,
+  .joy path,
+  :has(> .fear),
+  :has(> .joy) {
+    animation: none;
+  }
+}

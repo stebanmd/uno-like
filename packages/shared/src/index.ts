@@ -18,7 +18,8 @@ export type Move =
   | { type: 'draw' }
   | { type: 'pass' }
   | { type: 'callLast' }
-  | { type: 'catch' };
+  | { type: 'catch' }
+  | { type: 'challenge' };
 
 export interface LastAction {
   seat: number;
@@ -26,19 +27,21 @@ export interface LastAction {
   card?: Card;
   target?: number;
   count?: number;
+  bluff?: boolean;
 }
 
 export interface Rules {
   stacking: boolean;
   drawUntilMatch: boolean;
   jumpIn: boolean;
+  challenge: boolean;
 }
-export const DEFAULT_RULES: Rules = { stacking: false, drawUntilMatch: false, jumpIn: false };
+export const DEFAULT_RULES: Rules = { stacking: false, drawUntilMatch: false, jumpIn: false, challenge: false };
 
 export function parseRules(x: unknown): Rules {
   const given = (x ?? {}) as Record<string, unknown>;
   const pick = (key: keyof Rules) => (typeof given[key] === 'boolean' ? (given[key] as boolean) : DEFAULT_RULES[key]);
-  return { stacking: pick('stacking'), drawUntilMatch: pick('drawUntilMatch'), jumpIn: pick('jumpIn') };
+  return { stacking: pick('stacking'), drawUntilMatch: pick('drawUntilMatch'), jumpIn: pick('jumpIn'), challenge: pick('challenge') };
 }
 
 export interface GameView {
@@ -59,6 +62,7 @@ export interface GameView {
   drawnCardId: number | null;
   canCallLast: boolean;
   canCatch: boolean;
+  canChallenge: boolean;
 }
 
 export interface SeatView {

@@ -55,6 +55,7 @@ function handGrowthOwed(state: GameState): number {
   const action = state.lastAction;
   if (action?.move === 'draw') return action.count ?? 1;
   if (action?.move === 'catch') return 2;
+  if (action?.move === 'challenge') return action.count!;
   if (action?.move === 'play' && action.card) return cardsGiven(action, state) - 1;
   return 0;
 }
@@ -64,6 +65,7 @@ function animationsAfter(state: GameState): number {
   if (!action) return 0;
   if (action.move === 'draw') return timeline({ type: 'draw', count: action.count }).endsAt;
   if (action.move === 'catch') return timeline({ type: 'catch' }).endsAt;
+  if (action.move === 'challenge') return timeline({ type: 'challenge', count: action.count! }).endsAt;
   if (action.move !== 'play' || !action.card) return 0;
   const { kind, color } = action.card;
   return timeline({ type: 'play', kind, draws: cardsGiven(action, state), reveal: color === null }).endsAt;
@@ -216,7 +218,17 @@ export class Room {
     let game = this.game && you >= 0 ? gameViewFor(this.game, you) : null;
     if (game && !jumpInOpen) game = { ...game, jumpIn: [] };
     if (game && this.seats[you].takenOver) {
-      game = { ...game, playable: [], jumpIn: [], canDraw: false, canPass: false, drawnCardId: null, canCallLast: false, canCatch: false };
+      game = {
+        ...game,
+        playable: [],
+        jumpIn: [],
+        canDraw: false,
+        canPass: false,
+        drawnCardId: null,
+        canCallLast: false,
+        canCatch: false,
+        canChallenge: false,
+      };
     }
     return {
       code: this.code,
@@ -357,7 +369,7 @@ export class Room {
     this.botTimer = null;
     const game = this.game!;
     const seat = game.turn;
-    if (!this.apply(seat, chooseMove(gameViewFor(game, seat), this.rng)).ok) this.apply(seat, legalMoves(game, seat)[0]);
+    if (!this.apply(seat, chooseMove(gameViewFor(game, seat), this.rng, game.challenge)).ok) this.apply(seat, legalMoves(game, seat)[0]);
     this.afterChange(animationsAfter(this.game!));
   }
 
@@ -407,7 +419,7 @@ export class Room {
     if (this.forcedDrawTimer) clearTimeout(this.forcedDrawTimer);
     this.forcedDrawTimer = null;
     const seat = game.turn;
-    if (game.pendingDraw === 0 || legalMoves(game, seat).some(m => m.type === 'play')) return;
+    if (game.pendingDraw === 0 || legalMoves(game, seat).some(m => m.type === 'play' || m.type === 'challenge')) return;
     this.forcedDrawTimer = setTimeout(() => {
       this.forcedDrawTimer = null;
       if (this.apply(seat, { type: 'draw' }).ok) this.afterChange(animationsAfter(this.game!));

@@ -26,6 +26,13 @@ export const HOUSE_RULES: HouseRule[] = [
     label: 'Jump in',
     description: 'Hold the exact card just played? Jump in out of turn before the timer runs out. Play carries on from you.',
   },
+  {
+    key: 'challenge',
+    name: 'Challenge',
+    label: 'Challenge',
+    description:
+      'Hit by a +4? Challenge it. If they held a card they could have played instead (wilds aside), they draw the cards. If not, you draw them plus 2.',
+  },
 ];
 
 const RULES = 'lc.rules';
