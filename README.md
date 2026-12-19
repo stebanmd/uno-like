@@ -15,7 +15,7 @@ Before a solo game or a room, the host can turn on house rules (see below).
 - Can't play? Draw one card. If it fits you may play it, or keep it and pass.
 - **Skip** skips the next player. **Reverse** flips the direction. **Draw two** makes the next player draw 2 and lose their turn.
 - **Wild** lets you choose the color. **Wild draw four** does the same and the next player draws 4 and loses their turn.
-- **Last card:** when you play down to one card, press **LAST CARD!** before anyone catches you. Until the next player moves, any other player can press **Catch!** and you draw 2. Bots forget sometimes, and they catch you too.
+- **Last card:** when you play down to one card, press **LAST CARD!** before anyone catches you. Until the next player moves, any other player can press **Catch!** and you draw 2. When several players owe the call at once, each can be caught. Bots forget sometimes, and they catch you too.
 - First to empty their hand wins the round.
 
 ### House rules
@@ -26,7 +26,7 @@ All off by default; the host picks them before the round, and the table's **Rule
 - **Draw until you match:** with no playable card, keep drawing until one fits. Then play it, or keep it and draw again.
 - **Jump in:** when a card lands, anyone holding the identical card (same kind, color and value) has 1.5 s to play it out of turn, even on their own card. Play carries on from the jumper, and the card's effect counts from them: a skip skips the player after the jumper. Jumping in on a +2 spares the player who was about to draw; with Stack on, the totals add up instead. Wilds and +4s can't be jumped in on. Bots jump in too.
 - **Challenge:** the victim of a +4 may challenge it instead of drawing. If the player held a card they could have played instead (same color, number or symbol; wilds aside), the bluff is caught and they draw the cards; if not, the challenger draws them plus 2. Either way the chosen color stays and play passes to the player after the victim. With Stack on, only a victim with no +4 to answer can challenge, and the challenge judges the player who started the chain, against the stack's whole total. Bots challenge 65% of the time, and play a +4 they could have held back half the time.
-- **Swap Hands:** adds two Swap and two Twist cards to every color. They play on their color or on the same symbol. Swap trades hands with a player you pick by clicking their seat (Escape cancels; if time runs out first, you swap with whoever holds the fewest cards). Twist moves every hand one seat along the direction of play. Anyone left holding one card must call Last card and can be caught. Neither card can be jumped in on. Bots swap with whoever holds the fewest cards.
+- **Swap 'n Twist:** adds two Swap and two Twist cards to every color. They play on their color or on the same symbol. Swap trades hands with a player you pick by clicking their seat (Escape cancels; if time runs out first, you swap with whoever holds the fewest cards). Twist moves every hand one seat along the direction of play. Played as your last card, either one just wins the round. Anyone handed a one-card hand must call Last card and can be caught; a Twist can leave several players owing the call at once. Neither card can be jumped in on. Bots swap with whoever holds the fewest cards.
 
 ## Running it
 
@@ -57,7 +57,7 @@ For development, `pnpm dev` runs the server (port 3000) and the Vite dev server 
 The server writes one file per round, in a folder per day: `logs/2026-12-16/MLXH-143205.jsonl` (room code and the time the round started; the day and time are UTC). Each line is a JSON event:
 
 - `start`: seats, host, first card, who plays first;
-- `move`: who did what (`play`, `draw`, `pass`, `callLast`, `catch`), the card, the current color, every player's card count and who is next. A play made out of turn carries `jumpIn: true`;
+- `move`: who did what (`play`, `draw`, `pass`, `callLast`, `catch`, `challenge`), the card, the current color, every player's card count and who is next. A play made out of turn carries `jumpIn: true`. A catch, a challenge and a Swap carry `target`, the seat they hit; a challenge also carries `bluff` and `count`;
 - `takeOver` / `resume`: a bot took over an idle player, or the player took their seat back;
 - `host`: the host changed;
 - `reshuffle` / `deckEmpty`: the discard pile was shuffled back in, or there were not enough cards to draw;

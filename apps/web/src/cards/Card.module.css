@@ -107,6 +107,9 @@
   font-size: calc(var(--w, 64px) * 0.19);
   text-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
 }
+.card[data-kind='skip'] :is(.glyph, .corner) {
+  translate: 0 -0.09em;
+}
 .card[data-kind='reverse'] :is(.glyph, .corner) {
   rotate: -30deg;
 }

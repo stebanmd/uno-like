@@ -21,11 +21,12 @@ Before writing any code, ask the user, and wait for the answers:
 2. **The icon for the rule tile:** what it shows. Make a mock first and get it approved.
 3. **Sound effects:** whether the rule needs one, and when it plays. Offer a mock with a few options to listen to.
 
-Then follow an existing rule (`stacking`, `drawUntilMatch`, `jumpIn`) through each step:
+Then follow an existing rule through each step: `stacking`, `drawUntilMatch` or `jumpIn` for a rule that changes play, `challenge` for a new move and a corner button, `swapHands` for new cards and a control on the seats.
 
 1. **Shared:** add the flag to `Rules`, `DEFAULT_RULES` and `parseRules` in `packages/shared/src/index.ts`. Add any new `Move`, `GameView` or `RoomView` field there, and any timing constant in `timing.ts`.
 2. **Engine:** add the flag to `GameState` and copy it in `createGame`, then change `legalMoves` and `applyMove` in `engine/game.ts`. Add the default to `makeState` in `engine/testUtils.ts`, and expose new data in `engine/view.ts`.
-3. **Validation:** a new move type needs a case in `isMove` (`validate.ts`).
+3. **Validation:** a new move type, or a new field on a move, needs a check in `isMove` (`validate.ts`). `sameMove` in `game.ts` must compare the new field too, or any value passes.
+   - **New cards:** add the kind to `CardKind`, then to `createDeck` (only when the rule is on), `GLYPHS` in `cards/Card.tsx`, `KIND_LABELS` in `cards/cardLabel.ts`, `SPECIAL_ORDER` in `table/Hand.tsx` and the `AllKinds` card story.
 4. **Room:** add timers in `room.ts` and clear them in `clearTimers`. If the rule changes when cards are drawn, update `cardsGiven`/`handGrowthOwed`, which drive the animation delay and the `deckEmpty` log event. If moves should be told apart in the play log, add a field to the `move` record.
 5. **Bots:** teach `chooseMove` or the room's bot scheduling.
 6. **Web:** add a `HOUSE_RULES` entry in `setup/rules.ts` (key, name, label, description) and an icon in `RULE_ICONS` (`setup/RuleIcons.tsx` and its CSS module). Add UI in `table/` if players need a new control.
@@ -51,10 +52,16 @@ Run `pnpm format`, `pnpm typecheck`, `pnpm lint` and `pnpm test`. `pnpm test` al
 - Engine states are cloned, so compare cards with `toContainEqual`/`toEqual`, not `toContain`.
 - Story export names must be unique per file. Storybook fails on a duplicate `const`.
 - Engine tests need a top card that matches what you play. Set `color` and `discard` in `makeState`.
+- `catchable` is a list: every seat that owes a Last card call. A catch hits the first one that isn't the catcher.
+
+## Web gotchas
+
+- The server sends a view only when something changes, never on a clock. `room.turnMsLeft` is the time left when the view arrived, so turn the time into a deadline on arrival (as the auto-swap in `Table.tsx` does) before timing anything against it.
+- The opponents' section has `pointer-events: none`. A control inside a seat needs `pointer-events: auto`.
 
 ## Playing a live test match
 
 - **Servers:** the user's dev setup (`pnpm dev`) serves the web app on http://localhost:5173 and the socket server on 3000. A room invite looks like `http://localhost:5173/?join=CODE`.
 - **Port 3200:** the `last-card` entry in `.claude/launch.json` runs `pnpm start` on 3200, which serves the built `apps/web/dist`. Run `pnpm build` first or you test an old build.
-- **Autoplayer:** `scripts/autoplayer.js` plays a seat in the browser. Paste the file into the page, then call `autoplayer.start({ jumpDelayMs: [400, 1700], playDelayMs: 1500 })`. Read `autoplayer.log` for its actions and toasts, and call `autoplayer.stop()` when done. It jumps in after a human-like delay, calls Last Card and catch, picks a colour, plays the drawn card, or draws.
-- **Play log:** check the round in `logs/<UTC date>/<CODE>-<time>.jsonl`. Each `move` has `name`, `move`, `card`, `color`, `counts` and `next`, plus `jumpIn: true` for jump-ins.
+- **Autoplayer:** `scripts/autoplayer.js` plays a seat in the browser. Paste the file into the page, then call `autoplayer.start({ jumpDelayMs: [400, 1700], playDelayMs: 1500 })`. Read `autoplayer.log` for its actions and toasts, and call `autoplayer.stop()` when done. It jumps in after a human-like delay, calls Last Card and catch, picks a colour or a seat to swap with, plays the drawn card, or draws.
+- **Play log:** check the round in `logs/<UTC date>/<CODE>-<time>.jsonl`. Each `move` has `name`, `move`, `card`, `color`, `counts` and `next`, plus `jumpIn: true` for jump-ins and `target` for catches, challenges and Swaps.
