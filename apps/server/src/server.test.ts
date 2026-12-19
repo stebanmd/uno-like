@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join as joinPath } from 'node:path';
 import type { Ack, ClientToServerEvents, RoomView, ServerToClientEvents } from '@lastcard/shared';
 import { io as connect, type Socket } from 'socket.io-client';
-import { createAppServer, type AppServerOptions } from './server';
+import { createAppServer, withLinkPreview, type AppServerOptions } from './server';
 
 type Client = Socket<ServerToClientEvents, ClientToServerEvents>;
 
@@ -240,6 +240,26 @@ it('serves the app page only to page requests and does not name its framework', 
   expect(page.headers.get('x-content-type-options')).toBe('nosniff');
   expect((await fetch(`${url}/assets/missing.js`, { headers: { Accept: '*/*' } })).status).toBe(404);
   expect((await fetch(`${url}/`, { method: 'POST' })).status).toBe(404);
+});
+
+it('gives a shared room link a preview naming the room, with full image and page addresses', async () => {
+  const staticDir = mkdtempSync(joinPath(tmpdir(), 'lastcard-'));
+  const head =
+    '<meta property="og:title" content="Last Card" /><meta property="og:url" content="/" /><meta property="og:image" content="/og-image.png" />';
+  writeFileSync(joinPath(staticDir, 'index.html'), head);
+  await restartWith({ staticDir });
+  const page = await (await fetch(`${url}/?join=fptk`, { headers: { Accept: 'text/html' } })).text();
+  expect(page).toContain('content="Join my Last Card room FPTK"');
+  expect(page).toContain(`content="${url}/?join=FPTK"`);
+  expect(page).toContain(`content="${url}/og-image.png"`);
+  expect(await (await fetch(`${url}/`, { headers: { Accept: 'text/html' } })).text()).toContain('content="Last Card"');
+});
+
+it('keeps relative preview addresses when the host is unknown', () => {
+  const head = '<meta property="og:title" content="Last Card" /><meta property="og:image" content="/og-image.png" />';
+  expect(withLinkPreview(head, null, 'ABCD')).toBe(
+    '<meta property="og:title" content="Join my Last Card room ABCD" /><meta property="og:image" content="/og-image.png" />',
+  );
 });
 
 it('never rate-limits a player reconnecting to their seat in a running game', async () => {
