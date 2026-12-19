@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import type { Card as CardData } from '@lastcard/shared';
+import { type CSSProperties, useState } from 'react';
+import type { Card as CardData, CardKind } from '@lastcard/shared';
 import { Card } from '../cards/Card';
 import styles from './FloatingCards.module.css';
 
@@ -13,17 +13,24 @@ const FLOATING: CardData[] = [
 interface Props {
   onCardClick?: (card: CardData) => void;
   fallen?: boolean;
+  hits?: readonly (CardKind | 'wins')[];
 }
 
 export const cardsFallen = { untilReload: false };
 
-export function FloatingCards({ onCardClick, fallen = false }: Props) {
+export function FloatingCards({ onCardClick, fallen = false, hits = [] }: Props) {
   const [fellOnAnotherScreen] = useState(cardsFallen.untilReload);
   if (fellOnAnotherScreen) return null;
   return (
     <div className={styles.floating} data-clickable={onCardClick ? true : undefined} data-fallen={fallen || undefined}>
       {FLOATING.map(card => (
-        <div key={card.id} className={styles.float} aria-hidden="true" onClick={() => onCardClick?.(card)}>
+        <div
+          key={card.id}
+          className={styles.float}
+          style={{ '--hits': hits.filter(kind => kind === card.kind).length } as CSSProperties}
+          aria-hidden="true"
+          onClick={() => onCardClick?.(card)}
+        >
           <Card card={card} />
         </div>
       ))}

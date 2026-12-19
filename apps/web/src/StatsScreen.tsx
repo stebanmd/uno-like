@@ -35,7 +35,7 @@ export function StatsScreen({ stats, rivals, onBack }: Props) {
   };
   return (
     <main className={styles.landing}>
-      <FloatingCards onCardClick={card => press(card.kind)} fallen={fallen} />
+      <FloatingCards onCardClick={card => press(card.kind)} fallen={fallen} hits={FALL_CARDS_CODE.slice(0, fallingProgress)} />
       <LeaveButton onClick={onBack} stuck />
       <div className={styles.panel}>
         <h1 className={styles.statsTitle}>Your record</h1>
@@ -47,8 +47,12 @@ export function StatsScreen({ stats, rivals, onBack }: Props) {
               <dt>Played</dt>
               <dd>{played}</dd>
             </div>
-            {/* oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- hidden pointer-only easter egg */}
-            <div data-kind="wins" onClick={() => press('wins')}>
+            {/* oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- hidden pointer-only */}
+            <div
+              data-kind="wins"
+              data-last-step={fallingProgress === FALL_CARDS_CODE.length - 1 || undefined}
+              onClick={() => press('wins')}
+            >
               <dt>Wins</dt>
               <dd>{stats.wins}</dd>
             </div>

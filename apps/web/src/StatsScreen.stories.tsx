@@ -96,6 +96,33 @@ export const SecretSequenceDropsTheCards: Story = {
   },
 };
 
+export const SecretSequenceLeavesHints: Story = {
+  beforeEach: () => {
+    cardsFallen.untilReload = false;
+  },
+  play: async ({ canvas, canvasElement }) => {
+    const floating = canvasElement.querySelector('[data-clickable]')!;
+    const card = (kind: string) => floating.querySelector(`[data-kind="${kind}"]`)!;
+    const tilt = (kind: string) => card(kind).parentElement!.style.getPropertyValue('--hits');
+    const tap = (kind: string) => userEvent.click(card(kind));
+    const winsBox = canvas.getByText('Wins').parentElement!;
+
+    for (const kind of FALL_CARDS_CODE.slice(0, 4)) await tap(kind);
+    await expect(tilt('skip')).toBe('1');
+    await expect(tilt('number')).toBe('2');
+    await expect(tilt('draw2')).toBe('0');
+    await expect(winsBox).not.toHaveAttribute('data-last-step');
+
+    for (const kind of FALL_CARDS_CODE.slice(4)) await tap(kind);
+    await expect(tilt('draw2')).toBe('2');
+    await expect(winsBox).toHaveAttribute('data-last-step');
+
+    await tap('reverse');
+    await expect(winsBox).not.toHaveAttribute('data-last-step');
+    for (const kind of ['skip', 'number', 'reverse', 'draw2']) await expect(tilt(kind)).toBe('0');
+  },
+};
+
 export const CardsStayFallenUntilReload: Story = {
   beforeEach: () => {
     cardsFallen.untilReload = true;

@@ -114,6 +114,28 @@
 .stats [data-kind='wins'] dd {
   color: var(--green);
 }
+.stats [data-last-step] dt {
+  animation: tremble 2.4s ease-in-out infinite;
+}
+@keyframes tremble {
+  0%,
+  88%,
+  100% {
+    translate: 0;
+  }
+  91%,
+  97% {
+    translate: -1px;
+  }
+  94% {
+    translate: 1px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .stats [data-last-step] dt {
+    animation: none;
+  }
+}
 .stats [data-kind='losses'] dd {
   color: var(--red);
 }
