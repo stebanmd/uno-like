@@ -201,3 +201,9 @@
 .icon.swap > .fan {
   transform: translateY(-6px);
 }
+.mystery {
+  font-size: calc(var(--w) * 0.62);
+  text-shadow:
+    0 0 calc(var(--w) * 0.12) rgba(245, 184, 61, 0.55),
+    0 3px 8px rgba(0, 0, 0, 0.5);
+}

@@ -1,6 +1,6 @@
 import { FORCED_DRAW_MS, JUMP_IN_MS, timeline } from '@lastcard/shared';
 import { legalMoves } from './engine/game';
-import { card, makeState } from './engine/testUtils';
+import { card, makeState, mulberry32 } from './engine/testUtils';
 import { Room, type RoomOptions } from './room';
 
 const NAMES = ['Ana', 'Bea', 'Cid', 'Dee'];
@@ -351,6 +351,35 @@ describe('logging the deck', () => {
     expect(log).toHaveBeenCalledWith(expect.objectContaining({ type: 'deckEmpty' }));
     room.dispose();
   });
+
+  it('logs no short draw when the winning card is a +4', () => {
+    const log = vi.fn();
+    const room = new Room('ABCD', { ...opts, log });
+    room.join('p1', 'Ana');
+    while (room.seats.length < 4) room.addBot('p1');
+    room.start('p1');
+    const wild4 = card('wild4', null);
+    room.game = makeState({ hands: [[wild4], [red(3)], [red(4)], [red(6)]], turn: 0 });
+    room.move('p1', { type: 'play', cardId: wild4.id, chosenColor: 'blue' });
+    expect(room.game!.winner).toBe(0);
+    expect(log).not.toHaveBeenCalledWith(expect.objectContaining({ type: 'deckEmpty' }));
+    room.dispose();
+  });
+
+  it('logs neither a reshuffle nor a short draw when a TNT goes off and returns to the deck', () => {
+    const log = vi.fn();
+    const room = new Room('ABCD', { ...opts, log });
+    room.join('p1', 'Ana');
+    while (room.seats.length < 4) room.addBot('p1');
+    room.start('p1');
+    const tnt = card('tnt', null);
+    room.game = makeState({ hands: [[tnt, red(9)], [red(3)], [red(4)], [red(6)]], turn: 0, color: 'red' });
+    room.move('p1', { type: 'play', cardId: tnt.id });
+    expect(room.game!.lastAction!.blast).toHaveLength(4);
+    expect(log).not.toHaveBeenCalledWith(expect.objectContaining({ type: 'reshuffle' }));
+    expect(log).not.toHaveBeenCalledWith(expect.objectContaining({ type: 'deckEmpty' }));
+    room.dispose();
+  });
 });
 
 describe('catching a missing last card call', () => {
@@ -423,7 +452,7 @@ it('tells players how long the turn has left, so their own clocks do not matter'
 function stackingRoom(log: RoomOptions['log']): Room {
   const room = new Room('ABCD', {
     ...opts,
-    rules: { stacking: true, drawUntilMatch: false, jumpIn: false, challenge: false, swapTwist: false },
+    rules: { stacking: true, drawUntilMatch: false, jumpIn: false, challenge: false, swapTwist: false, chaoticCards: false },
     log,
   });
   room.join('p1', 'Ana');
@@ -434,13 +463,21 @@ function stackingRoom(log: RoomOptions['log']): Room {
 describe('house rules', () => {
   it('shows the room rules to every player', () => {
     const room = stackingRoom(undefined);
-    expect(room.viewFor('p1').rules).toEqual({ stacking: true, drawUntilMatch: false, jumpIn: false, challenge: false, swapTwist: false });
+    expect(room.viewFor('p1').rules).toEqual({
+      stacking: true,
+      drawUntilMatch: false,
+      jumpIn: false,
+      challenge: false,
+      swapTwist: false,
+      chaoticCards: false,
+    });
     expect(new Room('EFGH', opts).viewFor('p1').rules).toEqual({
       stacking: false,
       drawUntilMatch: false,
       jumpIn: false,
       challenge: false,
       swapTwist: false,
+      chaoticCards: false,
     });
     room.dispose();
   });
@@ -453,7 +490,7 @@ describe('house rules', () => {
     expect(log).toHaveBeenCalledWith(
       expect.objectContaining({
         type: 'start',
-        rules: { stacking: true, drawUntilMatch: false, jumpIn: false, challenge: false, swapTwist: false },
+        rules: { stacking: true, drawUntilMatch: false, jumpIn: false, challenge: false, swapTwist: false, chaoticCards: false },
       }),
     );
     room.dispose();
@@ -478,7 +515,7 @@ describe('house rules', () => {
 function drawingRoom(log?: RoomOptions['log']): Room {
   const room = new Room('ABCD', {
     ...opts,
-    rules: { stacking: false, drawUntilMatch: true, jumpIn: false, challenge: false, swapTwist: false },
+    rules: { stacking: false, drawUntilMatch: true, jumpIn: false, challenge: false, swapTwist: false, chaoticCards: false },
     log,
   });
   room.join('p1', 'Ana');
@@ -520,7 +557,7 @@ function jumpInRoom(ids: string[], botRoll?: number): Room {
   const rng = () => (started && botRoll !== undefined ? botRoll : Math.random());
   const room = new Room('ABCD', {
     ...opts,
-    rules: { stacking: false, drawUntilMatch: false, jumpIn: true, challenge: false, swapTwist: false },
+    rules: { stacking: false, drawUntilMatch: false, jumpIn: true, challenge: false, swapTwist: false, chaoticCards: false },
     rng,
   });
   ids.forEach((id, i) => room.join(id, NAMES[i]));
@@ -610,7 +647,7 @@ describe('a stacked draw the victim cannot answer', () => {
   it('is drawn on their own after a while', () => {
     const room = new Room('ABCD', {
       ...opts,
-      rules: { stacking: true, drawUntilMatch: false, jumpIn: false, challenge: false, swapTwist: false },
+      rules: { stacking: true, drawUntilMatch: false, jumpIn: false, challenge: false, swapTwist: false, chaoticCards: false },
     });
     ['p1', 'p2', 'p3', 'p4'].forEach((id, i) => room.join(id, NAMES[i]));
     room.start('p1');
@@ -625,7 +662,7 @@ describe('a stacked draw the victim cannot answer', () => {
   it('waits for a victim who can stack', () => {
     const room = new Room('ABCD', {
       ...opts,
-      rules: { stacking: true, drawUntilMatch: false, jumpIn: false, challenge: false, swapTwist: false },
+      rules: { stacking: true, drawUntilMatch: false, jumpIn: false, challenge: false, swapTwist: false, chaoticCards: false },
     });
     ['p1', 'p2', 'p3', 'p4'].forEach((id, i) => room.join(id, NAMES[i]));
     room.start('p1');
@@ -645,7 +682,7 @@ describe('a stacked draw the victim cannot answer', () => {
 it('plays a whole round with jump in and stacking on', () => {
   const room = new Room('ABCD', {
     ...opts,
-    rules: { stacking: true, drawUntilMatch: false, jumpIn: true, challenge: false, swapTwist: false },
+    rules: { stacking: true, drawUntilMatch: false, jumpIn: true, challenge: false, swapTwist: false, chaoticCards: false },
   });
   room.join('p1', 'Ana');
   room.start('p1', 3);
@@ -655,7 +692,7 @@ it('plays a whole round with jump in and stacking on', () => {
 });
 
 describe('challenge', () => {
-  const challengeRules = { stacking: false, drawUntilMatch: false, jumpIn: false, challenge: true, swapTwist: false };
+  const challengeRules = { stacking: false, drawUntilMatch: false, jumpIn: false, challenge: true, swapTwist: false, chaoticCards: false };
 
   it('gives the victim of a +4 their whole turn to challenge', () => {
     const room = new Room('ABCD', { ...opts, rules: challengeRules });
@@ -689,7 +726,8 @@ describe('challenge', () => {
   it('plays a whole round with every rule on', () => {
     const room = new Room('ABCD', {
       ...opts,
-      rules: { stacking: true, drawUntilMatch: true, jumpIn: true, challenge: true, swapTwist: true },
+      rng: mulberry32(1),
+      rules: { stacking: true, drawUntilMatch: true, jumpIn: true, challenge: true, swapTwist: true, chaoticCards: true },
     });
     room.join('p1', 'Ana');
     room.start('p1', 3);

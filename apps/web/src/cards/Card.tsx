@@ -1,4 +1,4 @@
-import type { Card as CardData } from '@lastcard/shared';
+import { isChaotic, type Card as CardData } from '@lastcard/shared';
 import type { ReactNode } from 'react';
 import styles from './Card.module.css';
 
@@ -24,7 +24,37 @@ const TWIST = (
   </svg>
 );
 
-const GLYPHS = { skip: '⊘', reverse: '⇄', draw2: '+2', swap: SWAP, twist: TWIST, wild: '★', wild4: '+4' };
+const TNT = (
+  <svg className={styles.symbol} viewBox="0 0 24 24">
+    <g transform="rotate(-38 9.5 15)">
+      <rect x="3.5" y="12.4" width="12" height="5.2" rx="1.3" />
+      <rect className={styles.hot} x="6.6" y="12.4" width="1.6" height="5.2" />
+      <rect className={styles.hot} x="10.8" y="12.4" width="1.6" height="5.2" />
+    </g>
+    <path className={styles.fuse} d="M14.3 11.2C15.6 10.4 15.2 8.6 16.6 7.9" />
+    <circle className={styles.spark} cx="17.6" cy="6.9" r="1.5" />
+    <path className={styles.sparks} d="M17.6 3.4V1.8M20.6 4.4L21.8 3.2M21.2 7.2H22.8M20.4 10L21.4 11.2M14.6 4.2L13.6 3M17.6 10.4V11.4" />
+    <circle className={styles.spark} cx="13" cy="6.6" r="0.6" />
+    <circle className={styles.spark} cx="22.4" cy="9" r="0.55" />
+    <circle className={styles.spark} cx="19.8" cy="1.6" r="0.55" />
+  </svg>
+);
+
+export const TRAP = (
+  <svg className={styles.symbol} viewBox="0 0 24 24">
+    <path
+      fillRule="evenodd"
+      d="M2.6 12L3 8.2L4.4 9.4L5.8 6.4L7.2 8.2L8.8 5.2L10.4 7.4L10.8 7.2A1.3 1.3 0 0 1 13.2 7.2L13.6 7.4L15.2 5.2L16.8 8.2L18.2 6.4L19.6 9.4L21 8.2L21.4 12C21.4 14.8 17 16.6 12 16.6C7 16.6 2.6 14.8 2.6 12ZM4.2 11.2C6 8.9 9 8.4 12 8.4C15 8.4 18 8.9 19.8 11.2L18.6 12.6L17.6 10.4L16.4 13.6L14.8 10.8L13.4 14.2L10.6 14.2L9.2 10.8L7.6 13.6L6.4 10.4L5.4 12.6Z"
+    />
+    <rect x="11.6" y="8.2" width="0.8" height="2.4" />
+    <rect x="11.5" y="11.8" width="1" height="2.6" />
+    <ellipse className={styles.hot} cx="12" cy="11.3" rx="2.1" ry="1.35" />
+    <circle className={styles.ring} cx="12" cy="16.9" r="1.5" />
+    <circle className={styles.hole} cx="12" cy="16.9" r="0.6" />
+  </svg>
+);
+
+const GLYPHS = { skip: '⊘', reverse: '⇄', draw2: '+2', swap: SWAP, twist: TWIST, tnt: TNT, trap: TRAP, wild: '★', wild4: '+4' };
 
 function glyph(card: CardData): ReactNode {
   return card.kind === 'number' ? String(card.value) : GLYPHS[card.kind];
@@ -47,7 +77,7 @@ export function Card({ card }: { card: CardData | null }) {
   const g = glyph(card);
   const corners = card.kind !== 'swap';
   return (
-    <div className={styles.card} data-color={card.color ?? 'wild'} data-kind={card.kind} aria-hidden="true">
+    <div className={styles.card} data-color={card.color ?? (isChaotic(card) ? 'chaos' : 'wild')} data-kind={card.kind} aria-hidden="true">
       {corners && <span className={`${styles.corner} ${styles.topLeft}`}>{g}</span>}
       <span className={styles.glyph} data-wide={(typeof g === 'string' && g.length > 1) || undefined}>
         {g}

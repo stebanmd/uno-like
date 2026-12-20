@@ -15,13 +15,14 @@ export const JUMP_IN_MS = 1500;
 export const FORCED_DRAW_MS = 2 * JUMP_IN_MS;
 export const CHALLENGE_RESULT_MS = 1100;
 export const HANDS_FLIGHT_MS = 650;
+export const FUSE_MS = 450;
 
 export type Moment =
   | { type: 'deal'; seats: number }
   | { type: 'draw'; count?: number }
-  | { type: 'catch' }
+  | { type: 'catch'; count?: number }
   | { type: 'challenge'; count: number }
-  | { type: 'play'; kind: CardKind; draws: number; reveal: boolean };
+  | { type: 'play'; kind: CardKind; draws: number; reveal: boolean; blast?: number };
 
 export interface Timeline {
   revealAt: number | null;
@@ -31,6 +32,7 @@ export interface Timeline {
   drawShoutAt: number | null;
   resultAt: number | null;
   handsAt: number | null;
+  blastAt: number | null;
   drawsAt: number;
   endsAt: number;
 }
@@ -38,14 +40,23 @@ export interface Timeline {
 const flightsEnd = (start: number, count: number, gap: number) => start + Math.max(0, count - 1) * gap + FLIGHT_MS;
 
 export function timeline(moment: Moment): Timeline {
-  const quiet = { revealAt: null, skipAt: null, spinAt: null, victimAt: null, drawShoutAt: null, resultAt: null, handsAt: null };
+  const quiet = {
+    revealAt: null,
+    skipAt: null,
+    spinAt: null,
+    victimAt: null,
+    drawShoutAt: null,
+    resultAt: null,
+    handsAt: null,
+    blastAt: null,
+  };
   switch (moment.type) {
     case 'deal':
       return { ...quiet, drawsAt: 0, endsAt: flightsEnd(0, moment.seats * HAND_SIZE, DEAL_GAP_MS) };
     case 'draw':
       return { ...quiet, drawsAt: 0, endsAt: flightsEnd(0, moment.count ?? 1, DRAW_GAP_MS) };
     case 'catch':
-      return { ...quiet, drawShoutAt: STEP_MS, drawsAt: 2 * STEP_MS, endsAt: flightsEnd(2 * STEP_MS, 2, DRAW_GAP_MS) };
+      return { ...quiet, drawShoutAt: STEP_MS, drawsAt: 2 * STEP_MS, endsAt: flightsEnd(2 * STEP_MS, moment.count ?? 2, DRAW_GAP_MS) };
     case 'challenge': {
       const drawsAt = CHALLENGE_RESULT_MS + STEP_MS;
       return {
@@ -60,6 +71,10 @@ export function timeline(moment: Moment): Timeline {
       const landed = FLIGHT_MS;
       const revealAt = moment.reveal ? landed : null;
       const settled = landed + (moment.reveal ? REVEAL_MS : 0);
+      if (moment.kind === 'tnt') {
+        const blastAt = landed + FUSE_MS;
+        return { ...quiet, blastAt, drawsAt: blastAt, endsAt: flightsEnd(blastAt, moment.blast ?? 0, DRAW_GAP_MS) };
+      }
       if (moment.draws > 0) {
         const drawShoutAt = settled + STEP_MS;
         const drawsAt = drawShoutAt + STEP_MS;

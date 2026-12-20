@@ -43,6 +43,10 @@
     radial-gradient(circle at 30% 20%, rgba(255, 255, 255, 0.35), transparent 45%),
     conic-gradient(from 45deg, var(--red), var(--yellow), var(--green), var(--blue), var(--red));
 }
+.card[data-color='chaos'] {
+  --c: #2b2d3c;
+  border: calc(var(--w, 64px) * 0.055) solid #f4f2ea;
+}
 .card[data-color='back'] {
   --navy: #101a3a;
   --tile: calc(var(--w, 64px) * 0.2);
@@ -128,6 +132,30 @@
 }
 .thin .arrow {
   stroke-width: 1.5;
+}
+.symbol .hot {
+  fill: var(--red);
+}
+.symbol .spark {
+  fill: var(--yellow);
+}
+.symbol .fuse,
+.symbol .sparks {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+.symbol .sparks {
+  stroke: var(--yellow);
+  stroke-width: 1.4;
+}
+.symbol .ring {
+  stroke: #15161f;
+  stroke-width: 0.5;
+}
+.symbol .hole {
+  fill: #15161f;
 }
 .glyph .symbol {
   filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.35));

@@ -4,13 +4,14 @@ export const MIN_SEATS = 4;
 export const MAX_SEATS = 8;
 export const MIN_OPPONENTS = MIN_SEATS - 1;
 export const MAX_OPPONENTS = MAX_SEATS - 1;
-export type CardKind = 'number' | 'skip' | 'reverse' | 'draw2' | 'swap' | 'twist' | 'wild' | 'wild4';
+export type CardKind = 'number' | 'skip' | 'reverse' | 'draw2' | 'swap' | 'twist' | 'tnt' | 'trap' | 'wild' | 'wild4';
 export interface Card {
   id: number;
   kind: CardKind;
   color: Color | null;
   value: number | null;
 }
+export const isChaotic = (card: Card) => card.kind === 'tnt' || card.kind === 'trap';
 
 export type Move =
   | { type: 'play'; cardId: number; chosenColor?: Color; swapWith?: number }
@@ -28,6 +29,8 @@ export interface LastAction {
   target?: number;
   count?: number;
   bluff?: boolean;
+  blast?: number[];
+  sprung?: number;
 }
 
 export interface Rules {
@@ -36,8 +39,16 @@ export interface Rules {
   jumpIn: boolean;
   challenge: boolean;
   swapTwist: boolean;
+  chaoticCards: boolean;
 }
-export const DEFAULT_RULES: Rules = { stacking: false, drawUntilMatch: false, jumpIn: false, challenge: false, swapTwist: false };
+export const DEFAULT_RULES: Rules = {
+  stacking: false,
+  drawUntilMatch: false,
+  jumpIn: false,
+  challenge: false,
+  swapTwist: false,
+  chaoticCards: false,
+};
 
 export function parseRules(x: unknown): Rules {
   const given = (x ?? {}) as Record<string, unknown>;
@@ -48,6 +59,7 @@ export function parseRules(x: unknown): Rules {
     jumpIn: pick('jumpIn'),
     challenge: pick('challenge'),
     swapTwist: pick('swapTwist'),
+    chaoticCards: pick('chaoticCards'),
   };
 }
 
@@ -60,6 +72,7 @@ export interface GameView {
   direction: 1 | -1;
   drawPileCount: number;
   pendingDraw: number;
+  traps: number;
   winner: number | null;
   lastAction: LastAction | null;
   playable: number[];

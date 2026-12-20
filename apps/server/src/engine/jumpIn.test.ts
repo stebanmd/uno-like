@@ -18,7 +18,14 @@ function jumpState(hands: Card[][], overrides: Partial<GameState> = {}): GameSta
 describe('jump in', () => {
   it('starts with the rule from the room', () => {
     expect(
-      createGame(4, mulberry32(1), { stacking: false, drawUntilMatch: false, jumpIn: true, challenge: false, swapTwist: false }).jumpIn,
+      createGame(4, mulberry32(1), {
+        stacking: false,
+        drawUntilMatch: false,
+        jumpIn: true,
+        challenge: false,
+        swapTwist: false,
+        chaoticCards: false,
+      }).jumpIn,
     ).toBe(true);
     expect(createGame(4, mulberry32(1)).jumpIn).toBe(false);
   });

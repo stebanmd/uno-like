@@ -1,4 +1,4 @@
-import { HANDS_FLIGHT_MS, SPIN_MS, type Card as CardData, type Color, type Move, type RoomView } from '@lastcard/shared';
+import { HANDS_FLIGHT_MS, isChaotic, SPIN_MS, type Card as CardData, type Color, type Move, type RoomView } from '@lastcard/shared';
 import { useCallback, useEffect, useEffectEvent, useRef, useState, type CSSProperties } from 'react';
 import { CatchIcon } from './CatchIcon';
 import { ChallengeIcon } from './ChallengeIcon';
@@ -6,10 +6,11 @@ import { LastCardIcon } from './LastCardIcon';
 import { HouseRulesButton } from './HouseRulesButton';
 import { JumpInButton } from './JumpInButton';
 import { LeaveButton } from './LeaveButton';
-import { Card } from '../cards/Card';
+import { Card, TRAP } from '../cards/Card';
 import { cardLabel } from '../cards/cardLabel';
 import { ColorPicker } from './ColorPicker';
 import { describeAction } from './describeAction';
+import { Blast } from './effects/Blast';
 import { ChallengeReaction } from './effects/ChallengeReaction';
 import { ColorReveal } from './effects/ColorReveal';
 import { FlyingCard } from './effects/FlyingCard';
@@ -103,6 +104,10 @@ export function Table({ room, actions, muted, onToggleMute, onLeave }: Props) {
     endDrawShout,
     spin,
     endSpin,
+    blast,
+    endBlast,
+    blastShouts,
+    endBlastShout,
     reaction,
     endReaction,
     landing,
@@ -138,6 +143,7 @@ export function Table({ room, actions, muted, onToggleMute, onLeave }: Props) {
   }, [pendingSwap]);
 
   const pileCard = flight ? flight.under : game.top;
+  const traps = game.traps - (flight?.card.kind === 'trap' ? 1 : 0);
 
   const turnText = () => {
     if (game.winner !== null) return '';
@@ -155,7 +161,7 @@ export function Table({ room, actions, muted, onToggleMute, onLeave }: Props) {
     rememberClick(card.id, from);
     if (card.kind === 'swap') return setPendingSwap(current => (current === card.id ? null : card.id));
     setPendingSwap(null);
-    if (card.color) actions.move({ type: 'play', cardId: card.id });
+    if (card.color || isChaotic(card)) actions.move({ type: 'play', cardId: card.id });
     else setPendingWild(card.id);
   };
   const pickColor = (chosenColor: Color) => {
@@ -202,6 +208,11 @@ export function Table({ room, actions, muted, onToggleMute, onLeave }: Props) {
             >
               {skip?.seat === seatIndex && <SkipPulse key={skip.key} delay={skip.delay} onDone={endSkip} />}
               {shout?.seat === seatIndex && <ShoutBalloon key={shout.key} mark={shout.mark} onDone={endShout} />}
+              {blastShouts
+                .filter(s => s.seat === seatIndex)
+                .map(s => (
+                  <ShoutBalloon key={s.key} mark={s.mark} delay={s.delay} onDone={() => endBlastShout(s.key)} />
+                ))}
               {reaction?.seat === seatIndex && (
                 <ChallengeReaction key={reaction.key} bluff={reaction.bluff} delay={reaction.delay} onDone={endReaction} />
               )}
@@ -217,23 +228,31 @@ export function Table({ room, actions, muted, onToggleMute, onLeave }: Props) {
             <button
               ref={refs.drawPile}
               className={styles.pile}
-              aria-label={game.pendingDraw > 0 ? `Draw ${game.pendingDraw} cards` : 'Draw a card'}
+              aria-label={`${game.pendingDraw > 0 ? `Draw ${game.pendingDraw} cards` : 'Draw a card'}${traps > 0 ? ', a trap is set' : ''}`}
               disabled={!game.canDraw || !myTurn}
               onClick={() => actions.move({ type: 'draw' })}
             >
               <Card card={null} />
             </button>
+            {traps > 0 && (
+              <span className={styles.trap} data-testid="trap" aria-hidden="true">
+                {TRAP}
+                {traps > 1 && <span className={styles.trapCount}>×{traps}</span>}
+              </span>
+            )}
             {game.pendingDraw > 0 && <StackTotal key={game.pendingDraw} total={game.pendingDraw} />}
             {drawShout && <ShoutBalloon key={drawShout.key} mark={drawShout.mark} delay={drawShout.delay} onDone={endDrawShout} />}
           </div>
           <div
             ref={refs.pile}
+            className={styles.discard}
             data-testid="discard"
             style={{ rotate: game.winner !== null && !flight ? `${WINNING_TILT_DEG}deg` : undefined }}
             role="img"
             aria-label={`Discard pile: ${cardLabel(pileCard)}`}
           >
             <Card card={pileCard} />
+            {blast && <Blast key={blast.key} delay={blast.delay} onDone={endBlast} />}
           </div>
           {jumpInOpen && (
             <JumpInButton
@@ -259,6 +278,11 @@ export function Table({ room, actions, muted, onToggleMute, onLeave }: Props) {
       <section ref={refs.me} className={styles.me}>
         {skip?.seat === room.you && <SkipPulse key={skip.key} delay={skip.delay} onDone={endSkip} />}
         {shout?.seat === room.you && <ShoutBalloon key={shout.key} mark={shout.mark} onDone={endShout} />}
+        {blastShouts
+          .filter(s => s.seat === room.you)
+          .map(s => (
+            <ShoutBalloon key={s.key} mark={s.mark} delay={s.delay} onDone={() => endBlastShout(s.key)} />
+          ))}
         {reaction?.seat === room.you && (
           <ChallengeReaction key={reaction.key} bluff={reaction.bluff} delay={reaction.delay} onDone={endReaction} />
         )}

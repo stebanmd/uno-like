@@ -167,3 +167,30 @@ describe('hands moving', () => {
   it('moves every hand a seat along the direction of play on a twist', () =>
     expect(handsToMove(before, handsAfter('twist', [7, 5, 2, 2], -1)).map(m => m.to)).toEqual([3, 0, 1, 2]));
 });
+
+describe('chaotic cards', () => {
+  const tnt: Card = { id: 40, kind: 'tnt', color: null, value: null };
+  const trap: Card = { id: 41, kind: 'trap', color: null, value: null };
+  const before = viewOf({ lastAction: { seat: 3, move: 'pass' } });
+
+  it('flies a chaotic card though the top card stays the same', () => {
+    const next = viewOf({ lastAction: { seat: 1, move: 'play', card: trap }, counts: [5, 4, 5, 5] });
+    expect(playToAnimate(before, next)).toEqual({ card: trap, fromSeat: 1 });
+    expect(playToAnimate(next, next)).toBeNull();
+  });
+
+  it('reveals no colour for a chaotic card', () => {
+    const next = viewOf({ lastAction: { seat: 1, move: 'play', card: trap }, counts: [5, 4, 5, 5] });
+    expect(revealedColor(before, next, 0)).toBeNull();
+  });
+
+  it('flies each player their share of a TNT, its player too', () => {
+    const next = viewOf({ lastAction: { seat: 1, move: 'play', card: tnt, blast: [2, 1, 0, 6] }, counts: [7, 5, 5, 11] });
+    expect(drawsToAnimate(before, next)).toEqual([
+      { seat: 0, count: 2 },
+      { seat: 1, count: 1 },
+      { seat: 3, count: 6 },
+    ]);
+    expect(momentOf(before, next, 0)).toEqual({ type: 'play', kind: 'tnt', draws: 6, reveal: false, blast: 6 });
+  });
+});

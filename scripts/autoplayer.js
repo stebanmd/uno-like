@@ -51,7 +51,8 @@
       const myTurn = /Your turn|or draw|Draw \d/.test(document.body.innerText);
       const challenge = Math.random() < 0.5 ? find(/^Challenge$/) : undefined;
       const target = swapWith[Math.floor(Math.random() * swapWith.length)];
-      const action = target ?? color ?? card ?? challenge ?? (myTurn ? find(/^Draw (a card|\d+ cards)$|^Pass$/) : undefined);
+      const action =
+        target ?? color ?? card ?? challenge ?? (myTurn ? find(/^Draw (a card|\d+ cards)(, a trap is set)?$|^Pass$/) : undefined);
       if (!action) return;
       note(`${target ? 'SWAP' : color ? 'COLOR' : card ? 'PLAY' : 'ACT'} ${label(action)}`);
       action.click();

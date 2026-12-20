@@ -178,6 +178,31 @@ export const SwapsWithTheFewestWhenTimeRunsOut: Story = {
   },
 };
 
+const tnt = card('tnt', null);
+const trap = card('trap', null);
+export const ChaoticCardsPlayStraightAway: Story = {
+  args: {
+    room: makeRoom({
+      hand: [num('blue', 3), tnt, trap],
+      top: num('green', 6),
+      color: 'green',
+      turn: 0,
+      playable: [tnt.id, trap.id],
+      canDraw: true,
+      traps: 2,
+    }),
+  },
+  play: async ({ args, canvas, userEvent }) => {
+    await expect(canvas.getByTestId('trap')).toHaveTextContent('×2');
+    await expect(canvas.getByRole('button', { name: 'Draw a card, a trap is set' })).toBeEnabled();
+    await userEvent.click(canvas.getByRole('button', { name: 'TNT' }));
+    await expect(args.actions.move).toHaveBeenCalledWith({ type: 'play', cardId: tnt.id });
+    await userEvent.click(canvas.getByRole('button', { name: 'trap' }));
+    await expect(args.actions.move).toHaveBeenCalledWith({ type: 'play', cardId: trap.id });
+    await expect(canvas.queryByRole('dialog')).toBeNull();
+  },
+};
+
 const blue2 = card('draw2', 'blue');
 export const AStackComesYourWay: Story = {
   args: {
@@ -211,7 +236,12 @@ export const SeeNoHouseRules: Story = {
 };
 
 export const SeeTheActiveHouseRules: Story = {
-  args: { room: makeRoom({}, { rules: { stacking: true, drawUntilMatch: false, jumpIn: false, challenge: false, swapTwist: false } }) },
+  args: {
+    room: makeRoom(
+      {},
+      { rules: { stacking: true, drawUntilMatch: false, jumpIn: false, challenge: false, swapTwist: false, chaoticCards: false } },
+    ),
+  },
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole('button', { name: 'House rules' }));
     const dialog = within(await canvas.findByRole('dialog', { name: 'House rules' }));

@@ -2,7 +2,7 @@ import { COLORS, type Card, type CardKind, type Color } from '@lastcard/shared';
 
 export type Rng = () => number;
 
-export function createDeck(swapTwist = false): Card[] {
+export function createDeck(swapTwist = false, chaoticCards = false): Card[] {
   const deck: Card[] = [];
   const add = (kind: CardKind, color: Color | null, value: number | null = null) => deck.push({ id: deck.length, kind, color, value });
   for (const color of COLORS) {
@@ -20,6 +20,7 @@ export function createDeck(swapTwist = false): Card[] {
     add('wild', null);
     add('wild4', null);
   }
+  if (chaoticCards) for (const kind of ['tnt', 'tnt', 'trap', 'trap'] as const) add(kind, null);
   return deck;
 }
 
