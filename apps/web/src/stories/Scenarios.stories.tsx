@@ -364,3 +364,75 @@ export const YouLose: Story = {
 export const YouPlayAWild: Story = {
   args: { steps: youPlayAWild, taps: youPlayAWildTaps },
 };
+
+const tnt = card('tnt', null);
+const blastedHand = [...hand, num('green', 6), num('blue', 1)];
+export const BotSetsOffATnt: Story = {
+  args: {
+    steps: [
+      makeRoom({ hand, top: opening, turn: 1, counts: [5, 6, 6, 6] }),
+      makeRoom({
+        hand: blastedHand,
+        top: opening,
+        turn: 2,
+        counts: [7, 6, 9, 6],
+        lastAction: { seat: 1, move: 'play', card: tnt, blast: [2, 1, 3, 0] },
+      }),
+    ],
+  },
+  play: async ({ canvasElement }) => {
+    await pressNext(canvasElement);
+    const page = within(canvasElement);
+    await expect(page.getByText('Bot 1 set off a TNT: cards for everyone')).toBeVisible();
+    await expect(page.getByRole('img', { name: 'Discard pile: red 5' })).toBeVisible();
+    await expect(await page.findByTestId('blast', {}, slow)).toBeInTheDocument();
+    await waitFor(() => expect(['+2', '+1', '+3'].every(mark => isVisible(shownShout(canvasElement, mark)))).toBe(true), slow);
+    await expect(shownShout(canvasElement, '+0')).toBeNull();
+    await expect(await page.findByText('7 cards', {}, slow)).toBeVisible();
+    await expect(await page.findByRole('img', { name: '9 cards' }, slow)).toBeVisible();
+    await expect(await page.findByText("Bot 2's turn", {}, slow)).toBeVisible();
+  },
+};
+
+const trap = card('trap', null);
+export const BotSetsATrap: Story = {
+  args: {
+    steps: [
+      makeRoom({ hand, top: opening, turn: 1, counts: [5, 6, 6, 6] }),
+      makeRoom({ hand, top: opening, turn: 2, counts: [5, 5, 6, 6], traps: 1, lastAction: { seat: 1, move: 'play', card: trap } }),
+    ],
+  },
+  play: async ({ canvasElement }) => {
+    await pressNext(canvasElement);
+    const page = within(canvasElement);
+    await expect(page.getByText('Bot 1 set a trap on the draw pile')).toBeVisible();
+    await expect(page.queryByTestId('trap')).toBeNull();
+    await expect(await page.findByTestId('trap', {}, slow)).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Draw a card, a trap is set' })).toBeInTheDocument();
+  },
+};
+
+const trappedHand = [...hand, num('green', 1), num('yellow', 4), card('reverse', 'blue'), num('blue', 8)];
+export const YouFallInTheTrap: Story = {
+  args: {
+    steps: [
+      makeRoom(yourTurn({ hand, top: opening, canDraw: true, traps: 1 })),
+      makeRoom({
+        hand: trappedHand,
+        top: opening,
+        turn: 1,
+        counts: [9, 6, 6, 6],
+        lastAction: { seat: 0, move: 'draw', count: 4, sprung: 0 },
+      }),
+    ],
+  },
+  play: async ({ canvasElement }) => {
+    const page = within(canvasElement);
+    await expect(page.getByTestId('trap')).toBeVisible();
+    await pressNext(canvasElement);
+    await expect(page.queryByTestId('trap')).toBeNull();
+    await expect(page.getByText('You fell in the trap: drew 4 cards')).toBeVisible();
+    await expect(await page.findByText('9 cards', {}, slow)).toBeVisible();
+    await expect(await page.findByText("Bot 1's turn", {}, slow)).toBeVisible();
+  },
+};

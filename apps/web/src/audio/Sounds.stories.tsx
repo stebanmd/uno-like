@@ -32,3 +32,6 @@ export const ChallengeWon: Story = { args: { sfx: 'challengeWon' } };
 export const ChallengeLost: Story = { args: { sfx: 'challengeLost' } };
 export const Swap: Story = { args: { sfx: 'swap' } };
 export const Twist: Story = { args: { sfx: 'twist' } };
+export const Tnt: Story = { args: { sfx: 'tnt' } };
+export const TrapSet: Story = { args: { sfx: 'trapSet' } };
+export const TrapSnap: Story = { args: { sfx: 'trapSnap' } };

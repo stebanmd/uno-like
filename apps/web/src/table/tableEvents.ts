@@ -1,4 +1,4 @@
-import type { Card, Color, GameView, Moment } from '@lastcard/shared';
+import { isChaotic, type Card, type Color, type GameView, type Moment } from '@lastcard/shared';
 
 interface Flight {
   card: Card;
@@ -9,9 +9,14 @@ export interface Draw {
   count: number;
 }
 
+const sameAction = (prev: GameView, next: GameView) => JSON.stringify(next.lastAction) === JSON.stringify(prev.lastAction);
+
 export function playToAnimate(prev: GameView | null, next: GameView): Flight | null {
-  if (!prev || next.lastAction?.move !== 'play' || next.top.id === prev.top.id) return null;
-  return { card: next.top, fromSeat: next.lastAction.seat };
+  const action = next.lastAction;
+  if (!prev || action?.move !== 'play') return null;
+  if (action.card && isChaotic(action.card)) return sameAction(prev, next) ? null : { card: action.card, fromSeat: action.seat };
+  if (next.top.id === prev.top.id) return null;
+  return { card: next.top, fromSeat: action.seat };
 }
 
 export interface HandMove {
@@ -36,12 +41,14 @@ export function handsToMove(prev: GameView | null, next: GameView): HandMove[] {
 
 export function drawsToAnimate(prev: GameView | null, next: GameView): Draw[] {
   if (!prev || prev.winner !== null || handsToMove(prev, next).length > 0) return [];
+  if (playToAnimate(prev, next)?.card.kind === 'tnt')
+    return (next.lastAction!.blast ?? []).flatMap((count, seat) => (count > 0 ? [{ seat, count }] : []));
   return next.counts.flatMap((count, seat) => (count > prev.counts[seat] ? [{ seat, count: count - prev.counts[seat] }] : []));
 }
 
 export function revealedColor(prev: GameView | null, next: GameView, you: number): Color | null {
   const play = playToAnimate(prev, next);
-  return play && play.card.color === null && play.fromSeat !== you ? next.color : null;
+  return play && play.card.color === null && !isChaotic(play.card) && play.fromSeat !== you ? next.color : null;
 }
 
 export function skippedSeat(prev: GameView | null, next: GameView): number | null {
@@ -58,7 +65,7 @@ export interface Shout {
 
 export function shoutToShow(prev: GameView | null, next: GameView): Shout | null {
   const action = next.lastAction;
-  if (!prev || !action || JSON.stringify(action) === JSON.stringify(prev.lastAction)) return null;
+  if (!prev || !action || sameAction(prev, next)) return null;
   if (action.move === 'callLast') return { seat: action.seat, mark: '1' };
   if (action.move === 'catch') return { seat: action.seat, mark: '!' };
   if (action.move === 'challenge') return { seat: action.seat, mark: 'challenge' };
@@ -82,10 +89,16 @@ export function momentOf(prev: GameView | null, next: GameView, you: number): Mo
   const play = playToAnimate(prev, next);
   if (play) {
     const mostDrawn = Math.max(0, ...draws.map(d => d.count));
-    return { type: 'play', kind: play.card.kind, draws: mostDrawn, reveal: revealedColor(prev, next, you) !== null };
+    return {
+      type: 'play',
+      kind: play.card.kind,
+      draws: mostDrawn,
+      reveal: revealedColor(prev, next, you) !== null,
+      ...(play.card.kind === 'tnt' && { blast: mostDrawn }),
+    };
   }
   const shout = shoutToShow(prev, next)?.mark;
-  if (shout === '!') return { type: 'catch' };
+  if (shout === '!') return { type: 'catch', count: next.lastAction!.count };
   if (shout === 'challenge') return { type: 'challenge', count: next.lastAction!.count! };
   if (next.lastAction?.move === 'draw' && draws.length > 0) return { type: 'draw', count: draws[0].count };
   return null;

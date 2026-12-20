@@ -1,4 +1,4 @@
-import { DEAL_GAP_MS, DRAW_GAP_MS, HAND_SIZE, timeline, type Card, type Color, type GameView } from '@lastcard/shared';
+import { DEAL_GAP_MS, DRAW_GAP_MS, HAND_SIZE, isChaotic, timeline, type Card, type Color, type GameView } from '@lastcard/shared';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
   centredRect,
@@ -60,6 +60,10 @@ interface Reaction {
 interface Spin {
   key: number;
   delay: number;
+}
+type Blast = Spin;
+interface BlastShout extends DrawShout {
+  seat: number;
 }
 interface HeldTurn {
   key: number;
@@ -133,6 +137,10 @@ export function useTableAnimations(game: GameView, you: number) {
   const endReaction = useCallback(() => setReaction(null), []);
   const [spin, setSpin] = useState<Spin | null>(null);
   const endSpin = useCallback(() => setSpin(null), []);
+  const [blast, setBlast] = useState<Blast | null>(null);
+  const endBlast = useCallback(() => setBlast(null), []);
+  const [blastShouts, setBlastShouts] = useState<BlastShout[]>([]);
+  const endBlastShout = (key: number) => setBlastShouts(current => current.filter(s => s.key !== key));
   const [held, setHeld] = useState<HeldTurn | null>(null);
   const turn = skip ? skip.seat : held ? held.seat : game.turn;
   const landing = (seat: number) => drawFlights.filter(f => f.seat === seat).length;
@@ -167,17 +175,27 @@ export function useTableAnimations(game: GameView, you: number) {
     const pile = prefersReducedMotion() ? undefined : pileRef.current?.getBoundingClientRect();
     const seatEl = (seat: number) => (seat === you ? meRef.current : seatRefs.current[seat]);
     const startEl = next && seatEl(next.fromSeat);
-    if (next && previous && startEl && pile) {
+    const landsOn = next?.card.kind === 'trap' ? drawPileRef.current?.getBoundingClientRect() : pile;
+    if (next && previous && startEl && pile && landsOn) {
       const from = clicked ?? centredRect(startEl.getBoundingClientRect(), pile.width);
-      setFlight({ card: next.card, under: previous.top, from, to: pile });
+      setFlight({ card: next.card, under: previous.top, from, to: landsOn });
     } else {
-      setFlight(current => (current?.card.id === game.top.id ? current : null));
+      setFlight(current => (current && (current.card.id === game.top.id || isChaotic(current.card)) ? current : null));
     }
     const color = revealedColor(previous, game, you);
     if (color && times?.revealAt != null) setReveal({ key: nextKey.current++, color, delay: times.revealAt });
     const skipped = skippedSeat(previous, game);
     setSkip(skipped === null || times?.skipAt == null ? null : { key: nextKey.current++, seat: skipped, delay: times.skipAt });
     if (times?.spinAt != null) setSpin({ key: nextKey.current++, delay: times.spinAt });
+    if (times?.blastAt != null && game.winner === null) {
+      const delay = times.blastAt;
+      setBlast({ key: nextKey.current++, delay });
+      setBlastShouts(
+        (game.lastAction?.blast ?? []).flatMap((count, seat) =>
+          count > 0 ? [{ key: nextKey.current++, seat, mark: `+${count}`, delay }] : [],
+        ),
+      );
+    }
     const shouted = shoutToShow(previous, game);
     if (shouted) setShout({ ...shouted, key: nextKey.current++ });
     const outcome = challengeOutcome(previous, game);
@@ -273,6 +291,10 @@ export function useTableAnimations(game: GameView, you: number) {
     endDrawShout,
     spin,
     endSpin,
+    blast,
+    endBlast,
+    blastShouts,
+    endBlastShout,
     reaction,
     endReaction,
     landing,

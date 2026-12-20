@@ -1,4 +1,4 @@
-import { JUMP_IN_MS } from '@lastcard/shared';
+import { FUSE_MS, JUMP_IN_MS } from '@lastcard/shared';
 import { loadMuted } from '../connection/identity';
 import { midiToHz, notesInWindow, TUNE, type ScheduledNote } from './tune';
 import type { Sfx } from './turnSound';
@@ -21,6 +21,8 @@ interface Graph {
 let graph: Graph | null = null;
 let skipClip: AudioBuffer | null = null;
 let defeat: AudioBuffer | null = null;
+let trapSetClip: AudioBuffer | null = null;
+let trapSnapClip: AudioBuffer | null = null;
 let defeatPlaying: AudioBufferSourceNode | null = null;
 let riserPlaying: GainNode | null = null;
 let muted = loadMuted();
@@ -51,10 +53,10 @@ function buildGraph(): Graph {
   return { ctx, master, music, sfx, noise };
 }
 
-function envelope(g: Graph, dest: AudioNode, at: number, duration: number, peak: number): GainNode {
+function envelope(g: Graph, dest: AudioNode, at: number, duration: number, peak: number, attack = 0.01): GainNode {
   const env = g.ctx.createGain();
   env.gain.setValueAtTime(0, at);
-  env.gain.linearRampToValueAtTime(peak, at + 0.01);
+  env.gain.linearRampToValueAtTime(peak, at + attack);
   env.gain.exponentialRampToValueAtTime(0.0001, at + duration);
   env.connect(dest);
   return env;
@@ -310,6 +312,34 @@ function spinningWhoosh(g: Graph, at: number): void {
   wobble.stop(at + 1.1);
 }
 
+function pop(g: Graph, at: number, peak: number): void {
+  const pan = g.ctx.createStereoPanner();
+  pan.pan.value = Math.random() * 2 - 1;
+  pan.connect(g.sfx);
+  noiseThrough(g, 'highpass', 1800 + Math.random() * 2400, at, 0.05).connect(envelope(g, pan, at, 0.05, peak, 0.001));
+  const body = noiseThrough(g, 'bandpass', 900, at, 0.03);
+  body.Q.value = 2;
+  body.connect(envelope(g, pan, at, 0.03, peak * 0.6, 0.001));
+}
+
+function fuseAndBang(g: Graph, at: number): void {
+  const fuse = FUSE_MS / 1000;
+  const hiss = noiseThrough(g, 'highpass', 5000, at, fuse);
+  hiss.frequency.linearRampToValueAtTime(7000, at + fuse);
+  hiss.connect(envelope(g, g.sfx, at, fuse, 0.12, 0.001));
+  const bang = at + fuse;
+  const boom = noiseThrough(g, 'lowpass', 900, bang, 0.5);
+  boom.frequency.exponentialRampToValueAtTime(120, bang + 0.5);
+  boom.connect(envelope(g, g.sfx, bang, 0.5, 0.9, 0.001));
+  const thump = g.ctx.createOscillator();
+  thump.frequency.setValueAtTime(110, bang);
+  thump.frequency.exponentialRampToValueAtTime(40, bang + 0.35);
+  thump.connect(envelope(g, g.sfx, bang, 0.35, 0.6, 0.002));
+  thump.start(bang);
+  thump.stop(bang + 0.37);
+  for (let i = 0; i < 10; i++) pop(g, bang + 0.12 + Math.random() * 0.6, 0.3 + Math.random() * 0.3);
+}
+
 function riser(g: Graph, at: number, duration: number): GainNode {
   const out = g.ctx.createGain();
   out.connect(g.sfx);
@@ -366,6 +396,12 @@ export function unlockAudio(): void {
   void loadSample(graph, '/sounds/defeat.mp3').then(buffer => {
     defeat = buffer;
   });
+  void loadSample(graph, '/sounds/trap-set.mp3').then(buffer => {
+    trapSetClip = buffer;
+  });
+  void loadSample(graph, '/sounds/trap-snap.mp3').then(buffer => {
+    trapSnapClip = buffer;
+  });
 }
 
 export function setMusicOn(on: boolean): void {
@@ -399,6 +435,12 @@ export function playSfx(kind: Sfx, delayMs = 0, durationMs = JUMP_IN_MS): void {
   if (kind === 'challengeLost') return sadTrombone(graph, at);
   if (kind === 'swap') return crossingWhooshes(graph, at);
   if (kind === 'twist') return spinningWhoosh(graph, at);
+  if (kind === 'tnt') return fuseAndBang(graph, at);
+  if (kind === 'trapSet' || kind === 'trapSnap') {
+    const clip = kind === 'trapSet' ? trapSetClip : trapSnapClip;
+    if (clip) sample(graph, clip, at);
+    return;
+  }
   if (kind === 'skip') {
     if (skipClip) sample(graph, skipClip, at);
     return;

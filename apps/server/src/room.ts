@@ -1,6 +1,7 @@
 import {
   DEFAULT_RULES,
   FORCED_DRAW_MS,
+  isChaotic,
   JUMP_IN_MS,
   MAX_SEATS,
   MIN_SEATS,
@@ -16,7 +17,7 @@ import { randomInt } from 'node:crypto';
 import { BOT_NAMES } from './botNames';
 import { shuffle, type Rng } from './engine/deck';
 import { chooseMove } from './bot';
-import { applyMove, CARDS_GIVEN, createGame, drawsDeferred, legalMoves, type GameState, type MoveResult } from './engine/game';
+import { applyMove, CARDS_GIVEN, createGame, drawsDeferred, legalMoves, TRAP_CARDS, type GameState, type MoveResult } from './engine/game';
 import { gameViewFor } from './engine/view';
 import type { PlayEvent, PlayLogger } from './playLog';
 
@@ -49,14 +50,16 @@ const BOT_PAUSE_AFTER_ANIMATIONS_MS = 700;
 const cardsInHands = (state: GameState) => state.hands.reduce((total, hand) => total + hand.length, 0);
 
 const cardsGiven = (action: LastAction, state: GameState) =>
-  drawsDeferred(state, action.card!.kind) ? 0 : (CARDS_GIVEN[action.card!.kind] ?? 0);
+  (drawsDeferred(state, action.card!.kind) ? 0 : (CARDS_GIVEN[action.card!.kind] ?? 0)) + (action.sprung === undefined ? 0 : TRAP_CARDS);
+
+const blastTotal = (action: LastAction) => (action.blast ?? []).reduce((total, n) => total + n, 0);
 
 function handGrowthOwed(state: GameState): number {
   const action = state.lastAction;
   if (action?.move === 'draw') return action.count ?? 1;
-  if (action?.move === 'catch') return 2;
+  if (action?.move === 'catch') return action.count ?? 2;
   if (action?.move === 'challenge') return action.count!;
-  if (action?.move === 'play' && action.card) return cardsGiven(action, state) - 1;
+  if (action?.move === 'play' && action.card) return state.winner === null ? cardsGiven(action, state) + blastTotal(action) - 1 : -1;
   return 0;
 }
 
@@ -64,11 +67,12 @@ function animationsAfter(state: GameState): number {
   const action = state.lastAction;
   if (!action) return 0;
   if (action.move === 'draw') return timeline({ type: 'draw', count: action.count }).endsAt;
-  if (action.move === 'catch') return timeline({ type: 'catch' }).endsAt;
+  if (action.move === 'catch') return timeline({ type: 'catch', count: action.count }).endsAt;
   if (action.move === 'challenge') return timeline({ type: 'challenge', count: action.count! }).endsAt;
   if (action.move !== 'play' || !action.card) return 0;
   const { kind, color } = action.card;
-  return timeline({ type: 'play', kind, draws: cardsGiven(action, state), reveal: color === null }).endsAt;
+  const reveal = color === null && !isChaotic(action.card);
+  return timeline({ type: 'play', kind, draws: cardsGiven(action, state), reveal, blast: Math.max(0, ...(action.blast ?? [])) }).endsAt;
 }
 const OK: Ack = { ok: true };
 const fail = (error: string): Ack => ({ ok: false, error });
@@ -310,7 +314,7 @@ export class Room {
     const game = (this.game = result.state);
     if (!game.jumpable) this.jumpInUntil = null;
     else if (move.type === 'play' || move.type === 'jumpIn') this.jumpInUntil = Date.now() + JUMP_IN_MS;
-    if (game.drawPile.length > before.drawPile.length) this.record({ type: 'reshuffle', drawPile: game.drawPile.length });
+    if (game.discard.length < before.discard.length) this.record({ type: 'reshuffle', drawPile: game.drawPile.length });
     if (cardsInHands(game) - cardsInHands(before) < handGrowthOwed(game)) this.record({ type: 'deckEmpty' });
     this.record({
       type: 'move',

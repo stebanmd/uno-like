@@ -8,6 +8,8 @@ const KIND_LABELS = {
   draw2: 'draw two',
   swap: 'swap',
   twist: 'twist',
+  tnt: 'TNT',
+  trap: 'trap',
   wild: 'wild',
   wild4: 'wild draw four',
 };

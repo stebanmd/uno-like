@@ -22,6 +22,7 @@ it('shows only your own cards', () => {
     'pendingDraw',
     'playable',
     'top',
+    'traps',
     'turn',
     'winner',
   ]);

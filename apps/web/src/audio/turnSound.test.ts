@@ -1,4 +1,4 @@
-import { RESULT_DELAY_MS, timeline, type Card, type GameView, type LastAction, type Phase, type RoomView } from '@lastcard/shared';
+import { FUSE_MS, RESULT_DELAY_MS, timeline, type Card, type GameView, type LastAction, type Phase, type RoomView } from '@lastcard/shared';
 import { loadMuted, saveMuted } from '../connection/identity';
 import { turnSound } from './turnSound';
 
@@ -22,6 +22,7 @@ const skipped = (from: number, turn: number): RoomView =>
     } as GameView,
   }) as RoomView;
 const before = (turn: number): RoomView => view(turn);
+const quietBeforeCatch = () => view(1, 'playing', { seat: 1, move: 'draw' });
 
 it('chimes when the turn passes to you', () => expect(turnSound(view(3), view(0))).toEqual([{ sfx: 'yourTurn', delayMs: 0 }]));
 it('ticks when the turn passes to someone else', () => expect(turnSound(view(0), view(1))).toEqual([{ sfx: 'tick', delayMs: 0 }]));
@@ -84,6 +85,42 @@ it('spins a whoosh round the table when a twist lands', () =>
   expect(turnSound(before(1), handsMoved('twist', 2))).toEqual([
     { sfx: 'twist', delayMs: 350 },
     { sfx: 'tick', delayMs: 1000 },
+  ]));
+
+const chaosPlayed = (kind: 'tnt' | 'trap', extra: Partial<LastAction> = {}): RoomView => {
+  const card: Card = { id: 30, kind, color: null, value: null };
+  return {
+    you: 0,
+    phase: 'playing',
+    game: {
+      turn: 2,
+      top: opening,
+      lastAction: { seat: 1, move: 'play', card, ...extra },
+      counts: kind === 'tnt' ? [7, 5, 9, 5] : [5, 4, 5, 5],
+      direction: 1,
+      winner: null,
+    } as GameView,
+  } as RoomView;
+};
+
+it('lights the fuse as a TNT lands so it bangs as the cards fly', () => {
+  const blastAt = timeline({ type: 'play', kind: 'tnt', draws: 0, reveal: false, blast: 4 }).blastAt!;
+  expect(turnSound(before(1), chaosPlayed('tnt', { blast: [2, 1, 4, 0] }))).toContainEqual({ sfx: 'tnt', delayMs: blastAt - FUSE_MS });
+});
+
+it('cocks the trap as it lands on the draw pile', () =>
+  expect(turnSound(before(1), chaosPlayed('trap'))).toContainEqual({ sfx: 'trapSet', delayMs: 350 }));
+
+it('snaps the trap on whoever draws into it', () => {
+  const fell = view(2, 'playing', { seat: 1, move: 'draw', count: 4, sprung: 1 });
+  fell.game!.counts = [5, 9, 5, 5];
+  expect(turnSound(before(1), fell)).toContainEqual({ sfx: 'trapSnap', delayMs: 0 });
+});
+
+it('snaps the trap on a catch, after the whistle', () =>
+  expect(turnSound(quietBeforeCatch(), view(1, 'playing', { seat: 0, move: 'catch', target: 2, sprung: 2, count: 5 }))).toEqual([
+    { sfx: 'whistle', delayMs: 0 },
+    { sfx: 'trapSnap', delayMs: timeline({ type: 'catch', count: 5 }).drawsAt },
   ]));
 
 const blue2: Card = { id: 20, kind: 'number', color: 'blue', value: 2 };

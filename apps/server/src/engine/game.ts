@@ -1,4 +1,14 @@
-import { COLORS, DEFAULT_RULES, HAND_SIZE, type Card, type Color, type LastAction, type Move, type Rules } from '@lastcard/shared';
+import {
+  COLORS,
+  DEFAULT_RULES,
+  HAND_SIZE,
+  isChaotic,
+  type Card,
+  type Color,
+  type LastAction,
+  type Move,
+  type Rules,
+} from '@lastcard/shared';
 import { createDeck, shuffle, type Rng } from './deck';
 
 export interface GameState {
@@ -16,6 +26,7 @@ export interface GameState {
   jumpable: boolean;
   challenge: boolean;
   challengeable: { seat: number; bluff: boolean } | null;
+  traps: Card[];
   pendingDraw: number;
   saidLast: boolean[];
   catchable: number[];
@@ -24,7 +35,7 @@ export interface GameState {
 }
 
 export function createGame(seatCount: number, rng: Rng = Math.random, rules: Rules = DEFAULT_RULES): GameState {
-  let pile = shuffle(createDeck(rules.swapTwist), rng);
+  let pile = shuffle(createDeck(rules.swapTwist, rules.chaoticCards), rng);
   const hands = Array.from({ length: seatCount }, () => pile.splice(0, HAND_SIZE));
   while (pile[0].kind !== 'number') pile = shuffle(pile, rng);
   const first = pile.shift()!;
@@ -43,6 +54,7 @@ export function createGame(seatCount: number, rng: Rng = Math.random, rules: Rul
     jumpable: false,
     challenge: rules.challenge,
     challengeable: null,
+    traps: [],
     pendingDraw: 0,
     saidLast: hands.map(() => false),
     catchable: [],
@@ -60,7 +72,7 @@ function isWild(card: Card): boolean {
 }
 
 function matches(state: GameState, card: Card): boolean {
-  if (isWild(card) || card.color === state.color) return true;
+  if (isWild(card) || isChaotic(card) || card.color === state.color) return true;
   const top = topCard(state);
   return card.kind === 'number' ? top.kind === 'number' && top.value === card.value : top.kind === card.kind;
 }
@@ -68,6 +80,8 @@ function matches(state: GameState, card: Card): boolean {
 export const CARDS_GIVEN: Partial<Record<Card['kind'], number>> = { draw2: 2, wild4: 4 };
 
 const CHALLENGE_PENALTY = 2;
+export const TRAP_CARDS = 3;
+const BLAST_MAX = 4;
 
 export const drawsDeferred = (state: GameState, kind: Card['kind']) =>
   state.stacking || (state.jumpIn && kind !== 'wild4') || (state.challenge && kind === 'wild4');
@@ -76,7 +90,7 @@ function stacksOn(state: GameState, card: Card): boolean {
   return state.stacking && card.kind === topCard(state).kind;
 }
 
-const neverJumpedOn = (card: Card) => isWild(card) || card.kind === 'swap' || card.kind === 'twist';
+const neverJumpedOn = (card: Card) => isWild(card) || isChaotic(card) || card.kind === 'swap' || card.kind === 'twist';
 
 function identical(a: Card, b: Card): boolean {
   return !neverJumpedOn(a) && a.kind === b.kind && a.color === b.color && a.value === b.value;
@@ -165,6 +179,18 @@ function drawCards(state: GameState, seat: number, count: number, rng: Rng): Car
   return drawn;
 }
 
+function springTrap(state: GameState, seat: number, rng: Rng): { sprung?: number; trapCards: number } {
+  const trap = state.traps.shift();
+  if (!trap) return { trapCards: 0 };
+  const trapCards = drawCards(state, seat, TRAP_CARDS, rng).length;
+  shuffleBackIn(state, trap, rng);
+  return { sprung: seat, trapCards };
+}
+
+function shuffleBackIn(state: GameState, card: Card, rng: Rng): void {
+  state.drawPile.splice(Math.floor(rng() * (state.drawPile.length + 1)), 0, card);
+}
+
 function drawUntilMatch(state: GameState, seat: number, rng: Rng): Card[] {
   const drawn: Card[] = [];
   do {
@@ -193,9 +219,12 @@ function play(state: GameState, seat: number, move: { cardId: number; chosenColo
     1,
   );
   const startsChain = card.kind === 'wild4' && state.pendingDraw === 0;
-  if (startsChain && state.challenge) state.challengeable = { seat, bluff: hand.some(c => !isWild(c) && matches(state, c)) };
-  state.discard.push(card);
-  state.color = card.color ?? chosenColor!;
+  if (startsChain && state.challenge)
+    state.challengeable = { seat, bluff: hand.some(c => !isWild(c) && !isChaotic(c) && matches(state, c)) };
+  if (!isChaotic(card)) {
+    state.discard.push(card);
+    state.color = card.color ?? chosenColor!;
+  }
   state.jumpable = state.jumpIn && !neverJumpedOn(card);
   state.lastAction = { seat, move: 'play', card, ...(move.swapWith !== undefined && { target: move.swapWith }) };
   if (hand.length === 1 && !state.saidLast[seat]) state.catchable = [seat];
@@ -229,10 +258,24 @@ function play(state: GameState, seat: number, move: { cardId: number; chosenColo
       );
       return advance(state, 1);
     }
+    case 'tnt': {
+      const blast = state.hands.map((_, s) => drawCards(state, s, Math.floor(rng() * (BLAST_MAX + 1)), rng).length);
+      state.catchable = state.catchable.filter(owing => state.hands[owing].length === 1);
+      state.lastAction = { ...state.lastAction!, blast };
+      shuffleBackIn(state, card, rng);
+      return advance(state, 1);
+    }
+    case 'trap':
+      state.traps.push(card);
+      return advance(state, 1);
     case 'draw2':
-    case 'wild4':
-      drawCards(state, seatAfter(state, 1), given!, rng);
+    case 'wild4': {
+      const victim = seatAfter(state, 1);
+      drawCards(state, victim, given!, rng);
+      const { sprung } = springTrap(state, victim, rng);
+      if (sprung !== undefined) state.lastAction = { ...state.lastAction!, sprung };
       return advance(state, 2);
+    }
     default:
       return advance(state, 1);
   }
@@ -257,17 +300,20 @@ export function applyMove(state: GameState, seat: number, move: Move, rng: Rng =
       next.saidLast[seat] = false;
       next.jumpable = false;
       if (next.pendingDraw > 0) {
-        const count = next.pendingDraw;
-        drawCards(next, seat, count, rng);
+        const { sprung, trapCards } = springTrap(next, seat, rng);
+        const count = next.pendingDraw + trapCards;
+        drawCards(next, seat, next.pendingDraw, rng);
         next.pendingDraw = 0;
         next.challengeable = null;
-        next.lastAction = { seat, move: 'draw', count };
+        next.lastAction = { seat, move: 'draw', count, ...(sprung !== undefined && { sprung }) };
         advance(next, 1);
         break;
       }
+      const { sprung, trapCards } = springTrap(next, seat, rng);
       const drawn = next.drawUntilMatch ? drawUntilMatch(next, seat, rng) : drawCards(next, seat, 1, rng);
       const found = drawn.find(card => matches(next, card));
-      next.lastAction = { seat, move: 'draw', ...(drawn.length > 1 && { count: drawn.length }) };
+      const count = drawn.length + trapCards;
+      next.lastAction = { seat, move: 'draw', ...(count > 1 && { count }), ...(sprung !== undefined && { sprung }) };
       if (found) next.drawnCardId = found.id;
       else advance(next, 1);
       break;
@@ -285,22 +331,25 @@ export function applyMove(state: GameState, seat: number, move: Move, rng: Rng =
     case 'challenge': {
       const { seat: target, bluff } = next.challengeable!;
       const loser = bluff ? target : seat;
-      const count = next.pendingDraw + (bluff ? 0 : CHALLENGE_PENALTY);
-      drawCards(next, loser, count, rng);
+      const { sprung, trapCards } = springTrap(next, loser, rng);
+      const drawnByLoser = next.pendingDraw + (bluff ? 0 : CHALLENGE_PENALTY);
+      drawCards(next, loser, drawnByLoser, rng);
+      const count = drawnByLoser + trapCards;
       next.catchable = [];
       next.jumpable = false;
       next.saidLast[loser] = false;
       next.pendingDraw = 0;
       next.challengeable = null;
-      next.lastAction = { seat, move: 'challenge', target, bluff, count };
+      next.lastAction = { seat, move: 'challenge', target, bluff, count, ...(sprung !== undefined && { sprung }) };
       advance(next, 1);
       break;
     }
     case 'catch': {
       const target = next.catchable.find(owing => owing !== seat)!;
+      const { sprung, trapCards } = springTrap(next, target, rng);
       drawCards(next, target, 2, rng);
       next.catchable = next.catchable.filter(owing => owing !== target);
-      next.lastAction = { seat, move: 'catch', target };
+      next.lastAction = { seat, move: 'catch', target, ...(sprung !== undefined && { sprung, count: 2 + trapCards }) };
       break;
     }
   }

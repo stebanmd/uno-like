@@ -1,6 +1,7 @@
 import type { Card as CardData, Rules } from '@lastcard/shared';
-import type { CSSProperties, ReactNode } from 'react';
+import { isValidElement, type CSSProperties, type ReactElement, type ReactNode } from 'react';
 import { Card } from '../cards/Card';
+import cardStyles from '../cards/Card.module.css';
 import { ChallengeIcon } from '../table/ChallengeIcon';
 import styles from './RuleIcons.module.css';
 
@@ -11,12 +12,18 @@ const green3: CardData = { id: 0, kind: 'number', color: 'green', value: 3 };
 const greenSwap: CardData = { id: 0, kind: 'swap', color: 'green', value: null };
 const redTwist: CardData = { id: 0, kind: 'twist', color: 'red', value: null };
 
-function Fan({ cards, tilt, step = 0 }: { cards: (CardData | null)[]; tilt: number; step?: number }) {
+const mystery = (
+  <div className={cardStyles.card} data-color="chaos" aria-hidden="true">
+    <span className={styles.mystery}>?</span>
+  </div>
+);
+
+function Fan({ cards, tilt, step = 0 }: { cards: (CardData | ReactElement | null)[]; tilt: number; step?: number }) {
   return (
     <span className={styles.fan} style={{ '--step': `${step}px` } as CSSProperties}>
       {cards.map((card, i) => (
         <span key={i} style={{ '--angle': `${(i - (cards.length - 1) / 2) * tilt}deg`, '--i': i } as CSSProperties}>
-          <Card card={card} />
+          {isValidElement(card) ? card : <Card card={card} />}
         </span>
       ))}
     </span>
@@ -63,6 +70,11 @@ export const RULE_ICONS: Record<keyof Rules, ReactNode> = {
   swapTwist: (
     <span className={`${styles.icon} ${styles.swap}`}>
       <Fan cards={[greenSwap, redTwist]} tilt={34} step={4} />
+    </span>
+  ),
+  chaoticCards: (
+    <span className={`${styles.icon} ${styles.swap}`}>
+      <Fan cards={[mystery, mystery]} tilt={34} step={4} />
     </span>
   ),
 };

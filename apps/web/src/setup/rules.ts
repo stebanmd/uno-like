@@ -40,6 +40,13 @@ export const HOUSE_RULES: HouseRule[] = [
     description:
       'Adds two new cards to every colour. Swap: trade hands with the player you pick. Twist: every hand moves one seat along the direction of play.',
   },
+  {
+    key: 'chaoticCards',
+    name: 'Chaotic Cards',
+    label: 'Chaotic Cards',
+    description:
+      'Adds black cards that play on anything and leave the colour as it was. TNT: an explosion of carts for everyone. Trap: be carefull when drawing your next card.',
+  },
 ];
 
 const RULES = 'lc.rules';

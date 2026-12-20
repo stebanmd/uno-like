@@ -26,7 +26,14 @@ const stackingState = (hands: Card[][]) => makeState({ stacking: true, hands });
 describe('with stacking', () => {
   it('starts with the rule from the room', () => {
     expect(
-      createGame(4, mulberry32(1), { stacking: true, drawUntilMatch: false, jumpIn: false, challenge: false, swapTwist: false }).stacking,
+      createGame(4, mulberry32(1), {
+        stacking: true,
+        drawUntilMatch: false,
+        jumpIn: false,
+        challenge: false,
+        swapTwist: false,
+        chaoticCards: false,
+      }).stacking,
     ).toBe(true);
     expect(createGame(4, mulberry32(1)).stacking).toBe(false);
   });

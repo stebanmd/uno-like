@@ -55,6 +55,7 @@ it('bots always choose legal moves and every game ends', () => {
       jumpIn: false,
       challenge: false,
       swapTwist: false,
+      chaoticCards: false,
     });
     for (let i = 0; i < 3000 && s.winner === null; i++) {
       const r = applyMove(s, s.turn, chooseMove(gameViewFor(s, s.turn), rng), rng);
@@ -69,7 +70,14 @@ it('bots always choose legal moves and every game ends', () => {
 it('bots finish every game when drawing until they match', () => {
   for (let g = 0; g < 50; g++) {
     const rng = mulberry32(g);
-    let s = createGame(4 + (g % 3), rng, { stacking: false, drawUntilMatch: true, jumpIn: false, challenge: false, swapTwist: false });
+    let s = createGame(4 + (g % 3), rng, {
+      stacking: false,
+      drawUntilMatch: true,
+      jumpIn: false,
+      challenge: false,
+      swapTwist: false,
+      chaoticCards: false,
+    });
     for (let i = 0; i < 3000 && s.winner === null; i++) {
       const r = applyMove(s, s.turn, chooseMove(gameViewFor(s, s.turn), rng), rng);
       if (!r.ok) throw new Error(`game ${g}: ${r.error}`);
@@ -105,4 +113,32 @@ it('bot swaps hands with whoever holds the fewest cards', () => {
     ],
   });
   expect(chooseMove(gameViewFor(s, 0), () => 0.9)).toEqual({ type: 'play', cardId: swap.id, swapWith: 2 });
+});
+
+describe('a bot holding a chaotic card', () => {
+  const trap = card('trap', null);
+  const red2 = card('number', 'red', 2);
+
+  it('plays it half the time, with no colour', () =>
+    expect(chooseMove(gameViewFor(makeState({ hands: [[red2, trap, card('number', 'blue', 9)], [], [], []] }), 0), () => 0.4)).toEqual({
+      type: 'play',
+      cardId: trap.id,
+    }));
+
+  it('plays another card the other half', () =>
+    expect(chooseMove(gameViewFor(makeState({ hands: [[red2, trap, card('number', 'blue', 9)], [], [], []] }), 0), () => 0.6)).toEqual({
+      type: 'play',
+      cardId: red2.id,
+    }));
+
+  it('plays it rather than draw when nothing else plays', () =>
+    expect(
+      chooseMove(
+        gameViewFor(makeState({ hands: [[card('number', 'blue', 2), trap, card('number', 'blue', 9)], [], [], []] }), 0),
+        () => 0.6,
+      ),
+    ).toEqual({
+      type: 'play',
+      cardId: trap.id,
+    }));
 });
