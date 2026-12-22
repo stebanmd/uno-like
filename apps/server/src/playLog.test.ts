@@ -19,8 +19,8 @@ it('writes each round to its own file inside a folder for the day', () => {
   log({ type: 'start', seats: [] });
 
   const day = join(dir, '2026-12-17');
-  expect(readdirSync(day).toSorted()).toEqual(['MLXH-013205.jsonl', 'MLXH-014000.jsonl']);
-  const first = readLines(join(day, 'MLXH-013205.jsonl'));
+  expect(readdirSync(day).toSorted()).toEqual(['013205_MLXH.jsonl', '014000_MLXH.jsonl']);
+  const first = readLines(join(day, '013205_MLXH.jsonl'));
   expect(first.map(e => e.type)).toEqual(['start', 'move']);
   expect(first[0].at).toBe('2026-12-17T01:32:05.000Z');
 });

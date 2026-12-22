@@ -55,7 +55,7 @@ For development, `pnpm dev` runs the server (port 3000) and the Vite dev server 
 
 ### Play logs
 
-The server writes one file per round, in a folder per day: `logs/2026-12-16/MLXH-143205.jsonl` (room code and the time the round started; the day and time are UTC). Each line is a JSON event:
+The server writes one file per round, in a folder per day: `logs/2026-12-16/143205_MLXH.jsonl` (the time the round started and the room code; the day and time are UTC). Each line is a JSON event:
 
 - `start`: seats, host, first card, who plays first;
 - `move`: who did what (`play`, `draw`, `pass`, `callLast`, `catch`, `challenge`), the card, the current color, every player's card count and who is next. A play made out of turn carries `jumpIn: true`. A catch, a challenge and a Swap carry `target`, the seat they hit; a challenge also carries `bluff` and `count`. A TNT carries `blast`, the cards each seat drew; any move that set off a trap carries `sprung`, the seat that fell in it, and a `count` that includes the 3 extra cards;
