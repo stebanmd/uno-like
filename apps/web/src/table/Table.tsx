@@ -14,6 +14,7 @@ import { Blast } from './effects/Blast';
 import { ChallengeReaction } from './effects/ChallengeReaction';
 import { ColorReveal } from './effects/ColorReveal';
 import { FlyingCard } from './effects/FlyingCard';
+import { TrapShout } from './effects/TrapShout';
 import { OpponentSeat } from './OpponentSeat';
 import { PlayerHand } from './PlayerHand';
 import { RoundOver } from './RoundOver';
@@ -102,6 +103,9 @@ export function Table({ room, actions, muted, onToggleMute, onLeave }: Props) {
     endShout,
     drawShout,
     endDrawShout,
+    trapShout,
+    endTrapShout,
+    trapArmed,
     spin,
     endSpin,
     blast,
@@ -143,7 +147,7 @@ export function Table({ room, actions, muted, onToggleMute, onLeave }: Props) {
   }, [pendingSwap]);
 
   const pileCard = flight ? flight.under : game.top;
-  const traps = game.traps - (flight?.card.kind === 'trap' ? 1 : 0);
+  const traps = game.traps + (trapArmed ? 1 : 0) - (flight?.card.kind === 'trap' ? 1 : 0);
 
   const turnText = () => {
     if (game.winner !== null) return '';
@@ -208,6 +212,9 @@ export function Table({ room, actions, muted, onToggleMute, onLeave }: Props) {
             >
               {skip?.seat === seatIndex && <SkipPulse key={skip.key} delay={skip.delay} onDone={endSkip} />}
               {shout?.seat === seatIndex && <ShoutBalloon key={shout.key} mark={shout.mark} onDone={endShout} />}
+              {trapShout?.seat === seatIndex && (
+                <TrapShout key={trapShout.key} count={trapShout.count} delay={trapShout.delay} onDone={endTrapShout} />
+              )}
               {blastShouts
                 .filter(s => s.seat === seatIndex)
                 .map(s => (
@@ -278,6 +285,9 @@ export function Table({ room, actions, muted, onToggleMute, onLeave }: Props) {
       <section ref={refs.me} className={styles.me}>
         {skip?.seat === room.you && <SkipPulse key={skip.key} delay={skip.delay} onDone={endSkip} />}
         {shout?.seat === room.you && <ShoutBalloon key={shout.key} mark={shout.mark} onDone={endShout} />}
+        {trapShout?.seat === room.you && (
+          <TrapShout key={trapShout.key} count={trapShout.count} delay={trapShout.delay} onDone={endTrapShout} />
+        )}
         {blastShouts
           .filter(s => s.seat === room.you)
           .map(s => (

@@ -163,19 +163,19 @@ describe('trap', () => {
   });
 
   it('never offers one of its 2 cards as the drawn card to play', () => {
-    const drawPile = [card('number', 'blue', 1), card('number', 'red', 1), card('number', 'red', 2)];
+    const drawPile = [card('number', 'red', 1), card('number', 'red', 7), card('number', 'blue', 2)];
     const s = move(armed({ drawPile }), 0, { type: 'draw' });
-    expect(s.hands[0].slice(3).map(c => c.value)).toEqual([2, 1, 1]);
+    expect(s.hands[0].slice(3).map(c => c.value)).toEqual([2, 7, 1]);
     expect(s.drawnCardId).toBeNull();
     expect(s.turn).toBe(1);
   });
 
-  it('adds 2 once to a draw until a match', () => {
+  it('adds 2 once to a draw until a match, after the cards drawn', () => {
     const match = card('number', 'red', 4);
-    const drawPile = [match, card('number', 'blue', 1), card('number', 'blue', 2), card('number', 'red', 8), card('number', 'red', 9)];
+    const drawPile = [card('number', 'red', 9), card('number', 'red', 8), match, card('number', 'blue', 2), card('number', 'blue', 1)];
     const s = move(armed({ drawUntilMatch: true, drawPile }), 0, { type: 'draw' });
-    expect(s.hands[0].slice(3, 5).map(c => c.value)).toEqual([9, 8]);
-    expect(s.hands[0].slice(5).map(c => c.value)).toEqual([2, 1, 4]);
+    expect(s.hands[0].slice(3, 6).map(c => c.value)).toEqual([1, 2, 4]);
+    expect(s.hands[0].slice(6).map(c => c.value)).toEqual([8, 9]);
     expect(s.drawnCardId).toBe(match.id);
     expect(s.lastAction).toMatchObject({ count: 5, sprung: 0 });
   });

@@ -62,6 +62,12 @@ interface Spin {
   delay: number;
 }
 type Blast = Spin;
+interface TrapShouted {
+  key: number;
+  seat: number;
+  count: number;
+  delay: number;
+}
 interface BlastShout extends DrawShout {
   seat: number;
 }
@@ -139,6 +145,9 @@ export function useTableAnimations(game: GameView, you: number) {
   const endSpin = useCallback(() => setSpin(null), []);
   const [blast, setBlast] = useState<Blast | null>(null);
   const endBlast = useCallback(() => setBlast(null), []);
+  const [trapShout, setTrapShout] = useState<TrapShouted | null>(null);
+  const endTrapShout = useCallback(() => setTrapShout(null), []);
+  const [armed, setArmed] = useState<{ ms: number } | null>(null);
   const [blastShouts, setBlastShouts] = useState<BlastShout[]>([]);
   const endBlastShout = (key: number) => setBlastShouts(current => current.filter(s => s.key !== key));
   const [held, setHeld] = useState<HeldTurn | null>(null);
@@ -150,6 +159,12 @@ export function useTableAnimations(game: GameView, you: number) {
     const timer = setTimeout(() => setHandsBefore(null), handsBefore.ms);
     return () => clearTimeout(timer);
   }, [handsBefore]);
+
+  useEffect(() => {
+    if (!armed) return;
+    const timer = setTimeout(() => setArmed(null), armed.ms);
+    return () => clearTimeout(timer);
+  }, [armed]);
 
   useEffect(() => {
     if (!held) return;
@@ -203,8 +218,13 @@ export function useTableAnimations(game: GameView, you: number) {
     const dealing = moment?.type === 'deal';
     const draws = dealing ? [] : drawsToAnimate(previous, game);
     const mostDrawn = Math.max(0, ...draws.map(d => d.count));
-    if (mostDrawn > 1 && times?.drawShoutAt != null)
-      setDrawShout({ key: nextKey.current++, mark: `+${mostDrawn}`, delay: times.drawShoutAt });
+    const trapped = moment?.trap ?? 0;
+    if (mostDrawn - trapped > 1 && times?.drawShoutAt != null)
+      setDrawShout({ key: nextKey.current++, mark: `+${mostDrawn - trapped}`, delay: times.drawShoutAt });
+    if (times?.trapAt != null) {
+      setTrapShout({ key: nextKey.current++, seat: game.lastAction!.sprung!, count: trapped, delay: times.trapAt });
+      setArmed({ ms: times.trapAt });
+    }
     if (dealing) setHeld({ key: nextKey.current++, seat: null, ms: times!.endsAt });
     else if (previous && previous.turn !== game.turn) {
       const victim = draws[0]?.seat;
@@ -247,9 +267,12 @@ export function useTableAnimations(game: GameView, you: number) {
     const seats = game.counts.length;
     const added = dealing
       ? Array.from({ length: seats * HAND_SIZE }, (_, i) => flightTo((you + 1 + i) % seats, i * DEAL_GAP_MS)).flat()
-      : draws.flatMap(({ seat, count }) =>
-          Array.from({ length: count }, (_, i) => flightTo(seat, (times?.drawsAt ?? 0) + i * DRAW_GAP_MS)).flat(),
-        );
+      : draws.flatMap(({ seat, count }) => {
+          const normal = count - (seat === game.lastAction?.sprung ? trapped : 0);
+          return Array.from({ length: count }, (_, i) =>
+            flightTo(seat, i < normal ? (times?.drawsAt ?? 0) + i * DRAW_GAP_MS : times!.trapDrawsAt! + (i - normal) * DRAW_GAP_MS),
+          ).flat();
+        });
     if (added.length > 0) setDrawFlights(current => [...current, ...added]);
   }, [game, you]);
 
@@ -289,6 +312,9 @@ export function useTableAnimations(game: GameView, you: number) {
     endShout,
     drawShout,
     endDrawShout,
+    trapShout,
+    endTrapShout,
+    trapArmed: armed !== null,
     spin,
     endSpin,
     blast,

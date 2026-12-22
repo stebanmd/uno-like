@@ -229,6 +229,52 @@ export const BotSetsATrap: Story = {
   },
 };
 
+export const BotTriggersATrap: Story = {
+  name: 'Bot triggers a trap',
+  args: {
+    steps: [
+      makeRoom({ hand, top: opening, turn: 1, counts: [5, 6, 6, 6], traps: 1 }),
+      makeRoom({ hand, top: opening, turn: 2, counts: [5, 9, 6, 6], lastAction: { seat: 1, move: 'draw', count: 3, sprung: 1 } }),
+    ],
+  },
+  play: async ({ canvasElement }) => {
+    const page = within(canvasElement);
+    await expect(page.getByTestId('trap')).toBeVisible();
+    await pressNext(canvasElement);
+    await expect(page.getByText('Bot 1 fell in the trap: drew 3 cards')).toBeVisible();
+    await expect(await page.findByTestId('trap-shout', {}, slow)).toHaveTextContent('+2');
+    await expect(page.queryByTestId('trap')).toBeNull();
+    await expect(await page.findByRole('img', { name: '9 cards' }, slow)).toBeVisible();
+    await expect(await page.findByText("Bot 2's turn", {}, slow)).toBeVisible();
+  },
+};
+
+const trappingWild4 = card('wild4', null);
+export const BotDrawsFourAndTriggersATrap: Story = {
+  name: 'Bot draws four and triggers a trap',
+  args: {
+    steps: [
+      makeRoom({ hand: [...hand, trappingWild4], top: opening, turn: 0, counts: [6, 6, 6, 6], traps: 1 }),
+      makeRoom({
+        hand,
+        top: trappingWild4,
+        color: 'blue',
+        turn: 2,
+        counts: [5, 12, 6, 6],
+        lastAction: { seat: 0, move: 'play', card: trappingWild4, sprung: 1 },
+      }),
+    ],
+  },
+  play: async ({ canvasElement }) => {
+    const page = within(canvasElement);
+    await pressNext(canvasElement);
+    await waitFor(() => expect(isVisible(shownShout(canvasElement, '+4'))).toBe(true), slow);
+    await expect(await page.findByTestId('trap-shout', {}, slow)).toHaveTextContent('+2');
+    await expect(await page.findByRole('img', { name: '12 cards' }, slow)).toBeVisible();
+    await expect(await page.findByText("Bot 2's turn", {}, slow)).toBeVisible();
+  },
+};
+
 const yourBluff = card('wild4', null);
 const caughtHand = [num('blue', 2), num('green', 4), num('yellow', 7)];
 export const BotWinsChallenge: Story = {

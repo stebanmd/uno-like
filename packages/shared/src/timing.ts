@@ -16,13 +16,17 @@ export const FORCED_DRAW_MS = 2 * JUMP_IN_MS;
 export const CHALLENGE_RESULT_MS = 1100;
 export const HANDS_FLIGHT_MS = 650;
 export const FUSE_MS = 450;
+export const TRAP_CARDS = 2;
+export const TRAP_SNAP_MS = 300;
+export const TRAP_SHOUT_MS = 1100;
 
-export type Moment =
+export type Moment = { trap?: number } & (
   | { type: 'deal'; seats: number }
   | { type: 'draw'; count?: number }
   | { type: 'catch'; count?: number }
   | { type: 'challenge'; count: number }
-  | { type: 'play'; kind: CardKind; draws: number; reveal: boolean; blast?: number };
+  | { type: 'play'; kind: CardKind; draws: number; reveal: boolean; blast?: number }
+);
 
 export interface Timeline {
   revealAt: number | null;
@@ -33,6 +37,8 @@ export interface Timeline {
   resultAt: number | null;
   handsAt: number | null;
   blastAt: number | null;
+  trapAt: number | null;
+  trapDrawsAt: number | null;
   drawsAt: number;
   endsAt: number;
 }
@@ -40,6 +46,20 @@ export interface Timeline {
 const flightsEnd = (start: number, count: number, gap: number) => start + Math.max(0, count - 1) * gap + FLIGHT_MS;
 
 export function timeline(moment: Moment): Timeline {
+  const { trap } = moment;
+  if (!trap) return untrapped(moment);
+  const drawn = untrapped(
+    moment.type === 'play'
+      ? { ...moment, draws: Math.max(0, moment.draws - trap) }
+      : moment.type === 'deal'
+        ? moment
+        : { ...moment, count: Math.max(0, (moment.count ?? 1) - trap) },
+  );
+  const trapDrawsAt = drawn.endsAt + TRAP_SHOUT_MS;
+  return { ...drawn, trapAt: drawn.endsAt, trapDrawsAt, endsAt: flightsEnd(trapDrawsAt, trap, DRAW_GAP_MS) };
+}
+
+function untrapped(moment: Moment): Timeline {
   const quiet = {
     revealAt: null,
     skipAt: null,
@@ -49,6 +69,8 @@ export function timeline(moment: Moment): Timeline {
     resultAt: null,
     handsAt: null,
     blastAt: null,
+    trapAt: null,
+    trapDrawsAt: null,
   };
   switch (moment.type) {
     case 'deal':

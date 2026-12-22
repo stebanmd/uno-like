@@ -5,6 +5,7 @@ import { Blast } from './Blast';
 import { ChallengeReaction } from './ChallengeReaction';
 import { ShoutBalloon } from './ShoutBalloon';
 import { SkipPulse } from './SkipPulse';
+import { TrapShout } from './TrapShout';
 import { Card, TRAP } from '../../cards/Card';
 import { num } from '../../tutorial/fixtures';
 import tableStyles from '../Table.module.css';
@@ -123,5 +124,16 @@ export const TrapPlayed: Story = {
   ),
   play: async ({ canvas }) => {
     await expect(canvas.getByTestId('trap')).toBeVisible();
+  },
+};
+export const TrapTriggered: Story = {
+  name: 'Trap triggered',
+  render: () => (
+    <Stage>
+      <TrapShout count={2} delay={0} onDone={fn()} />
+    </Stage>
+  ),
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByTestId('trap-shout')).toHaveTextContent('+2');
   },
 };
