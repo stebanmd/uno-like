@@ -13,7 +13,7 @@ export function roundLog(dir: string, code: string, now = () => new Date()): Pla
       if (event.type === 'start') {
         const day = join(dir, iso.slice(0, 10));
         mkdirSync(day, { recursive: true });
-        file = join(day, `${code}-${iso.slice(11, 19).replaceAll(':', '')}.jsonl`);
+        file = join(day, `${iso.slice(11, 19).replaceAll(':', '')}_${code}.jsonl`);
       }
       if (file) appendFileSync(file, `${JSON.stringify({ at: iso, ...event })}\n`);
     } catch (error) {
