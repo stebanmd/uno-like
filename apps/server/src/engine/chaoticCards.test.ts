@@ -88,7 +88,7 @@ describe.each(['tnt', 'trap'] as const)('a %s card', kind => {
 });
 
 describe('tnt', () => {
-  it('deals every player, the one who played it too, between 0 and 4 cards', () => {
+  it('deals every player, the one who played it too, between 0 and 2 cards', () => {
     for (let seed = 1; seed <= 30; seed++) {
       const tnt = card('tnt', null);
       const drawPile = Array.from({ length: 40 }, filler);
@@ -96,7 +96,7 @@ describe('tnt', () => {
       const blast = s.lastAction!.blast!;
       expect(blast).toHaveLength(4);
       blast.forEach(n => expect(n).toBeGreaterThanOrEqual(0));
-      blast.forEach(n => expect(n).toBeLessThanOrEqual(4));
+      blast.forEach(n => expect(n).toBeLessThanOrEqual(2));
       expect(sizes(s)).toEqual([1 + blast[0], 2 + blast[1], 2 + blast[2], 2 + blast[3]]);
     }
   });
@@ -119,20 +119,17 @@ describe('tnt', () => {
 
   it('goes back into the draw pile only after the blast is dealt', () => {
     const tnt = card('tnt', null);
-    const s = play(makeState({ drawPile: fillers(14), hands: [[tnt, filler()], fillers(2), fillers(2), fillers(2)] }), 0, tnt, () => 0.99);
-    expect(s.lastAction!.blast).toEqual([4, 4, 4, 2]);
+    const s = play(makeState({ drawPile: fillers(7), hands: [[tnt, filler()], fillers(2), fillers(2), fillers(2)] }), 0, tnt, () => 0.99);
+    expect(s.lastAction!.blast).toEqual([2, 2, 2, 1]);
     expect(s.drawPile).toEqual([tnt]);
   });
 
-  it('does not set off a waiting trap', () => {
+  it('removes the waiting traps without setting them off', () => {
     const tnt = card('tnt', null);
-    const s = play(
-      makeState({ traps: [card('trap', null)], hands: [[tnt, filler()], fillers(2), fillers(2), fillers(2)] }),
-      0,
-      tnt,
-      () => 0.5,
-    );
-    expect(s.traps).toHaveLength(1);
+    const traps = [card('trap', null), card('trap', null)];
+    const s = play(makeState({ traps, hands: [[tnt, filler()], fillers(2), fillers(2), fillers(2)] }), 0, tnt, () => 0.5);
+    expect(s.traps).toEqual([]);
+    expect(s.drawPile).toEqual(expect.arrayContaining(traps));
     expect(s.lastAction!.sprung).toBeUndefined();
   });
 });
@@ -145,11 +142,11 @@ describe('trap', () => {
     expect(sizes(s)).toEqual([1, 2, 2, 2]);
   });
 
-  it('gives 3 extra cards on an ordinary draw and is gone after', () => {
+  it('gives 2 extra cards on an ordinary draw and is gone after', () => {
     const s = move(armed(), 0, { type: 'draw' });
-    expect(sizes(s)).toEqual([7, 3, 3, 3]);
+    expect(sizes(s)).toEqual([6, 3, 3, 3]);
     expect(s.traps).toHaveLength(0);
-    expect(s.lastAction).toMatchObject({ seat: 0, move: 'draw', count: 4, sprung: 0 });
+    expect(s.lastAction).toMatchObject({ seat: 0, move: 'draw', count: 3, sprung: 0 });
   });
 
   it('catches the player who set it', () => {
@@ -162,54 +159,47 @@ describe('trap', () => {
     const back = move(set, 1, { type: 'play', cardId: set.hands[1][0].id });
     const s = move(back, 0, { type: 'draw' });
     expect(s.lastAction).toMatchObject({ seat: 0, move: 'draw', sprung: 0 });
-    expect(s.hands[0]).toHaveLength(2 + 1 + 3);
+    expect(s.hands[0]).toHaveLength(2 + 1 + 2);
   });
 
-  it('never offers one of its 3 cards as the drawn card to play', () => {
-    const drawPile = [card('number', 'blue', 1), card('number', 'red', 7), card('number', 'red', 1), card('number', 'red', 2)];
+  it('never offers one of its 2 cards as the drawn card to play', () => {
+    const drawPile = [card('number', 'blue', 1), card('number', 'red', 1), card('number', 'red', 2)];
     const s = move(armed({ drawPile }), 0, { type: 'draw' });
-    expect(s.hands[0].slice(3).map(c => c.value)).toEqual([2, 1, 7, 1]);
+    expect(s.hands[0].slice(3).map(c => c.value)).toEqual([2, 1, 1]);
     expect(s.drawnCardId).toBeNull();
     expect(s.turn).toBe(1);
   });
 
-  it('adds 3 once to a draw until a match', () => {
+  it('adds 2 once to a draw until a match', () => {
     const match = card('number', 'red', 4);
-    const drawPile = [
-      match,
-      card('number', 'blue', 1),
-      card('number', 'blue', 2),
-      card('number', 'red', 8),
-      card('number', 'red', 9),
-      card('number', 'red', 3),
-    ];
+    const drawPile = [match, card('number', 'blue', 1), card('number', 'blue', 2), card('number', 'red', 8), card('number', 'red', 9)];
     const s = move(armed({ drawUntilMatch: true, drawPile }), 0, { type: 'draw' });
-    expect(s.hands[0].slice(3, 6).map(c => c.value)).toEqual([3, 9, 8]);
-    expect(s.hands[0].slice(6).map(c => c.value)).toEqual([2, 1, 4]);
+    expect(s.hands[0].slice(3, 5).map(c => c.value)).toEqual([9, 8]);
+    expect(s.hands[0].slice(5).map(c => c.value)).toEqual([2, 1, 4]);
     expect(s.drawnCardId).toBe(match.id);
-    expect(s.lastAction).toMatchObject({ count: 6, sprung: 0 });
+    expect(s.lastAction).toMatchObject({ count: 5, sprung: 0 });
   });
 
-  it('adds 3 to a +2 waiting to be drawn', () => {
+  it('adds 2 to a +2 waiting to be drawn', () => {
     const s = move(armed({ stacking: true, pendingDraw: 4, discard: [card('draw2', 'red')] }), 0, { type: 'draw' });
-    expect(s.hands[0]).toHaveLength(3 + 4 + 3);
-    expect(s.lastAction).toMatchObject({ move: 'draw', count: 7, sprung: 0 });
+    expect(s.hands[0]).toHaveLength(3 + 4 + 2);
+    expect(s.lastAction).toMatchObject({ move: 'draw', count: 6, sprung: 0 });
   });
 
-  it('adds 3 to a +2 drawn straight away', () => {
+  it('adds 2 to a +2 drawn straight away', () => {
     const plus2 = card('draw2', 'red');
     const s = play(armed({ hands: [[plus2, filler()], fillers(3), fillers(3), fillers(3)] }), 0, plus2);
-    expect(sizes(s)).toEqual([1, 3 + 2 + 3, 3, 3]);
+    expect(sizes(s)).toEqual([1, 3 + 2 + 2, 3, 3]);
     expect(s.lastAction).toMatchObject({ move: 'play', sprung: 1 });
   });
 
-  it('adds 3 to a catch', () => {
+  it('adds 2 to a catch', () => {
     const s = move(armed({ catchable: [2] }), 0, { type: 'catch' });
-    expect(sizes(s)).toEqual([3, 3, 3 + 2 + 3, 3]);
-    expect(s.lastAction).toMatchObject({ move: 'catch', target: 2, sprung: 2, count: 5 });
+    expect(sizes(s)).toEqual([3, 3, 3 + 2 + 2, 3]);
+    expect(s.lastAction).toMatchObject({ move: 'catch', target: 2, sprung: 2, count: 4 });
   });
 
-  it('adds 3 to the loser of a challenge', () => {
+  it('adds 2 to the loser of a challenge', () => {
     const s = move(
       armed({ challenge: true, pendingDraw: 4, discard: [card('wild4', null)], challengeable: { seat: 3, bluff: false } }),
       0,
@@ -217,8 +207,8 @@ describe('trap', () => {
         type: 'challenge',
       },
     );
-    expect(s.hands[0]).toHaveLength(3 + 4 + 2 + 3);
-    expect(s.lastAction).toMatchObject({ move: 'challenge', count: 9, sprung: 0 });
+    expect(s.hands[0]).toHaveLength(3 + 4 + 2 + 2);
+    expect(s.lastAction).toMatchObject({ move: 'challenge', count: 8, sprung: 0 });
   });
 
   it('stays out of the draw pile while set and goes back into it once sprung', () => {
@@ -238,7 +228,7 @@ describe('trap', () => {
     expect(first.traps).toHaveLength(1);
     const second = move(first, 1, { type: 'draw' });
     expect(second.traps).toHaveLength(0);
-    expect(sizes(second)).toEqual([7, 7, 3, 3]);
+    expect(sizes(second)).toEqual([6, 6, 3, 3]);
   });
 });
 
