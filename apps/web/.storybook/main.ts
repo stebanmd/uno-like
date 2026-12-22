@@ -7,6 +7,24 @@ const config: StorybookConfig = {
   stories: ['../src/**/*.stories.tsx'],
   addons: ['@storybook/addon-vitest'],
   staticDirs: ['../public'],
+  storySorts: [
+    {
+      order: [
+        'Scenarios',
+        ['Game start', 'Your actions', 'Players actions'],
+        'Sounds',
+        'Cards',
+        'Landing',
+        'Your Record',
+        'How to play',
+        'Setup',
+        'Lobby',
+        'Game',
+        ['Hands', 'Change colors', 'Seats', 'Table', 'House Rules', 'End game', 'Effects'],
+        'Others',
+      ],
+    },
+  ],
   typescript: { reactDocgen: false },
   viteFinal: viteConfig =>
     mergeConfig(viteConfig, {

@@ -20,7 +20,17 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
+export const NoGamesYet: Story = {
+  name: 'No games yet',
+  args: { stats: { wins: 0, losses: 0 }, rivals: [] },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText(/No games yet/)).toBeVisible();
+    await expect(canvas.queryByText('Win rate')).toBeNull();
+  },
+};
+
 export const WithGames: Story = {
+  name: 'With games',
   play: async ({ canvas, args }) => {
     await expect(canvas.getByText('Played').nextSibling).toHaveTextContent('12');
     await expect(canvas.getByText('Wins').nextSibling).toHaveTextContent('7');
@@ -43,15 +53,9 @@ export const WithGames: Story = {
   },
 };
 
-export const NoGamesYet: Story = {
-  args: { stats: { wins: 0, losses: 0 }, rivals: [] },
-  play: async ({ canvas }) => {
-    await expect(canvas.getByText(/No games yet/)).toBeVisible();
-    await expect(canvas.queryByText('Win rate')).toBeNull();
-  },
-};
-
 export const NobodyBeatYouYet: Story = {
+  name: 'Nobody beat you yet',
+  tags: ['!dev'],
   args: { stats: { wins: 2, losses: 0 }, rivals: [{ name: 'Rita', bot: true, played: 2, wins: 0 }] },
   play: async ({ canvas }) => {
     const rivals = within(canvas.getByRole('region', { name: 'Rivals' }));
@@ -62,6 +66,8 @@ export const NobodyBeatYouYet: Story = {
 };
 
 export const OnlyTheFiveTopWinnersByDefault: Story = {
+  name: 'Only the five top winners by default',
+  tags: ['!dev'],
   args: { rivals: Array.from({ length: 10 }, (_, i) => ({ name: `Bot ${i}`, bot: true, played: 10, wins: 10 - i })) },
   play: async ({ canvas }) => {
     const rivals = within(canvas.getByRole('region', { name: 'Rivals' }));
@@ -74,6 +80,7 @@ export const OnlyTheFiveTopWinnersByDefault: Story = {
 const FALL_CARDS_CODE = ['skip', 'number', 'reverse', 'number', 'draw2', 'draw2'];
 
 export const SecretSequenceDropsTheCards: Story = {
+  name: 'Secret sequence drops the cards',
   beforeEach: () => {
     cardsFallen.untilReload = false;
   },
@@ -97,6 +104,8 @@ export const SecretSequenceDropsTheCards: Story = {
 };
 
 export const SecretSequenceLeavesHints: Story = {
+  name: 'Secret sequence leaves hints',
+  tags: ['!dev'],
   beforeEach: () => {
     cardsFallen.untilReload = false;
   },
@@ -124,6 +133,8 @@ export const SecretSequenceLeavesHints: Story = {
 };
 
 export const CardsStayFallenUntilReload: Story = {
+  name: 'Cards stay fallen until reload',
+  tags: ['!dev'],
   beforeEach: () => {
     cardsFallen.untilReload = true;
     return () => {

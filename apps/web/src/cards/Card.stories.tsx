@@ -1,5 +1,4 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import type { ReactNode } from 'react';
 import { Card } from './Card';
 import { card, num } from '../tutorial/fixtures';
 
@@ -7,39 +6,34 @@ const meta = { title: 'Cards', component: Card, args: { card: num('red', 7) } } 
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-const withMargin = [
-  (Story: () => ReactNode) => (
-    <div style={{ padding: 24 }}>
-      <Story />
+export const SingleCard: Story = {
+  name: 'Single card',
+  render: () => (
+    <div style={{ padding: 24, ['--w' as string]: '320px' }}>
+      <Card card={num('red', 5)} />
     </div>
   ),
-];
+};
 
-export const Number: Story = { decorators: withMargin };
-export const FaceDown: Story = { args: { card: null }, decorators: withMargin };
-
-const everyKind = [
-  num('red', 0),
-  num('yellow', 5),
-  num('green', 9),
-  card('skip', 'blue'),
-  card('reverse', 'red'),
-  card('draw2', 'yellow'),
-  card('swap', 'green'),
-  card('twist', 'blue'),
-  card('tnt', null),
-  card('trap', null),
-  card('wild', null),
-  card('wild4', null),
+const rows = [
+  [null],
+  [num('red', 0), num('yellow', 5), num('green', 9), card('skip', 'blue'), card('reverse', 'red'), card('draw2', 'yellow')],
+  [card('wild', null), card('wild4', null)],
+  [card('swap', 'green'), card('twist', 'blue')],
+  [card('tnt', null), card('trap', null)],
 ];
 
 export const AllKinds: Story = {
+  name: 'All kinds',
   render: () => (
-    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, padding: 24, ['--w' as string]: '84px' }}>
-      {everyKind.map(c => (
-        <Card key={c.id} card={c} />
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 16, padding: 24, ['--w' as string]: '84px' }}>
+      {rows.map((row, i) => (
+        <div key={i} style={{ display: 'flex', gap: 12 }}>
+          {row.map((c, j) => (
+            <Card key={c?.id ?? j} card={c} />
+          ))}
+        </div>
       ))}
-      <Card card={null} />
     </div>
   ),
 };

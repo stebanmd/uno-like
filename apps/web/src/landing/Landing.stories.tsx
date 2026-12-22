@@ -15,6 +15,7 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Play: Story = {
+  name: 'Play',
   play: async ({ canvas, args }) => {
     const name = canvas.getByLabelText('Your name');
     fireEvent.change(name, { target: { value: '' } });
@@ -26,6 +27,7 @@ export const Play: Story = {
 };
 
 export const Join: Story = {
+  name: 'Join',
   play: async ({ canvas, args }) => {
     await userEvent.click(canvas.getByRole('tab', { name: 'Join' }));
     fireEvent.change(canvas.getByLabelText('Your name'), { target: { value: 'Bea' } });
@@ -47,6 +49,7 @@ function LandingWhereJoiningIsRefused({ reason }: { reason: string }) {
 }
 
 export const JoinAFullRoom: Story = {
+  name: 'Join a full room',
   render: () => <LandingWhereJoiningIsRefused reason="The room is full" />,
   play: async ({ canvas }) => {
     await userEvent.click(canvas.getByRole('tab', { name: 'Join' }));
@@ -59,6 +62,8 @@ export const JoinAFullRoom: Story = {
 };
 
 export const OpenYourRecord: Story = {
+  name: 'Open your record',
+  tags: ['!dev'],
   play: async ({ canvas, args }) => {
     await userEvent.click(canvas.getByRole('button', { name: 'Your record' }));
     await expect(args.onStats).toHaveBeenCalled();
@@ -66,6 +71,8 @@ export const OpenYourRecord: Story = {
 };
 
 export const HowToPlay: Story = {
+  name: 'How to play',
+  tags: ['!dev'],
   play: async ({ canvas, args }) => {
     await userEvent.click(canvas.getByRole('button', { name: 'How to play' }));
     await expect(args.onHowToPlay).toHaveBeenCalled();

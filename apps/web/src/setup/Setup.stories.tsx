@@ -17,6 +17,7 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const PlaySolo: Story = {
+  name: 'Play solo',
   play: async ({ canvas, args }) => {
     const stacking = canvas.getByRole('switch', { name: 'Stack +2 and +4' });
     await expect(stacking).not.toBeChecked();
@@ -30,6 +31,8 @@ export const PlaySolo: Story = {
 };
 
 export const ChooseOpponents: Story = {
+  name: 'Choose opponents',
+  tags: ['!dev'],
   play: async ({ canvas, args }) => {
     await expect(canvas.getByRole('radio', { name: '3' })).toBeChecked();
     await userEvent.click(canvas.getByRole('radio', { name: '7' }));
@@ -42,6 +45,7 @@ export const ChooseOpponents: Story = {
 };
 
 export const CreateARoom: Story = {
+  name: 'Create a room',
   args: {
     mode: 'room',
     initialRules: { stacking: true, drawUntilMatch: false, jumpIn: false, challenge: false, swapTwist: false, chaoticCards: false },
@@ -60,6 +64,8 @@ export const CreateARoom: Story = {
 };
 
 export const DrawUntilYouMatch: Story = {
+  name: 'Draw until you match',
+  tags: ['!dev'],
   play: async ({ canvas, args }) => {
     const rule = canvas.getByRole('switch', { name: 'Draw until you match' });
     await expect(rule).not.toBeChecked();
@@ -73,6 +79,8 @@ export const DrawUntilYouMatch: Story = {
 };
 
 export const LearnWhatTheRulesDo: Story = {
+  name: 'Learn what the rules do',
+  tags: ['!dev'],
   play: async ({ canvas, args }) => {
     await userEvent.click(canvas.getByRole('button', { name: 'How house rules work' }));
     const dialog = within(await canvas.findByRole('dialog', { name: 'How house rules work' }));

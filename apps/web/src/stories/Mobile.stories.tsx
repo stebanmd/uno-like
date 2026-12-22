@@ -4,7 +4,7 @@ import { card, makeRoom, num, sampleHand, yourTurn } from '../tutorial/fixtures'
 import { Scenario } from '../tutorial/Scenario';
 
 const meta = {
-  title: 'Mobile',
+  title: 'Others/Many cards on a phone',
   component: Scenario,
   parameters: { viewport: { options: { phone: { name: 'Phone', styles: { width: '375px', height: '812px' } } } } },
   globals: { viewport: { value: 'phone' } },
@@ -29,6 +29,7 @@ const bigHand = [
   num('green', 3),
 ];
 export const ManyCardsOnAPhone: Story = {
+  name: 'Many cards on a phone',
   args: { steps: [makeRoom(yourTurn({ hand: bigHand, top: opening, counts: [bigHand.length, 4, 6, 3] }))] },
   play: async ({ canvasElement }) => {
     const page = within(canvasElement);

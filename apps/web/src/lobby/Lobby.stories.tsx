@@ -19,6 +19,8 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const YouCreatedARoom: Story = {
+  name: 'You created a room',
+  tags: ['!dev'],
   play: async ({ canvas, args }) => {
     await expect(canvas.getByText('Ana · host · you')).toBeVisible();
     await userEvent.click(canvas.getByRole('button', { name: 'Start game' }));
@@ -32,6 +34,7 @@ export const YouCreatedARoom: Story = {
 };
 
 export const EnoughPeopleToStart: Story = {
+  name: 'Enough people to start',
   args: { room: lobby(['Ana', 'Bea', 'Cid', 'Dia'].map(human)) },
   play: async ({ canvas, args }) => {
     await userEvent.click(canvas.getByRole('button', { name: 'Start game' }));
@@ -43,6 +46,7 @@ export const EnoughPeopleToStart: Story = {
 };
 
 export const PeopleTakeSeatsBeforeBots: Story = {
+  name: 'People take seats before bots',
   args: { room: lobby(['Ana', 'Bea', 'Cid', 'Dia'].map(human)) },
   render: function SomeoneJoinsWhileChoosing(args) {
     const [room, setRoom] = useState(args.room);
@@ -65,6 +69,8 @@ export const PeopleTakeSeatsBeforeBots: Story = {
 };
 
 export const FullRoom: Story = {
+  name: 'Full room',
+  tags: ['!dev'],
   args: { room: lobby(['Ana', 'Ada', 'Cleo', 'Dante', 'Elis', 'Hugo', 'Iris', 'Bea'].map(human)) },
   play: async ({ canvas }) => {
     await expect(canvas.getByText('8 of 4–8 seats')).toBeVisible();
@@ -76,6 +82,7 @@ export const FullRoom: Story = {
 };
 
 export const YouJoinedARoom: Story = {
+  name: 'You join a room',
   args: { room: lobby([human('Steban'), human('Bea')], 1) },
   play: async ({ canvas }) => {
     await expect(canvas.getByText('Waiting for the host to start…')).toBeVisible();
@@ -85,6 +92,8 @@ export const YouJoinedARoom: Story = {
 };
 
 export const StackingIsOn: Story = {
+  name: 'Stacking is on',
+  tags: ['!dev'],
   args: {
     room: {
       ...lobby([human('Ana'), human('Bea'), bot('Cleo')], 1),
@@ -99,6 +108,8 @@ export const StackingIsOn: Story = {
 };
 
 export const BaseRules: Story = {
+  name: 'Base rules',
+  tags: ['!dev'],
   args: {
     room: {
       ...lobby([human('Ana'), human('Bea'), bot('Cleo')], 1),
@@ -112,6 +123,7 @@ export const BaseRules: Story = {
 };
 
 export const StartingTheGame: Story = {
+  name: 'Starting the game',
   args: { room: { ...lobby([human('Ana'), human('Bea'), bot('Cleo'), bot('Hugo')]), startMsLeft: 3600 } },
   play: async ({ canvas, args }) => {
     await expect(canvas.getByRole('status', { name: 'The game is starting' })).toBeVisible();
@@ -121,6 +133,7 @@ export const StartingTheGame: Story = {
 };
 
 export const GuestSeesTheCountdown: Story = {
+  name: 'Guest sees countdown',
   args: { room: { ...lobby([human('Steban'), human('Bea'), bot('Cleo'), bot('Hugo')], 1), startMsLeft: 3600 } },
   play: async ({ canvas }) => {
     await expect(canvas.getByRole('status', { name: 'The game is starting' })).toBeVisible();
@@ -129,6 +142,7 @@ export const GuestSeesTheCountdown: Story = {
 };
 
 export const GuestSeesTheStartCancelled: Story = {
+  name: 'Guest sees countdown cancelled',
   args: { room: { ...lobby([human('Steban'), human('Bea'), bot('Cleo'), bot('Hugo')], 1), startMsLeft: 3600 } },
   render: function CancelAfterAMoment(args) {
     const [room, setRoom] = useState(args.room);
@@ -145,6 +159,8 @@ export const GuestSeesTheStartCancelled: Story = {
 };
 
 export const CopyTheJoinLink: Story = {
+  name: 'Copy the join link',
+  tags: ['!dev'],
   play: async ({ canvas }) => {
     const write = spyOn(navigator.clipboard, 'writeText').mockResolvedValue(undefined);
     await userEvent.click(canvas.getByRole('button', { name: 'Copy link' }));

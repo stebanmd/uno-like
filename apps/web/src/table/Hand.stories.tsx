@@ -7,7 +7,7 @@ import { card, makeGame, num, yourTurn } from '../tutorial/fixtures';
 import { TurnBar } from './TurnBar';
 
 const meta = {
-  title: 'Hand',
+  title: 'Game/Hands',
   decorators: [
     Story => (
       <div style={{ paddingTop: 80 }}>
@@ -30,6 +30,7 @@ const handOf = (count: number) =>
 const TURN_MS = 15000;
 
 export const PlayerHand: StoryObj<PlayerHandArgs> = {
+  name: 'Player hand',
   args: { cards: 7, timer: true, myTurn: true },
   argTypes: { cards: { control: { type: 'range', min: 1, max: 30 } } },
   render: ({ cards, timer, myTurn }) => (
@@ -50,6 +51,8 @@ export const PlayerHand: StoryObj<PlayerHandArgs> = {
 
 export const PlayerHandWithoutTimer: StoryObj<PlayerHandArgs> = {
   ...PlayerHand,
+  name: 'Player hand without timer',
+  tags: ['!dev'],
   args: { cards: 15, timer: false, myTurn: false },
   play: async ({ canvas, canvasElement }) => {
     await expect(canvas.getByText('15 cards')).toBeVisible();
@@ -65,6 +68,7 @@ interface OpponentSeatArgs {
 }
 
 export const OpponentSeat: StoryObj<OpponentSeatArgs> = {
+  name: 'Opponent seat',
   args: { name: 'Ana', player: 'host', cards: 6, timer: true },
   argTypes: {
     player: { control: 'inline-radio', options: ['human', 'bot', 'host'] },
@@ -90,6 +94,8 @@ export const OpponentSeat: StoryObj<OpponentSeatArgs> = {
 
 export const OpponentSeatBot: StoryObj<OpponentSeatArgs> = {
   ...OpponentSeat,
+  name: 'Opponent seat (bot)',
+  tags: ['!dev'],
   args: { name: 'Fausto', player: 'bot', cards: 1, timer: false },
   play: async ({ canvas, canvasElement }) => {
     await expect(canvas.getByText('🤖 Fausto')).toBeVisible();
