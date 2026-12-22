@@ -80,8 +80,8 @@ function matches(state: GameState, card: Card): boolean {
 export const CARDS_GIVEN: Partial<Record<Card['kind'], number>> = { draw2: 2, wild4: 4 };
 
 const CHALLENGE_PENALTY = 2;
-export const TRAP_CARDS = 3;
-const BLAST_MAX = 4;
+export const TRAP_CARDS = 2;
+const BLAST_MAX = 2;
 
 export const drawsDeferred = (state: GameState, kind: Card['kind']) =>
   state.stacking || (state.jumpIn && kind !== 'wild4') || (state.challenge && kind === 'wild4');
@@ -262,7 +262,7 @@ function play(state: GameState, seat: number, move: { cardId: number; chosenColo
       const blast = state.hands.map((_, s) => drawCards(state, s, Math.floor(rng() * (BLAST_MAX + 1)), rng).length);
       state.catchable = state.catchable.filter(owing => state.hands[owing].length === 1);
       state.lastAction = { ...state.lastAction!, blast };
-      shuffleBackIn(state, card, rng);
+      for (const spent of [card, ...state.traps.splice(0)]) shuffleBackIn(state, spent, rng);
       return advance(state, 1);
     }
     case 'trap':
