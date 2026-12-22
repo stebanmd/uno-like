@@ -180,16 +180,16 @@ export function createAppServer(opts: AppServerOptions): {
     rooms.delete(code);
   }
 
-  function leave(socket: AppSocket, closeNow = false): void {
+  function leave(socket: AppSocket, quit: boolean): void {
     const { code, playerId } = socket.data;
     if (!code || !playerId) return;
     socket.leave(code);
     socket.data.code = undefined;
     const room = rooms.get(code);
     if (!room) return;
-    if (!socketsIn(code).some(s => s.data.playerId === playerId)) room.disconnect(playerId);
+    if (!socketsIn(code).some(s => s.data.playerId === playerId)) room.disconnect(playerId, quit);
     if (room.connectedHumans() > 0) return;
-    if (closeNow && !room.hasOtherHumans(playerId)) close(code);
+    if (quit && room.everyHumanQuit()) close(code);
     else closeIfEmpty(code);
   }
 
@@ -259,7 +259,7 @@ export function createAppServer(opts: AppServerOptions): {
     socket.on('cancelStart', () => inRoom((room, playerId) => room.cancelStart(playerId)));
     socket.on('resume', () => inRoom((room, playerId) => room.resume(playerId)));
     socket.on('move', move => inRoom((room, playerId) => (isMove(move) ? room.move(playerId, move) : fail('Bad move'))));
-    socket.on('disconnect', () => leave(socket));
+    socket.on('disconnect', reason => leave(socket, reason === 'client namespace disconnect'));
   });
 
   return { httpServer, io, rooms };

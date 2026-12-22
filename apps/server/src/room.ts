@@ -41,6 +41,7 @@ interface Seat {
   bot: boolean;
   takenOver: boolean;
   connected: boolean;
+  quit?: boolean;
 }
 
 const BOT_CATCH_MS: [number, number] = [600, 2000];
@@ -115,7 +116,11 @@ export class Room {
   join(playerId: string, name: string): Ack {
     const existing = this.seatOf(playerId);
     if (existing >= 0) {
+      if (this.phase === 'playing' && !this.seats[existing].connected) {
+        this.record({ type: 'rejoin', seat: existing, name: this.seats[existing].name });
+      }
       this.seats[existing].connected = true;
+      this.seats[existing].quit = false;
       if (!this.hostIsConnected() || this.replacedHostId === playerId) this.makeHost(playerId);
       this.opts.onUpdate();
       return OK;
@@ -129,7 +134,7 @@ export class Room {
     return OK;
   }
 
-  disconnect(playerId: string): void {
+  disconnect(playerId: string, quit = false): void {
     const seat = this.seatOf(playerId);
     if (seat < 0) return;
     if (this.phase === 'lobby') {
@@ -140,7 +145,9 @@ export class Room {
         this.handOverHost(seat);
       }
     } else {
+      if (this.phase === 'playing') this.record({ type: 'leave', seat, name: this.seats[seat].name, quit });
       this.seats[seat].connected = false;
+      this.seats[seat].quit = quit;
       if (this.hostId === playerId) this.handOverHost(seat + 1);
     }
     this.opts.onUpdate();
@@ -257,8 +264,8 @@ export class Room {
     return this.seatOf(playerId) >= 0;
   }
 
-  hasOtherHumans(playerId: string): boolean {
-    return this.seats.some(s => s.playerId !== null && s.playerId !== playerId);
+  everyHumanQuit(): boolean {
+    return this.seats.every(s => s.bot || s.quit);
   }
 
   connectedHumans(): number {
