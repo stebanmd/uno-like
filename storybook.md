@@ -20,7 +20,7 @@
      - You stack eight
      - You trigger a trap
 
-   - Players actions
+   - Bots actions
      - Bot wins
      - Bot skips
      - Bot calls catch
@@ -82,6 +82,7 @@
      - Drew a playable card
      - Time to play
      - Played by a bot
+     - Challenge to call
      - Last card to call
      - Catch to call
    - House Rules

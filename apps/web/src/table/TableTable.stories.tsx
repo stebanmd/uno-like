@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, within } from 'storybook/test';
 import { Table } from './Table';
 import { tableStoryArgs } from './tableStoryArgs';
-import { makeRoom, num, seats, yourTurn } from '../tutorial/fixtures';
+import { card, makeRoom, num, seats, yourTurn } from '../tutorial/fixtures';
 
 const meta = { title: 'Game/Table', component: Table, args: tableStoryArgs } satisfies Meta<typeof Table>;
 export default meta;
@@ -58,6 +58,20 @@ export const PlayedByABot: Story = {
   play: async ({ canvas, args }) => {
     await canvas.getByRole('button', { name: "I'm back" }).click();
     await expect(args.actions.resume).toHaveBeenCalled();
+  },
+};
+
+const wild4 = card('wild4', null);
+export const ChallengeToCall: Story = {
+  name: 'Challenge to call',
+  args: {
+    room: makeRoom(
+      yourTurn({ top: wild4, pendingDraw: 4, canDraw: true, canChallenge: true, lastAction: { seat: 3, move: 'play', card: wild4 } }),
+    ),
+  },
+  play: async ({ args, canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole('button', { name: 'Challenge' }));
+    await expect(args.actions.move).toHaveBeenCalledWith({ type: 'challenge' });
   },
 };
 

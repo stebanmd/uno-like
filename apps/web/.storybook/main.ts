@@ -11,7 +11,7 @@ const config: StorybookConfig = {
     {
       order: [
         'Scenarios',
-        ['Game start', 'Your actions', 'Players actions'],
+        ['Game start', 'Your actions', 'Bots actions'],
         'Sounds',
         'Cards',
         'Landing',
