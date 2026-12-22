@@ -14,8 +14,8 @@
      - You draw four cards
      - You call last card
      - You call catch
-     - You challenge other player
-     - You win challenge
+     - You lose a challenge
+     - You win a challenge
      - You jump in
      - You stack eight
      - You trigger a trap
@@ -30,6 +30,8 @@
      - Bot plays reverse
      - Bot plays TNT
      - Bot sets a trap
+     - Bot wins challenge
+     - Bot loses a challenge
 
 2. Sounds
    - All sounds

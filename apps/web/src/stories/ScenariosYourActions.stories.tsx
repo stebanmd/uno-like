@@ -253,8 +253,8 @@ export const YouCallCatch: Story = {
 const honestWild4 = card('wild4', null);
 const penaltyHand = [...nothingToPlay, num('red', 1), num('red', 2), num('red', 3), num('red', 4), num('red', 6), num('red', 8)];
 const challengeTaps: Tap[] = [{ step: 0, at: 900, label: 'Challenge' }];
-export const YouChallenge: Story = {
-  name: 'You challenge other player',
+export const YouLoseAChallenge: Story = {
+  name: 'You lose a challenge',
   args: {
     steps: [
       makeRoom({
@@ -292,8 +292,8 @@ export const YouChallenge: Story = {
   },
 };
 
-export const YouWinChallenge: Story = {
-  name: 'You win challenge',
+export const YouWinAChallenge: Story = {
+  name: 'You win a challenge',
   args: { steps: youCatchABluff, taps: youCatchABluffTaps },
   play: async ({ canvasElement }) => {
     const page = within(canvasElement);

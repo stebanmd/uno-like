@@ -229,9 +229,44 @@ export const BotSetsATrap: Story = {
   },
 };
 
-export const BotChallengesYou: Story = {
-  name: 'Bot challenges you',
-  tags: ['!dev'],
+const yourBluff = card('wild4', null);
+const caughtHand = [num('blue', 2), num('green', 4), num('yellow', 7)];
+export const BotWinsChallenge: Story = {
+  name: 'Bot wins challenge',
+  args: {
+    steps: [
+      makeRoom({
+        hand: caughtHand,
+        top: yourBluff,
+        color: 'yellow',
+        turn: 1,
+        counts: [3, 6, 6, 6],
+        pendingDraw: 4,
+        lastAction: { seat: 0, move: 'play', card: yourBluff },
+      }),
+      makeRoom({
+        hand: [...caughtHand, num('red', 1), num('red', 2), num('red', 3), num('red', 4)],
+        top: yourBluff,
+        color: 'yellow',
+        turn: 2,
+        counts: [7, 6, 6, 6],
+        lastAction: { seat: 1, move: 'challenge', target: 0, bluff: true, count: 4 },
+      }),
+    ],
+  },
+  play: async ({ canvasElement }) => {
+    const page = within(canvasElement);
+    await pressNext(canvasElement);
+    await waitFor(() => expect(isVisible(shownShout(canvasElement, 'challenge'))).toBe(true));
+    const reaction = await page.findByTestId('challenge-reaction', {}, slow);
+    await expect(reaction.dataset.reaction).toBe('shake');
+    await expect(await page.findByText('7 cards', {}, slow)).toBeVisible();
+    await expect(await page.findByText("Bot 2's turn", {}, slow)).toBeVisible();
+  },
+};
+
+export const BotLosesAChallenge: Story = {
+  name: 'Bot loses a challenge',
   args: { steps: botChallengesYou },
   play: async ({ canvasElement }) => {
     const page = within(canvasElement);
