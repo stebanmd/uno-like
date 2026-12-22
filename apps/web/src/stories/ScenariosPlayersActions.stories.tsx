@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { expect, waitFor, within } from 'storybook/test';
+import { expect, userEvent, waitFor, within } from 'storybook/test';
 import { botChallengesYou, reverseByABot, skipLandsOnYou } from '../tutorial/examples';
 import { card, makeRoom, num, sampleHand } from '../tutorial/fixtures';
 import { Scenario } from '../tutorial/Scenario';
@@ -336,5 +336,17 @@ export const ThreeLatestActions: Story = {
     for (let step = 0; step < 3; step++) await pressNext(canvasElement);
     const lines = within(within(canvasElement).getByTestId('action-log')).getAllByRole('listitem');
     await expect(lines.map(line => line.textContent)).toEqual(['Bot 1 drew a card', 'Bot 2 drew a card', 'Bot 3 drew a card']);
+  },
+};
+
+export const ShowCardCounts: Story = {
+  name: 'Show card counts',
+  tags: ['!dev'],
+  args: { steps: [makeRoom({ hand, top: opening, turn: 0, counts: [5, 23, 6, 1] })] },
+  play: async ({ canvasElement }) => {
+    const page = within(canvasElement);
+    await expect(page.queryByTestId('seat-count')).toBeNull();
+    await userEvent.click(page.getByRole('button', { name: 'Show card counts' }));
+    await expect(page.getAllByTestId('seat-count').map(count => count.textContent)).toEqual(['23', '6', '1']);
   },
 };
