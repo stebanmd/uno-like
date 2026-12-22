@@ -1,4 +1,15 @@
-import { FUSE_MS, RESULT_DELAY_MS, timeline, type Card, type GameView, type LastAction, type Phase, type RoomView } from '@lastcard/shared';
+import {
+  FUSE_MS,
+  RESULT_DELAY_MS,
+  timeline,
+  TRAP_SHOUT_MS,
+  TRAP_SNAP_MS,
+  type Card,
+  type GameView,
+  type LastAction,
+  type Phase,
+  type RoomView,
+} from '@lastcard/shared';
 import { loadMuted, saveMuted } from '../connection/identity';
 import { turnSound } from './turnSound';
 
@@ -114,13 +125,16 @@ it('cocks the trap as it lands on the draw pile', () =>
 it('snaps the trap on whoever draws into it', () => {
   const fell = view(2, 'playing', { seat: 1, move: 'draw', count: 4, sprung: 1 });
   fell.game!.counts = [5, 9, 5, 5];
-  expect(turnSound(before(1), fell)).toContainEqual({ sfx: 'trapSnap', delayMs: 0 });
+  expect(turnSound(before(1), fell)).toContainEqual({
+    sfx: 'trapSnap',
+    delayMs: timeline({ type: 'draw', count: 4, trap: 2 }).trapAt! + TRAP_SNAP_MS,
+  });
 });
 
 it('snaps the trap on a catch, after the whistle', () =>
   expect(turnSound(quietBeforeCatch(), view(1, 'playing', { seat: 0, move: 'catch', target: 2, sprung: 2, count: 5 }))).toEqual([
     { sfx: 'whistle', delayMs: 0 },
-    { sfx: 'trapSnap', delayMs: timeline({ type: 'catch', count: 5 }).drawsAt },
+    { sfx: 'trapSnap', delayMs: timeline({ type: 'catch', count: 5, trap: 2 }).trapAt! + TRAP_SNAP_MS },
   ]));
 
 const blue2: Card = { id: 20, kind: 'number', color: 'blue', value: 2 };
@@ -214,3 +228,13 @@ describe('mute preference', () => {
     expect(loadMuted()).toBe(false);
   });
 });
+
+it('holds the trap cards back until the trap has snapped', () => {
+  const plain = timeline({ type: 'draw', count: 1 });
+  const trapped = timeline({ type: 'draw', count: 3, trap: 2 });
+  expect(trapped.trapAt).toBe(plain.endsAt);
+  expect(trapped.trapDrawsAt).toBe(plain.endsAt + TRAP_SHOUT_MS);
+  expect(trapped.endsAt).toBeGreaterThan(trapped.trapDrawsAt!);
+});
+
+it('times a sprung trap when the deck had only one card left', () => expect(timeline({ type: 'draw', trap: 2 }).endsAt).toBeGreaterThan(0));

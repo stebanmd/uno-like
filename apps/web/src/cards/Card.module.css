@@ -106,6 +106,10 @@
 .glyph[data-wide] {
   font-size: calc(var(--w, 64px) * 0.36);
 }
+.trapArt {
+  display: block;
+  width: calc(var(--w, 64px) * 0.68);
+}
 .corner {
   position: absolute;
   font-size: calc(var(--w, 64px) * 0.19);

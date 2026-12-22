@@ -6,6 +6,7 @@ import {
   MAX_SEATS,
   MIN_SEATS,
   timeline,
+  TRAP_CARDS,
   type Ack,
   type LastAction,
   type Move,
@@ -17,7 +18,7 @@ import { randomInt } from 'node:crypto';
 import { BOT_NAMES } from './botNames';
 import { shuffle, type Rng } from './engine/deck';
 import { chooseMove } from './bot';
-import { applyMove, CARDS_GIVEN, createGame, drawsDeferred, legalMoves, TRAP_CARDS, type GameState, type MoveResult } from './engine/game';
+import { applyMove, CARDS_GIVEN, createGame, drawsDeferred, legalMoves, type GameState, type MoveResult } from './engine/game';
 import { gameViewFor } from './engine/view';
 import type { PlayEvent, PlayLogger } from './playLog';
 
@@ -66,13 +67,15 @@ function handGrowthOwed(state: GameState): number {
 function animationsAfter(state: GameState): number {
   const action = state.lastAction;
   if (!action) return 0;
-  if (action.move === 'draw') return timeline({ type: 'draw', count: action.count }).endsAt;
-  if (action.move === 'catch') return timeline({ type: 'catch', count: action.count }).endsAt;
-  if (action.move === 'challenge') return timeline({ type: 'challenge', count: action.count! }).endsAt;
+  const trap = action.sprung === undefined ? 0 : TRAP_CARDS;
+  if (action.move === 'draw') return timeline({ type: 'draw', count: action.count, trap }).endsAt;
+  if (action.move === 'catch') return timeline({ type: 'catch', count: action.count, trap }).endsAt;
+  if (action.move === 'challenge') return timeline({ type: 'challenge', count: action.count!, trap }).endsAt;
   if (action.move !== 'play' || !action.card) return 0;
   const { kind, color } = action.card;
   const reveal = color === null && !isChaotic(action.card);
-  return timeline({ type: 'play', kind, draws: cardsGiven(action, state), reveal, blast: Math.max(0, ...(action.blast ?? [])) }).endsAt;
+  return timeline({ type: 'play', kind, draws: cardsGiven(action, state), reveal, blast: Math.max(0, ...(action.blast ?? [])), trap })
+    .endsAt;
 }
 const OK: Ack = { ok: true };
 const fail = (error: string): Ack => ({ ok: false, error });

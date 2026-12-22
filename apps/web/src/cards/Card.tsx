@@ -1,6 +1,7 @@
 import { isChaotic, type Card as CardData } from '@lastcard/shared';
 import type { ReactNode } from 'react';
 import styles from './Card.module.css';
+import trapArt from './trap-card.webp';
 
 const SWAP = (
   <svg className={styles.symbol} viewBox="0 0 24 24">
@@ -80,7 +81,7 @@ export function Card({ card }: { card: CardData | null }) {
     <div className={styles.card} data-color={card.color ?? (isChaotic(card) ? 'chaos' : 'wild')} data-kind={card.kind} aria-hidden="true">
       {corners && <span className={`${styles.corner} ${styles.topLeft}`}>{g}</span>}
       <span className={styles.glyph} data-wide={(typeof g === 'string' && g.length > 1) || undefined}>
-        {g}
+        {card.kind === 'trap' ? <img className={styles.trapArt} src={trapArt} alt="" /> : g}
       </span>
       {corners && <span className={`${styles.corner} ${styles.bottomRight}`}>{g}</span>}
     </div>

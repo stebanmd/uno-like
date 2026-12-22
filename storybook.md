@@ -30,6 +30,8 @@
      - Bot plays reverse
      - Bot plays TNT
      - Bot sets a trap
+     - Bot triggers a trap
+     - Bot draws four and triggers a trap
      - Bot wins challenge
      - Bot loses a challenge
 
@@ -111,6 +113,7 @@
      - Challenge defeat (bot seat animation)
      - TNT played
      - Trap played
+     - Trap triggered
 
 10. Others
     - Social preview

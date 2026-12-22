@@ -3,6 +3,7 @@ import {
   DEFAULT_RULES,
   HAND_SIZE,
   isChaotic,
+  TRAP_CARDS,
   type Card,
   type Color,
   type LastAction,
@@ -80,7 +81,6 @@ function matches(state: GameState, card: Card): boolean {
 export const CARDS_GIVEN: Partial<Record<Card['kind'], number>> = { draw2: 2, wild4: 4 };
 
 const CHALLENGE_PENALTY = 2;
-export const TRAP_CARDS = 2;
 const BLAST_MAX = 2;
 
 export const drawsDeferred = (state: GameState, kind: Card['kind']) =>
@@ -300,17 +300,17 @@ export function applyMove(state: GameState, seat: number, move: Move, rng: Rng =
       next.saidLast[seat] = false;
       next.jumpable = false;
       if (next.pendingDraw > 0) {
+        drawCards(next, seat, next.pendingDraw, rng);
         const { sprung, trapCards } = springTrap(next, seat, rng);
         const count = next.pendingDraw + trapCards;
-        drawCards(next, seat, next.pendingDraw, rng);
         next.pendingDraw = 0;
         next.challengeable = null;
         next.lastAction = { seat, move: 'draw', count, ...(sprung !== undefined && { sprung }) };
         advance(next, 1);
         break;
       }
-      const { sprung, trapCards } = springTrap(next, seat, rng);
       const drawn = next.drawUntilMatch ? drawUntilMatch(next, seat, rng) : drawCards(next, seat, 1, rng);
+      const { sprung, trapCards } = springTrap(next, seat, rng);
       const found = drawn.find(card => matches(next, card));
       const count = drawn.length + trapCards;
       next.lastAction = { seat, move: 'draw', ...(count > 1 && { count }), ...(sprung !== undefined && { sprung }) };
@@ -331,9 +331,9 @@ export function applyMove(state: GameState, seat: number, move: Move, rng: Rng =
     case 'challenge': {
       const { seat: target, bluff } = next.challengeable!;
       const loser = bluff ? target : seat;
-      const { sprung, trapCards } = springTrap(next, loser, rng);
       const drawnByLoser = next.pendingDraw + (bluff ? 0 : CHALLENGE_PENALTY);
       drawCards(next, loser, drawnByLoser, rng);
+      const { sprung, trapCards } = springTrap(next, loser, rng);
       const count = drawnByLoser + trapCards;
       next.catchable = [];
       next.jumpable = false;
@@ -346,8 +346,8 @@ export function applyMove(state: GameState, seat: number, move: Move, rng: Rng =
     }
     case 'catch': {
       const target = next.catchable.find(owing => owing !== seat)!;
-      const { sprung, trapCards } = springTrap(next, target, rng);
       drawCards(next, target, 2, rng);
+      const { sprung, trapCards } = springTrap(next, target, rng);
       next.catchable = next.catchable.filter(owing => owing !== target);
       next.lastAction = { seat, move: 'catch', target, ...(sprung !== undefined && { sprung, count: 2 + trapCards }) };
       break;

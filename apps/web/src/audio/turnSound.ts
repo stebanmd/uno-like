@@ -1,4 +1,4 @@
-import { FUSE_MS, RESULT_DELAY_MS, timeline, type RoomView } from '@lastcard/shared';
+import { FUSE_MS, RESULT_DELAY_MS, TRAP_SNAP_MS, timeline, type RoomView } from '@lastcard/shared';
 import { momentOf, shoutToShow } from '../table/tableEvents';
 
 export type Sfx =
@@ -40,7 +40,8 @@ export function turnSound(prev: RoomView | null, next: RoomView): Cue[] {
   const settled = times?.endsAt ?? 0;
   if (roundStarting) return yourTurn ? [{ sfx: 'yourTurn', delayMs: settled }] : [];
   const shout = shoutToShow(prev.game, next.game);
-  const trapSnap: Cue[] = moment && next.game.lastAction?.sprung !== undefined ? [{ sfx: 'trapSnap', delayMs: times!.drawsAt }] : [];
+  const trapSnap: Cue[] =
+    moment && next.game.lastAction?.sprung !== undefined ? [{ sfx: 'trapSnap', delayMs: times!.trapAt! + TRAP_SNAP_MS }] : [];
   if (shout?.mark === '!') return [{ sfx: 'whistle', delayMs: 0 }, ...trapSnap];
   if (shout?.mark === '1') return shout.seat === next.you ? [] : [{ sfx: 'lastCard', delayMs: 0 }];
   const cues: Cue[] = [...trapSnap];

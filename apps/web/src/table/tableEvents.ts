@@ -1,4 +1,4 @@
-import { isChaotic, type Card, type Color, type GameView, type Moment } from '@lastcard/shared';
+import { isChaotic, TRAP_CARDS, type Card, type Color, type GameView, type Moment } from '@lastcard/shared';
 
 interface Flight {
   card: Card;
@@ -87,6 +87,7 @@ export function momentOf(prev: GameView | null, next: GameView, you: number): Mo
   if (next.lastAction === null && prev?.lastAction !== null) return { type: 'deal', seats: next.counts.length };
   const draws = drawsToAnimate(prev, next);
   const play = playToAnimate(prev, next);
+  const sprung = next.lastAction?.sprung === undefined ? {} : { trap: TRAP_CARDS };
   if (play) {
     const mostDrawn = Math.max(0, ...draws.map(d => d.count));
     return {
@@ -95,12 +96,13 @@ export function momentOf(prev: GameView | null, next: GameView, you: number): Mo
       draws: mostDrawn,
       reveal: revealedColor(prev, next, you) !== null,
       ...(play.card.kind === 'tnt' && { blast: mostDrawn }),
+      ...sprung,
     };
   }
   const shout = shoutToShow(prev, next)?.mark;
-  if (shout === '!') return { type: 'catch', count: next.lastAction!.count };
-  if (shout === 'challenge') return { type: 'challenge', count: next.lastAction!.count! };
-  if (next.lastAction?.move === 'draw' && draws.length > 0) return { type: 'draw', count: draws[0].count };
+  if (shout === '!') return { type: 'catch', count: next.lastAction!.count, ...sprung };
+  if (shout === 'challenge') return { type: 'challenge', count: next.lastAction!.count!, ...sprung };
+  if (next.lastAction?.move === 'draw' && draws.length > 0) return { type: 'draw', count: draws[0].count, ...sprung };
   return null;
 }
 
