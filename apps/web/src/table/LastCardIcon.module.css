@@ -9,10 +9,16 @@
 }
 .balloon {
   position: absolute;
-  top: 6px;
-  right: 5px;
-  width: 18px;
-  height: 14px;
+  top: 0;
+  right: -2px;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 24px;
+  color: #111;
+  font:
+    900 17px/1 system-ui,
+    sans-serif;
   border-radius: 50%;
   background: #fff;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
@@ -20,9 +26,9 @@
 .balloon::after {
   content: '';
   position: absolute;
-  bottom: -4px;
-  left: 3px;
-  border: 4px solid transparent;
+  bottom: -5px;
+  left: 5px;
+  border: 6px solid transparent;
   border-top-color: #fff;
   border-bottom: 0;
   rotate: 25deg;
