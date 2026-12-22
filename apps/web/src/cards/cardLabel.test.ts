@@ -21,4 +21,7 @@ it('describes every kind of action', () => {
   expect(describeAction({ seat: 0, move: 'pass' }, seats)).toBe('Ana kept their card');
   expect(describeAction({ seat: 0, move: 'callLast' }, seats)).toBe('Ana called LAST CARD!');
   expect(describeAction({ seat: 1, move: 'catch', target: 0 }, seats)).toBe('Bea caught Ana: +2 cards');
+  const bluffCaught = { seat: 1, move: 'challenge', target: 0, bluff: true, count: 4 } as const;
+  expect(describeAction(bluffCaught, seats)).toBe('Bea caught Ana bluffing: Ana draws 4');
+  expect(describeAction(bluffCaught, [{ ...seats[0], name: 'You' }, seats[1]])).toBe('Bea caught you bluffing: you draw 4');
 });
