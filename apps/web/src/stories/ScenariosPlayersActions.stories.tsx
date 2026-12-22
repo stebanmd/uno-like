@@ -5,7 +5,7 @@ import { card, makeRoom, num, sampleHand } from '../tutorial/fixtures';
 import { Scenario } from '../tutorial/Scenario';
 import { isVisible, pressNext, shownShout, slow } from './helpers';
 
-const meta = { title: 'Scenarios/Players actions', component: Scenario } satisfies Meta<typeof Scenario>;
+const meta = { title: 'Scenarios/Bots actions', component: Scenario } satisfies Meta<typeof Scenario>;
 export default meta;
 type Story = StoryObj<typeof meta>;
 
@@ -191,8 +191,8 @@ export const BotPlaysTnt: Story = {
         hand: blastedHand,
         top: opening,
         turn: 2,
-        counts: [7, 6, 9, 6],
-        lastAction: { seat: 1, move: 'play', card: tnt, blast: [2, 1, 3, 0] },
+        counts: [7, 6, 8, 6],
+        lastAction: { seat: 1, move: 'play', card: tnt, blast: [2, 1, 2, 0] },
       }),
     ],
   },
@@ -202,10 +202,10 @@ export const BotPlaysTnt: Story = {
     await expect(page.getByText('Bot 1 set off a TNT: cards for everyone')).toBeVisible();
     await expect(page.getByRole('img', { name: 'Discard pile: red 5' })).toBeVisible();
     await expect(await page.findByTestId('blast', {}, slow)).toBeInTheDocument();
-    await waitFor(() => expect(['+2', '+1', '+3'].every(mark => isVisible(shownShout(canvasElement, mark)))).toBe(true), slow);
+    await waitFor(() => expect(['+2', '+1'].every(mark => isVisible(shownShout(canvasElement, mark)))).toBe(true), slow);
     await expect(shownShout(canvasElement, '+0')).toBeNull();
     await expect(await page.findByText('7 cards', {}, slow)).toBeVisible();
-    await expect(await page.findByRole('img', { name: '9 cards' }, slow)).toBeVisible();
+    await expect(await page.findByRole('img', { name: '8 cards' }, slow)).toBeVisible();
     await expect(await page.findByText("Bot 2's turn", {}, slow)).toBeVisible();
   },
 };

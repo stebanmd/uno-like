@@ -366,7 +366,7 @@ export const YouStackEight: Story = {
   },
 };
 
-const trappedHand = [...hand, num('green', 1), num('yellow', 4), card('reverse', 'blue'), num('blue', 8)];
+const trappedHand = [...hand, num('green', 1), num('yellow', 4), card('reverse', 'blue')];
 export const YouTriggerATrap: Story = {
   name: 'You trigger a trap',
   args: {
@@ -376,8 +376,8 @@ export const YouTriggerATrap: Story = {
         hand: trappedHand,
         top: opening,
         turn: 1,
-        counts: [9, 6, 6, 6],
-        lastAction: { seat: 0, move: 'draw', count: 4, sprung: 0 },
+        counts: [8, 6, 6, 6],
+        lastAction: { seat: 0, move: 'draw', count: 3, sprung: 0 },
       }),
     ],
   },
@@ -386,8 +386,8 @@ export const YouTriggerATrap: Story = {
     await expect(page.getByTestId('trap')).toBeVisible();
     await pressNext(canvasElement);
     await expect(page.queryByTestId('trap')).toBeNull();
-    await expect(page.getByText('You fell in the trap: drew 4 cards')).toBeVisible();
-    await expect(await page.findByText('9 cards', {}, slow)).toBeVisible();
+    await expect(page.getByText('You fell in the trap: drew 3 cards')).toBeVisible();
+    await expect(await page.findByText('8 cards', {}, slow)).toBeVisible();
     await expect(await page.findByText("Bot 1's turn", {}, slow)).toBeVisible();
   },
 };
