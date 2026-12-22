@@ -110,5 +110,5 @@
      - Trap played
 
 10. Others
-   - Social preview
-   - Many cards on a phone
+    - Social preview
+    - Many cards on a phone
