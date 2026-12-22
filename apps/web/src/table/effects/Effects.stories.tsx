@@ -1,9 +1,13 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import type { ReactNode } from 'react';
 import { expect, fn } from 'storybook/test';
-import { ColorReveal } from './ColorReveal';
+import { Blast } from './Blast';
+import { ChallengeReaction } from './ChallengeReaction';
 import { ShoutBalloon } from './ShoutBalloon';
 import { SkipPulse } from './SkipPulse';
+import { Card, TRAP } from '../../cards/Card';
+import { num } from '../../tutorial/fixtures';
+import tableStyles from '../Table.module.css';
 
 function Stage({ children }: { children: ReactNode }) {
   return (
@@ -13,11 +17,20 @@ function Stage({ children }: { children: ReactNode }) {
   );
 }
 
-const meta = { title: 'Table/Effects', parameters: { layout: 'centered' } } satisfies Meta;
+function OnTheTable({ children }: { children: ReactNode }) {
+  return (
+    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: 220, height: 160, margin: 60 }}>
+      <div style={{ position: 'relative', display: 'inline-flex' }}>{children}</div>
+    </div>
+  );
+}
+
+const meta = { title: 'Game/Effects', parameters: { layout: 'centered' } } satisfies Meta;
 export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const SkipPulseOnSeat: Story = {
+  name: 'Skip pulse on seat',
   render: () => (
     <Stage>
       <SkipPulse delay={0} onDone={fn()} />
@@ -25,6 +38,7 @@ export const SkipPulseOnSeat: Story = {
   ),
 };
 export const LastCardShout: Story = {
+  name: 'Last card shout',
   render: () => (
     <Stage>
       <ShoutBalloon mark="1" onDone={fn()} />
@@ -32,6 +46,7 @@ export const LastCardShout: Story = {
   ),
 };
 export const CatchShout: Story = {
+  name: 'Catch shout',
   render: () => (
     <Stage>
       <ShoutBalloon mark="!" onDone={fn()} />
@@ -39,6 +54,7 @@ export const CatchShout: Story = {
   ),
 };
 export const DrawTwoShout: Story = {
+  name: 'Draw 2 shout',
   render: () => (
     <Stage>
       <ShoutBalloon mark="+2" onDone={fn()} />
@@ -46,20 +62,66 @@ export const DrawTwoShout: Story = {
   ),
 };
 export const DrawFourShout: Story = {
+  name: 'Draw 4 shout',
   render: () => (
     <Stage>
       <ShoutBalloon mark="+4" onDone={fn()} />
     </Stage>
   ),
 };
-export const ColorRevealBlue: Story = {
+export const ChallengeShout: Story = {
+  name: 'Challenge shout',
   render: () => (
     <Stage>
-      <ColorReveal color="blue" delay={0} onDone={fn()} />
+      <ShoutBalloon mark="challenge" onDone={fn()} />
     </Stage>
   ),
-  play: async ({ canvasElement }) => {
-    const chosen = [...canvasElement.querySelectorAll('[data-chosen="true"]')].map(petal => petal.getAttribute('data-color'));
-    await expect(chosen).toEqual(['blue']);
+};
+export const ChallengeWon: Story = {
+  name: 'Challenge won (bot seat animation)',
+  render: () => (
+    <Stage>
+      <ChallengeReaction bluff delay={0} onDone={fn()} />
+    </Stage>
+  ),
+  play: async ({ canvas }) => {
+    await expect((await canvas.findByTestId('challenge-reaction')).dataset.reaction).toBe('shake');
+  },
+};
+export const ChallengeDefeat: Story = {
+  name: 'Challenge defeat (bot seat animation)',
+  render: () => (
+    <Stage>
+      <ChallengeReaction bluff={false} delay={0} onDone={fn()} />
+    </Stage>
+  ),
+  play: async ({ canvas }) => {
+    await expect((await canvas.findByTestId('challenge-reaction')).dataset.reaction).toBe('bounce');
+  },
+};
+export const TntPlayed: Story = {
+  name: 'TNT played',
+  render: () => (
+    <OnTheTable>
+      <Card card={num('red', 5)} />
+      <Blast delay={0} onDone={fn()} />
+    </OnTheTable>
+  ),
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByTestId('blast')).toBeInTheDocument();
+  },
+};
+export const TrapPlayed: Story = {
+  name: 'Trap played',
+  render: () => (
+    <OnTheTable>
+      <Card card={null} />
+      <span className={tableStyles.trap} data-testid="trap">
+        {TRAP}
+      </span>
+    </OnTheTable>
+  ),
+  play: async ({ canvas }) => {
+    await expect(canvas.getByTestId('trap')).toBeVisible();
   },
 };

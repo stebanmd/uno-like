@@ -46,6 +46,10 @@ Every sound is synthesized with the Web Audio API in `apps/web/src/audio/engine.
 
 Run `pnpm format`, `pnpm typecheck`, `pnpm lint` and `pnpm test`. `pnpm test` also renders every Storybook story in headless Chromium, so a story with an error fails the suite.
 
+## Storybook
+
+The sidebar tree is `storybook.md`: a story's `title` and `name` follow it, and `storySorts` in `.storybook/main.ts` sets the order. Stories inside one file show in export order. A story that only guards a behaviour and is not in that tree gets `tags: ['!dev']`, which hides it from the sidebar but keeps it in `pnpm test`.
+
 ## Testing gotchas
 
 - Room tests use fake timers. A room rng of `() => 0` makes `createGame`'s reshuffle loop never end. Apply a fixed roll only after `room.start()`, as `jumpInRoom` does in `room.play.test.ts`.
