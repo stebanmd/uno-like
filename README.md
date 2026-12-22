@@ -5,7 +5,7 @@ A shedding card game for the browser, played solo against bots or with friends o
 ## Playing
 
 - **Solo:** you against 3 to 7 bots, no turn timer.
-- **Room:** the host creates a room and shares its four-letter code or a join link. A round needs 4 to 8 players; when the host starts, they choose how many bots fill the empty seats, and a short countdown runs before the deal. Each turn has a 15 s timer: when it runs out, a bot plays that seat until the next round.
+- **Room:** the host creates a room and shares its four-letter code or a join link. A round needs 4 to 8 players; when the host starts, they choose how many bots fill the empty seats, and a short countdown runs before the deal. Each turn has a 15 s timer: when it runs out, a bot plays that seat until the next round. The match ends as soon as every human has pressed Leave.
 
 Before a solo game or a room, the host can turn on house rules (see below).
 
@@ -58,8 +58,9 @@ For development, `pnpm dev` runs the server (port 3000) and the Vite dev server 
 The server writes one file per round, in a folder per day: `logs/2026-12-16/143205_MLXH.jsonl` (the time the round started and the room code; the day and time are UTC). Each line is a JSON event:
 
 - `start`: seats, host, first card, who plays first;
-- `move`: who did what (`play`, `draw`, `pass`, `callLast`, `catch`, `challenge`), the card, the current color, every player's card count and who is next. A play made out of turn carries `jumpIn: true`. A catch, a challenge and a Swap carry `target`, the seat they hit; a challenge also carries `bluff` and `count`. A TNT carries `blast`, the cards each seat drew; any move that set off a trap carries `sprung`, the seat that fell in it, and a `count` that includes the 3 extra cards;
+- `move`: who did what (`play`, `draw`, `pass`, `callLast`, `catch`, `challenge`), the card, the current color, every player's card count and who is next. A play made out of turn carries `jumpIn: true`. A catch, a challenge and a Swap carry `target`, the seat they hit; a challenge also carries `bluff` and `count`. A TNT carries `blast`, the cards each seat drew; any move that set off a trap carries `sprung`, the seat that fell in it, and a `count` that includes the 2 extra cards;
 - `takeOver` / `resume`: a bot took over an idle player, or the player took their seat back;
+- `leave` / `rejoin`: a player left in the middle of a round (`quit: true` if they pressed Leave, `false` if the connection dropped, a page reload included), or came back;
 - `host`: the host changed;
 - `reshuffle` / `deckEmpty`: the discard pile was shuffled back in, or there were not enough cards to draw;
 - `end`: the winner and how many turns the round took.

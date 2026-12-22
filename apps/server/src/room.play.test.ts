@@ -736,3 +736,31 @@ describe('challenge', () => {
     room.dispose();
   });
 });
+
+it('logs who leaves or comes back in the middle of a round', () => {
+  const log = vi.fn();
+  opts.log = log;
+  const room = humanRoom(['p1', 'p2']);
+  room.start('p1');
+  room.disconnect('p2', true);
+  room.join('p2', 'Bea');
+  room.disconnect('p2');
+  const events = log.mock.calls.map(([event]) => event).filter(event => event.type === 'leave' || event.type === 'rejoin');
+  expect(events).toEqual([
+    { type: 'leave', seat: 1, name: 'Bea', quit: true },
+    { type: 'rejoin', seat: 1, name: 'Bea' },
+    { type: 'leave', seat: 1, name: 'Bea', quit: false },
+  ]);
+  room.dispose();
+});
+
+it('counts a player a bot took over as still in the match', () => {
+  const room = humanRoom(['p1', 'p2']);
+  room.start('p1');
+  room.seats[1].takenOver = true;
+  room.disconnect('p1', true);
+  expect(room.everyHumanQuit()).toBe(false);
+  room.disconnect('p2', true);
+  expect(room.everyHumanQuit()).toBe(true);
+  room.dispose();
+});

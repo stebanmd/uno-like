@@ -127,6 +127,29 @@ it('deletes a room once nobody is connected', async () => {
   expect(app.rooms.size).toBe(0);
 });
 
+it('ends the match as soon as the only human presses Leave', async () => {
+  await restartWith({ roomIdleMs: 60_000 });
+  const c = client();
+  await solo(c, 'p1', 'Ana');
+  c.disconnect();
+  await vi.waitFor(() => expect(app.rooms.size).toBe(0));
+});
+
+it('keeps the match while another human has not pressed Leave', async () => {
+  await restartWith({ roomIdleMs: 60_000 });
+  const ana = client();
+  const bea = client();
+  const code = await createAndGetCode(ana, 'p1', 'Ana');
+  await join(bea, 'p2', 'Bea', code);
+  ana.emit('start', 2);
+  await vi.waitFor(() => expect(app.rooms.get(code)!.phase).toBe('playing'));
+  bea.io.engine.close();
+  await vi.waitFor(() => expect(app.rooms.get(code)!.connectedHumans()).toBe(1));
+  ana.disconnect();
+  await vi.waitFor(() => expect(app.rooms.get(code)!.connectedHumans()).toBe(0));
+  expect(app.rooms.size).toBe(1);
+});
+
 it('starts a solo game with three bots', async () => {
   const c = client();
   const playing = nextRoom(c, v => v.phase === 'playing');
@@ -340,7 +363,7 @@ it('keeps a room while someone in it is only briefly offline', async () => {
   const playing = nextRoom(ana, v => v.phase === 'playing');
   ana.emit('start', 2);
   await playing;
-  bea.disconnect();
+  bea.io.engine.close();
   await create(ana, 'p1', 'Ana');
   expect(app.rooms.has(code)).toBe(true);
 });
