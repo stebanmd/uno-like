@@ -1,5 +1,6 @@
 import { HANDS_FLIGHT_MS, isChaotic, SPIN_MS, type Card as CardData, type Color, type Move, type RoomView } from '@lastcard/shared';
 import { useCallback, useEffect, useEffectEvent, useRef, useState, type CSSProperties } from 'react';
+import { ActionLog } from './ActionLog';
 import { CatchIcon } from './CatchIcon';
 import { ChallengeIcon } from './ChallengeIcon';
 import { LastCardIcon } from './LastCardIcon';
@@ -9,7 +10,6 @@ import { LeaveButton } from './LeaveButton';
 import { Card, TRAP } from '../cards/Card';
 import { cardLabel } from '../cards/cardLabel';
 import { ColorPicker } from './ColorPicker';
-import { describeAction } from './describeAction';
 import { Blast } from './effects/Blast';
 import { ChallengeReaction } from './effects/ChallengeReaction';
 import { ColorReveal } from './effects/ColorReveal';
@@ -277,9 +277,7 @@ export function Table({ room, actions, muted, onToggleMute, onLeave }: Props) {
             {game.color}
           </span>
         </div>
-        <p className={styles.lastAction} data-testid="last-action" aria-live="polite">
-          {game.lastAction ? describeAction(game.lastAction, room.seats) : ' '}
-        </p>
+        <ActionLog action={game.lastAction} counts={game.counts} seats={room.seats} />
       </section>
 
       <section ref={refs.me} className={styles.me}>

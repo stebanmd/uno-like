@@ -323,3 +323,18 @@ export const BotLosesAChallenge: Story = {
     await expect(await page.findByText("Bot 2's turn", {}, slow)).toBeVisible();
   },
 };
+
+export const ThreeLatestActions: Story = {
+  name: 'Three latest actions',
+  tags: ['!dev'],
+  args: {
+    steps: [0, 1, 2, 3].map(seat =>
+      makeRoom({ hand, top: opening, turn: (seat + 1) % 4, lastAction: { seat, move: seat === 0 ? 'pass' : 'draw' } }),
+    ),
+  },
+  play: async ({ canvasElement }) => {
+    for (let step = 0; step < 3; step++) await pressNext(canvasElement);
+    const lines = within(within(canvasElement).getByTestId('action-log')).getAllByRole('listitem');
+    await expect(lines.map(line => line.textContent)).toEqual(['Bot 1 drew a card', 'Bot 2 drew a card', 'Bot 3 drew a card']);
+  },
+};
