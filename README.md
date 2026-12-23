@@ -55,7 +55,7 @@ For development, `pnpm dev` runs the server (port 3000) and the Vite dev server 
 
 ### Play logs
 
-The server writes one file per round, in a folder per day: `logs/2026-12-16/143205_MLXH.jsonl` (the time the round started and the room code; the day and time are UTC). Each line is a JSON event:
+The server writes one file per room round (solo games are not logged), in a folder per day: `logs/2026-12-16/143205_MLXH.jsonl` (the time the round started and the room code; the day and time are UTC). Each line is a JSON event:
 
 - `start`: seats, host, first card, who plays first;
 - `move`: who did what (`play`, `draw`, `pass`, `callLast`, `catch`, `challenge`), the card, the current color, every player's card count and who is next. A play made out of turn carries `jumpIn: true`. A catch, a challenge and a Swap carry `target`, the seat they hit; a challenge also carries `bluff` and `count`. A TNT carries `blast`, the cards each seat drew; any move that set off a trap carries `sprung`, the seat that fell in it, and a `count` that includes the 2 extra cards;
@@ -84,16 +84,18 @@ Players' hands are never written. `logs/` is git-ignored.
 ## Project layout
 
 ```
-apps/server    Node + Express + Socket.IO. The server owns the game: rules engine
-               (src/engine), rooms, bots, turn timers, input validation and play logs.
+apps/server    Node + Express + Socket.IO. Runs room games, validates input and
+               writes play logs.
 apps/web       React 19 + Vite. Renders what the server sends, animations, Web Audio
                sounds. Storybook stories live next to the components and in src/stories.
+packages/engine  Rules engine (src/engine), rooms, bots and turn timers. The server
+                 runs it for rooms, the browser for solo games.
 packages/shared  Types and constants shared by both apps.
 e2e            Playwright tests that play real games in the browser.
 docs           Design notes and plans for each round of changes.
 ```
 
-The server is authoritative: clients only send moves, and each player receives a view with their own hand and the other players' card counts.
+In rooms the server is authoritative: clients only send moves, and each player receives a view with their own hand and the other players' card counts. Solo games run entirely in the browser and take up no room on the server.
 
 ## Security notes
 

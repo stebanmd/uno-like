@@ -114,3 +114,4 @@ function untrapped(moment: Moment): Timeline {
     }
   }
 }
+export const BOT_DELAY_MS: [number, number] = [2000, 2800];

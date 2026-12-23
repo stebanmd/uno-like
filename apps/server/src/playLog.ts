@@ -1,8 +1,6 @@
 import { appendFileSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
-
-export type PlayEvent = { type: string } & Record<string, unknown>;
-export type PlayLogger = (event: PlayEvent) => void;
+import type { PlayLogger } from '@lastcard/engine';
 
 export function roundLog(dir: string, code: string, now = () => new Date()): PlayLogger {
   let file: string | null = null;

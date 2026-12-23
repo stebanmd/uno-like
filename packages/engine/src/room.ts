@@ -14,7 +14,6 @@ import {
   type RoomView,
   type Rules,
 } from '@lastcard/shared';
-import { randomInt } from 'node:crypto';
 import { BOT_NAMES } from './botNames';
 import { shuffle, type Rng } from './engine/deck';
 import { chooseMove } from './bot';
@@ -80,7 +79,7 @@ function animationsAfter(state: GameState): number {
 }
 const OK: Ack = { ok: true };
 const fail = (error: string): Ack => ({ ok: false, error });
-const secureRandom: Rng = () => randomInt(2 ** 47) / 2 ** 47;
+const secureRandom: Rng = () => crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32;
 
 export class Room {
   seats: Seat[] = [];

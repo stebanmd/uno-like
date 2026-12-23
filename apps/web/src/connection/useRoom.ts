@@ -1,7 +1,8 @@
 import type { Ack, Move, RoomView, Rules } from '@lastcard/shared';
-import { useCallback, useEffect, useReducer } from 'react';
+import { useCallback, useEffect, useReducer, useRef } from 'react';
 import { clearRoomCode, getName, getPlayerId, getRoomCode, setName, setRoomCode } from './identity';
 import { socket } from './socket';
+import { startSolo } from './soloGame';
 
 export interface Notice {
   id: number;
@@ -47,7 +48,10 @@ function whileOnline(send: () => void) {
 
 export function useRoom() {
   const [state, dispatch] = useReducer(reducer, { room: null, notices: [], offline: false });
+  const solo = useRef<ReturnType<typeof startSolo> | null>(null);
   const dismissNotice = useCallback((id: number) => dispatch({ type: 'dismiss', id }), []);
+
+  useEffect(() => () => solo.current?.dispose(), []);
 
   useEffect(() => {
     const onRoom = (room: RoomView) => {
@@ -89,15 +93,28 @@ export function useRoom() {
     if (!ack.ok) dispatch({ type: 'notice', text: ack.error });
   };
 
+  const playSolo = (name: string, rules: Rules, opponents: number) => {
+    socket.disconnect();
+    clearRoomCode();
+    dispatch({ type: 'offline', offline: false });
+    solo.current = startSolo({
+      name: hello(name).name,
+      rules,
+      opponents,
+      onRoom: room => dispatch({ type: 'room', room }),
+      onNotice: text => dispatch({ type: 'notice', text }),
+    });
+  };
+
   return {
     ...state,
-    playSolo: (name: string, rules: Rules, opponents: number) => socket.emit('playSolo', { ...hello(name), rules, opponents }, report),
+    playSolo,
     createRoom: (name: string, rules: Rules) => socket.emit('createRoom', { ...hello(name), rules }, report),
     joinRoom: (code: string, name: string) => socket.emit('joinRoom', { ...hello(name), code }, report),
-    start: (bots = 0) => whileOnline(() => socket.emit('start', bots)),
+    start: (bots = 0) => (solo.current ? solo.current.start(bots) : whileOnline(() => socket.emit('start', bots))),
     cancelStart: () => whileOnline(() => socket.emit('cancelStart')),
-    resume: () => whileOnline(() => socket.emit('resume')),
-    move: (m: Move) => whileOnline(() => socket.emit('move', m)),
+    resume: () => (solo.current ? solo.current.resume() : whileOnline(() => socket.emit('resume'))),
+    move: (m: Move) => (solo.current ? solo.current.move(m) : whileOnline(() => socket.emit('move', m))),
     dismissNotice,
   };
 }
