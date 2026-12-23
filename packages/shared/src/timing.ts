@@ -9,6 +9,7 @@ export const DRAW_GAP_MS = 120;
 export const DEAL_GAP_MS = 60;
 export const HAND_SIZE = 7;
 export const RESULT_DELAY_MS = 1500;
+export const TURN_BAR_DELAY_MS = 5000;
 export const COUNTDOWN_MS = 4000;
 export const COUNTDOWN_STEP_MS = 1000;
 export const JUMP_IN_MS = 1500;
