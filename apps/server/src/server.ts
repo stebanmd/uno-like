@@ -33,6 +33,7 @@ export interface AppServerOptions {
   logDir?: string;
   waitForAnimations?: boolean;
   countdownMs?: number;
+  proxyHops?: number;
 }
 
 const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
@@ -49,6 +50,11 @@ function sameSite(req: IncomingMessage): boolean {
   } catch {
     return false;
   }
+}
+
+function clientAddress(socket: AppSocket, proxyHops: number): string {
+  const forwarded = String(socket.handshake.headers['x-forwarded-for'] ?? '').split(',');
+  return (proxyHops > 0 && forwarded.at(-proxyHops)?.trim()) || socket.handshake.address;
 }
 
 const botsIn = (given: unknown): number =>
@@ -76,6 +82,8 @@ export function createAppServer(opts: AppServerOptions): {
 } {
   const app = express();
   app.disable('x-powered-by');
+  const proxyHops = opts.proxyHops ?? 0;
+  app.set('trust proxy', proxyHops);
   app.use((req, res, next) => {
     const frameable = typeof req.query.example === 'string';
     res.set({
@@ -215,7 +223,8 @@ export function createAppServer(opts: AppServerOptions): {
     const roomRequest = (payload: unknown, ack: unknown, returning: (hello: Hello) => boolean = () => false): Hello | null => {
       const hello = parseHello(payload);
       if (!hello) reply(ack, fail('Please enter a name'));
-      else if (!returning(hello) && !allowRoomRequest(socket.handshake.address)) reply(ack, fail('Too many attempts, wait a minute'));
+      else if (!returning(hello) && !allowRoomRequest(clientAddress(socket, proxyHops)))
+        reply(ack, fail('Too many attempts, wait a minute'));
       else return hello;
       return null;
     };

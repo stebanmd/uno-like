@@ -53,6 +53,7 @@ For development, `pnpm dev` runs the server (port 3000) and the Vite dev server 
 | `LASTCARD_LOG_DAYS`                 | `30`                     | Days play logs are kept before being deleted            |
 | `LASTCARD_COUNTDOWN_MS`             | `4000`                   | Countdown before a room's round starts                  |
 | `LASTCARD_ROOM_REQUESTS_PER_MINUTE` | `20`                     | Room creations and joins allowed per address per minute |
+| `LASTCARD_PROXY_HOPS`               | `0`                      | Reverse proxies in front of the server                  |
 
 ### Play logs
 
@@ -101,6 +102,8 @@ In rooms the server is authoritative: clients only send moves, and each player r
 ## Security notes
 
 The server is meant for a trusted local network. It still guards against misbehaving clients: one open room per connection, a cap on rooms, a per-address limit on creating and joining rooms, small message size, same-origin sockets, and names cleaned of control characters.
+
+Behind a reverse proxy, set `LASTCARD_PROXY_HOPS` to the number of proxies (usually `1`), so the limit applies to each player and link previews get `https://` addresses. The proxy must keep the `Host` header and pass WebSockets through. Leave it at `0` when players reach the server directly, or they could fake their address.
 
 ## Assets
 

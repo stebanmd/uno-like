@@ -32,8 +32,8 @@ beforeEach(async () => {
 
 afterEach(stop);
 
-function client(): Client {
-  const c: Client = connect(url, { transports: ['websocket'], forceNew: true });
+function client(extraHeaders?: Record<string, string>): Client {
+  const c: Client = connect(url, { transports: ['websocket'], forceNew: true, extraHeaders });
   clients.push(c);
   return c;
 }
@@ -204,6 +204,21 @@ it('limits how often one address can open or join rooms', async () => {
   const c = client();
   for (let i = 0; i < 3; i++) expect(await create(c, 'p1', 'Ana')).toEqual({ ok: true });
   expect(await join(client(), 'p2', 'Bea', 'ABCD')).toEqual({ ok: false, error: 'Too many attempts, wait a minute' });
+});
+
+const from = (forwardedFor: string) => client({ 'X-Forwarded-For': forwardedFor });
+
+it('gives each player behind a trusted proxy their own limit', async () => {
+  await restartWith({ roomRequestsPerMinute: 1, proxyHops: 1 });
+  expect(await create(from('203.0.113.1'), 'p1', 'Ana')).toEqual({ ok: true });
+  expect(await create(from('203.0.113.2'), 'p2', 'Bea')).toEqual({ ok: true });
+  expect((await create(from('198.51.100.9, 203.0.113.1'), 'p3', 'Cid')).ok).toBe(false);
+});
+
+it('ignores a forwarded address when no proxy is trusted', async () => {
+  await restartWith({ roomRequestsPerMinute: 1 });
+  expect(await create(from('203.0.113.1'), 'p1', 'Ana')).toEqual({ ok: true });
+  expect((await create(from('203.0.113.2'), 'p2', 'Bea')).ok).toBe(false);
 });
 
 it('keeps your seat when joining another room fails', async () => {
