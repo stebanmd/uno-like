@@ -1,0 +1,47 @@
+.splash {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 230px;
+  height: 230px;
+  translate: -50% -50%;
+  z-index: 6;
+  pointer-events: none;
+  opacity: 0;
+  fill: #fff;
+  filter: drop-shadow(0 3px 10px rgba(0, 0, 0, 0.35));
+  animation: splash 800ms ease-out backwards;
+}
+@keyframes splash {
+  0% {
+    opacity: 1;
+    transform: scale(0.15);
+  }
+  30% {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+  65% {
+    opacity: 0.95;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.04) translateY(8px);
+  }
+}
+@keyframes splashFade {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  20%,
+  60% {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .splash {
+    animation-name: splashFade;
+  }
+}

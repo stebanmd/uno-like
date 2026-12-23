@@ -5,6 +5,7 @@ import { Blast } from './Blast';
 import { ChallengeReaction } from './ChallengeReaction';
 import { ShoutBalloon } from './ShoutBalloon';
 import { SkipPulse } from './SkipPulse';
+import { Splash } from './Splash';
 import { TrapShout } from './TrapShout';
 import { Card, TRAP } from '../../cards/Card';
 import { num } from '../../tutorial/fixtures';
@@ -135,5 +136,17 @@ export const TrapTriggered: Story = {
   ),
   play: async ({ canvas }) => {
     await expect(await canvas.findByTestId('trap-shout')).toHaveTextContent('+2');
+  },
+};
+export const PaintSplash: Story = {
+  name: 'Paint splash',
+  render: () => (
+    <OnTheTable>
+      <Card card={num('red', 5)} />
+      <Splash delay={0} onDone={fn()} />
+    </OnTheTable>
+  ),
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByTestId('splash')).toBeInTheDocument();
   },
 };

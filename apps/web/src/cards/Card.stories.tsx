@@ -20,7 +20,7 @@ const rows = [
   [num('red', 0), num('yellow', 5), num('green', 9), card('skip', 'blue'), card('reverse', 'red'), card('draw2', 'yellow')],
   [card('wild', null), card('wild4', null)],
   [card('swap', 'green'), card('twist', 'blue')],
-  [card('tnt', null), card('trap', null)],
+  [card('tnt', null), card('trap', null), card('paint', null)],
 ];
 
 export const AllKinds: Story = {
@@ -31,6 +31,21 @@ export const AllKinds: Story = {
         <div key={i} style={{ display: 'flex', gap: 12 }}>
           {row.map((c, j) => (
             <Card key={c?.id ?? j} card={c} />
+          ))}
+        </div>
+      ))}
+    </div>
+  ),
+};
+
+export const Painted: Story = {
+  name: 'Painted',
+  render: () => (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 16, padding: 24, ['--w' as string]: '84px' }}>
+      {rows.slice(1, -1).map((row, i) => (
+        <div key={i} style={{ display: 'flex', gap: 12 }}>
+          {row.map(c => (
+            <Card key={c!.id} card={c} painted />
           ))}
         </div>
       ))}

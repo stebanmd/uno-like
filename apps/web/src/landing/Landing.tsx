@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { getName } from '../connection/identity';
+import { cleanCode, invitedCode, JOIN_PARAM } from '../connection/invite';
 import { FloatingCards } from './FloatingCards';
 import { Logo } from './Logo';
 import styles from './Landing.module.css';
@@ -13,14 +14,6 @@ interface Props {
 }
 
 type Tab = 'play' | 'join';
-
-export const JOIN_PARAM = 'join';
-const cleanCode = (text: string) =>
-  text
-    .toUpperCase()
-    .replace(/[^A-Z]/g, '')
-    .slice(0, 4);
-const invitedCode = () => cleanCode(new URLSearchParams(location.search).get(JOIN_PARAM) ?? '');
 
 export function Landing({ onSolo, onCreate, onJoin, onStats, onHowToPlay }: Props) {
   const [name, setName] = useState(getName);

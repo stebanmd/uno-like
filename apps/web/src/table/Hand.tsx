@@ -11,7 +11,7 @@ interface Props {
   ref?: Ref<HTMLDivElement>;
 }
 
-const SPECIAL_ORDER: CardData['kind'][] = ['number', 'skip', 'reverse', 'draw2', 'swap', 'twist', 'tnt', 'trap', 'wild', 'wild4'];
+const SPECIAL_ORDER: CardData['kind'][] = ['number', 'skip', 'reverse', 'draw2', 'swap', 'twist', 'tnt', 'trap', 'paint', 'wild', 'wild4'];
 
 const colorRank = (card: CardData) => (card.color ? COLORS.indexOf(card.color) : COLORS.length);
 

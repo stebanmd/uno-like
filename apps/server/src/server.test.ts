@@ -150,6 +150,13 @@ it('keeps the match while another human has not pressed Leave', async () => {
   expect(app.rooms.size).toBe(1);
 });
 
+it('releases the old seat when one connection rejoins under another player id', async () => {
+  const c = client();
+  const code = await createAndGetCode(c, 'p1', 'Ana');
+  await join(c, 'p2', 'Bea', code);
+  expect(app.rooms.get(code)!.connectedHumans()).toBe(1);
+});
+
 it('starts a solo game with three bots', async () => {
   const c = client();
   const playing = nextRoom(c, v => v.phase === 'playing');

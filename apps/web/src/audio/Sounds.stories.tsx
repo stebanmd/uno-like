@@ -22,6 +22,7 @@ const SOUNDS: Record<Sfx, string> = {
   tnt: 'TNT',
   trapSet: 'Trap set',
   trapSnap: 'Trap snap',
+  paint: 'Paint splash',
 };
 
 const play = (sfx: Sfx) => {

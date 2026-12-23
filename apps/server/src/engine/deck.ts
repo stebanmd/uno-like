@@ -20,7 +20,7 @@ export function createDeck(swapTwist = false, chaoticCards = false): Card[] {
     add('wild', null);
     add('wild4', null);
   }
-  if (chaoticCards) for (const kind of ['tnt', 'tnt', 'trap', 'trap'] as const) add(kind, null);
+  if (chaoticCards) for (const kind of ['tnt', 'tnt', 'trap', 'trap', 'paint', 'paint'] as const) add(kind, null);
   return deck;
 }
 

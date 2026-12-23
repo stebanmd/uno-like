@@ -16,6 +16,7 @@ export const FORCED_DRAW_MS = 2 * JUMP_IN_MS;
 export const CHALLENGE_RESULT_MS = 1100;
 export const HANDS_FLIGHT_MS = 650;
 export const FUSE_MS = 450;
+export const SPLASH_MS = 800;
 export const TRAP_CARDS = 2;
 export const TRAP_SNAP_MS = 300;
 export const TRAP_SHOUT_MS = 1100;
@@ -37,6 +38,7 @@ export interface Timeline {
   resultAt: number | null;
   handsAt: number | null;
   blastAt: number | null;
+  splashAt: number | null;
   trapAt: number | null;
   trapDrawsAt: number | null;
   drawsAt: number;
@@ -69,6 +71,7 @@ function untrapped(moment: Moment): Timeline {
     resultAt: null,
     handsAt: null,
     blastAt: null,
+    splashAt: null,
     trapAt: null,
     trapDrawsAt: null,
   };
@@ -97,6 +100,7 @@ function untrapped(moment: Moment): Timeline {
         const blastAt = landed + FUSE_MS;
         return { ...quiet, blastAt, drawsAt: blastAt, endsAt: flightsEnd(blastAt, moment.blast ?? 0, DRAW_GAP_MS) };
       }
+      if (moment.kind === 'paint') return { ...quiet, splashAt: landed, drawsAt: landed, endsAt: landed + SPLASH_MS };
       if (moment.draws > 0) {
         const drawShoutAt = settled + STEP_MS;
         const drawsAt = drawShoutAt + STEP_MS;

@@ -4,14 +4,14 @@ export const MIN_SEATS = 4;
 export const MAX_SEATS = 8;
 export const MIN_OPPONENTS = MIN_SEATS - 1;
 export const MAX_OPPONENTS = MAX_SEATS - 1;
-export type CardKind = 'number' | 'skip' | 'reverse' | 'draw2' | 'swap' | 'twist' | 'tnt' | 'trap' | 'wild' | 'wild4';
+export type CardKind = 'number' | 'skip' | 'reverse' | 'draw2' | 'swap' | 'twist' | 'tnt' | 'trap' | 'paint' | 'wild' | 'wild4';
 export interface Card {
   id: number;
   kind: CardKind;
   color: Color | null;
   value: number | null;
 }
-export const isChaotic = (card: Card) => card.kind === 'tnt' || card.kind === 'trap';
+export const isChaotic = (card: Card) => card.kind === 'tnt' || card.kind === 'trap' || card.kind === 'paint';
 
 export type Move =
   | { type: 'play'; cardId: number; chosenColor?: Color; swapWith?: number }
@@ -67,10 +67,9 @@ export interface GameView {
   hand: Card[];
   counts: number[];
   top: Card;
-  color: Color;
+  color: Color | null;
   turn: number;
   direction: 1 | -1;
-  drawPileCount: number;
   pendingDraw: number;
   traps: number;
   winner: number | null;

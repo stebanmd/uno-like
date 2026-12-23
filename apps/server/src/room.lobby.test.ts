@@ -9,20 +9,19 @@ beforeEach(() => {
 it('makes the first joiner host', () => {
   const room = new Room('ABCD', opts);
   expect(room.join('p1', 'Ana')).toEqual({ ok: true });
-  expect(room.addBot('p1')).toEqual({ ok: true });
-  expect(room.addBot('p2').ok).toBe(false);
   const v = room.viewFor('p1');
   expect(v.hostSeat).toBe(0);
   expect(v.you).toBe(0);
   expect(v.code).toBe('ABCD');
   expect(v.phase).toBe('lobby');
-  expect(v.seats.map(s => s.bot)).toEqual([false, true]);
+  expect(v.seats.map(s => s.bot)).toEqual([false]);
 });
 
 it('gives bots different names from the list, never a player name', () => {
   const room = new Room('ABCD', { ...opts, rng: () => 0 });
   room.join('p1', BOT_NAMES[1]);
-  for (let i = 0; i < 7; i++) room.addBot('p1');
+  room.start('p1', 7);
+  room.dispose();
   const botNames = room.seats.filter(s => s.bot).map(s => s.name);
   expect(new Set(botNames).size).toBe(7);
   expect(botNames.every(name => BOT_NAMES.includes(name))).toBe(true);
@@ -32,9 +31,8 @@ it('gives bots different names from the list, never a player name', () => {
 it('caps the room at 8 seats', () => {
   const room = new Room('ABCD', opts);
   room.join('p1', 'Ana');
-  for (let i = 0; i < 7; i++) expect(room.addBot('p1').ok).toBe(true);
-  expect(room.addBot('p1').ok).toBe(false);
-  expect(room.join('p2', 'Bea').ok).toBe(false);
+  for (let i = 2; i <= 8; i++) expect(room.join(`p${i}`, `Player ${i}`).ok).toBe(true);
+  expect(room.join('p9', 'Zed').ok).toBe(false);
 });
 
 it('lets only the host start, filling empty seats up to 4 with bots', () => {
@@ -61,8 +59,6 @@ it('refuses new players mid-game but lets a known player reconnect', () => {
   const room = new Room('ABCD', opts);
   room.join('p1', 'Ana');
   room.join('p2', 'Bea');
-  room.addBot('p1');
-  room.addBot('p1');
   room.start('p1');
   expect(room.join('p9', 'Zed').ok).toBe(false);
   room.disconnect('p2');
@@ -92,7 +88,6 @@ it('solo rooms refuse strangers', () => {
 it('shows a player only their own hand', () => {
   const room = new Room('ABCD', opts);
   room.join('p1', 'Ana');
-  for (let i = 0; i < 3; i++) room.addBot('p1');
   room.start('p1');
   const v = room.viewFor('p1');
   expect(v.game!.hand).toEqual(room.game!.hands[0]);
@@ -104,8 +99,6 @@ const fullLobby = () => {
   const room = new Room('ABCD', { ...opts, countdownMs: 4000 });
   room.join('p1', 'Ana');
   room.join('p2', 'Bea');
-  room.addBot('p1');
-  room.addBot('p1');
   return room;
 };
 
@@ -173,7 +166,6 @@ describe('start countdown', () => {
   it('starts at once for a solo game', () => {
     const room = new Room('ABCD', { ...opts, countdownMs: 4000, solo: true });
     room.join('p1', 'Ana');
-    for (let i = 0; i < 3; i++) room.addBot('p1');
     room.start('p1');
     expect(room.viewFor('p1').phase).toBe('playing');
   });

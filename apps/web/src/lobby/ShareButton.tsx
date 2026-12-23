@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { JOIN_PARAM } from '../landing/Landing';
+import { JOIN_PARAM } from '../connection/invite';
 import { copyText } from './copyText';
 import styles from './Lobby.module.css';
 

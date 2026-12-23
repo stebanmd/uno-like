@@ -46,7 +46,7 @@ export function App() {
   return (
     <>
       {screen}
-      <Toasts notices={r.notices} onDismiss={r.dismissNotice} />
+      <Toasts notices={r.notices} offline={r.offline} onDismiss={r.dismissNotice} />
     </>
   );
 }

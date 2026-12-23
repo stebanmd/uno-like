@@ -23,7 +23,7 @@ export function chooseMove(view: GameView, rng: Rng = Math.random, canBluff = fa
   const pick =
     bluff ??
     (chaos && rng() < PLAYS_CHAOS ? chaos : undefined) ??
-    playable.find(c => c.color === view.color) ??
+    playable.find(c => c.color !== null && c.color === view.color) ??
     playable.find(c => c.color !== null) ??
     playable.find(c => c.kind === 'wild') ??
     playable.find(c => c.kind === 'wild4') ??
@@ -37,7 +37,7 @@ export function chooseMove(view: GameView, rng: Rng = Math.random, canBluff = fa
           cardId: pick.id,
           chosenColor: favouriteColor(
             view.hand.filter(c => c !== pick),
-            view.color,
+            view.color ?? 'red',
           ),
         };
   return view.canDraw ? { type: 'draw' } : { type: 'pass' };

@@ -11,6 +11,7 @@ import { Card, TRAP } from '../cards/Card';
 import { cardLabel } from '../cards/cardLabel';
 import { ColorPicker } from './ColorPicker';
 import { Blast } from './effects/Blast';
+import { Splash } from './effects/Splash';
 import { ChallengeReaction } from './effects/ChallengeReaction';
 import { ColorReveal } from './effects/ColorReveal';
 import { FlyingCard } from './effects/FlyingCard';
@@ -111,6 +112,9 @@ export function Table({ room, actions, muted, onToggleMute, onLeave }: Props) {
     endSpin,
     blast,
     endBlast,
+    splash,
+    endSplash,
+    color,
     blastShouts,
     endBlastShout,
     reaction,
@@ -148,6 +152,7 @@ export function Table({ room, actions, muted, onToggleMute, onLeave }: Props) {
   }, [pendingSwap]);
 
   const pileCard = flight ? flight.under : game.top;
+  const pilePainted = color === null || flight?.underPainted;
   const traps = game.traps + (trapArmed ? 1 : 0) - (flight?.card.kind === 'trap' ? 1 : 0);
 
   const turnText = () => {
@@ -177,7 +182,7 @@ export function Table({ room, actions, muted, onToggleMute, onLeave }: Props) {
   return (
     <main className={styles.table}>
       <button className={styles.eye} aria-label="Show card counts" aria-pressed={showCounts} onClick={() => setShowCounts(!showCounts)}>
-        👁️
+        👀
       </button>
       <button className={styles.mute} aria-label="Mute sound" aria-pressed={muted} onClick={onToggleMute}>
         {muted ? '🔇' : '🔊'}
@@ -263,8 +268,9 @@ export function Table({ room, actions, muted, onToggleMute, onLeave }: Props) {
             role="img"
             aria-label={`Discard pile: ${cardLabel(pileCard)}`}
           >
-            <Card card={pileCard} />
+            <Card card={pileCard} painted={pilePainted} />
             {blast && <Blast key={blast.key} delay={blast.delay} onDone={endBlast} />}
+            {splash && <Splash key={splash.key} delay={splash.delay} onDone={endSplash} />}
           </div>
           {jumpInOpen && (
             <JumpInButton
@@ -278,8 +284,8 @@ export function Table({ room, actions, muted, onToggleMute, onLeave }: Props) {
         </div>
         <div className={styles.status}>
           <span className={styles.pill}>
-            <span className={styles.dot} data-color={game.color} />
-            {game.color}
+            <span className={styles.dot} data-color={color ?? 'white'} />
+            {color ?? 'white'}
           </span>
         </div>
         <ActionLog action={game.lastAction} counts={game.counts} seats={room.seats} />

@@ -128,8 +128,9 @@ export class Room {
     if (this.opts.solo && this.seats.length > 0) return fail('No room with that code');
     if (this.phase !== 'lobby') return fail('The game has already started');
     if (this.seats.length >= MAX_SEATS) return fail('The room is full');
-    this.seats.push({ playerId, name, bot: false, takenOver: false, connected: true });
+    this.seats.push({ playerId, name: this.freeName(name), bot: false, takenOver: false, connected: true });
     this.hostId ??= playerId;
+    if (this.replacedHostId === playerId) this.makeHost(playerId);
     this.opts.onUpdate();
     return OK;
   }
@@ -141,6 +142,7 @@ export class Room {
       this.seats.splice(seat, 1);
       if (this.cancelCountdown()) this.opts.onNotice('The start was cancelled because a player left');
       if (this.hostId === playerId) {
+        if (!quit) this.replacedHostId ??= playerId;
         this.hostId = null;
         this.handOverHost(seat);
       }
@@ -151,15 +153,6 @@ export class Room {
       if (this.hostId === playerId) this.handOverHost(seat + 1);
     }
     this.opts.onUpdate();
-  }
-
-  addBot(byPlayerId: string): Ack {
-    if (this.hostId !== byPlayerId) return fail('Only the host can do that');
-    if (this.phase !== 'lobby') return fail('The game has already started');
-    if (this.seats.length >= MAX_SEATS) return fail('The room is full');
-    this.seatBot();
-    this.opts.onUpdate();
-    return OK;
   }
 
   start(byPlayerId: string, bots = 0): Ack {
@@ -189,6 +182,7 @@ export class Room {
     for (const s of this.seats) if (s.playerId) s.takenOver = !s.connected;
     this.clearTimers();
     this.timedTurn = -1;
+    if (this.replacedHostId && this.seatOf(this.replacedHostId) < 0) this.replacedHostId = null;
     this.game = createGame(this.seats.length, this.rng, this.rules);
     this.phase = 'playing';
     this.startedAt = Date.now();
@@ -274,6 +268,12 @@ export class Room {
 
   dispose(): void {
     this.clearTimers();
+  }
+
+  private freeName(name: string): string {
+    let free = name;
+    for (let n = 2; this.seats.some(s => s.name === free); n++) free = `${name} ${n}`;
+    return free;
   }
 
   private seatBot(): void {

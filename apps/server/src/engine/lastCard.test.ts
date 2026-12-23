@@ -72,3 +72,9 @@ it('drawing resets an earlier call', () => {
   const next = ok(applyMove(s, 0, { type: 'draw' }));
   expect(next.saidLast[0]).toBe(false);
 });
+
+it('forgets the call once the caller is dealt more cards', () => {
+  const state = makeState({ saidLast: [true, false, false, false], turn: 0 });
+  const result = applyMove(state, 0, { type: 'draw' }, () => 0.5);
+  expect(result.ok && result.state.saidLast[0]).toBe(false);
+});

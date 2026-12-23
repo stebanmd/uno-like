@@ -177,7 +177,135 @@ export const botChallengesYou = [
   }),
 ];
 
+const redPlusTwo = card('draw2', 'red');
+const yourPlusTwo = card('draw2', 'blue');
+const stackHand = [yourPlusTwo, num('green', 4), num('yellow', 7)];
+export const youStackAPlusTwo = [
+  makeRoom(yourTurn({ hand: stackHand, top: redPlusTwo, pendingDraw: 2, playable: [yourPlusTwo.id], counts: [3, 6, 6, 6] })),
+  makeRoom({
+    hand: stackHand.slice(1),
+    top: yourPlusTwo,
+    color: 'blue',
+    turn: 1,
+    pendingDraw: 4,
+    counts: [2, 6, 6, 6],
+    lastAction: { seat: 0, move: 'play', card: yourPlusTwo },
+  }),
+  makeRoom({
+    hand: stackHand.slice(1),
+    top: yourPlusTwo,
+    color: 'blue',
+    turn: 2,
+    counts: [2, 10, 6, 6],
+    lastAction: { seat: 1, move: 'draw', count: 4 },
+  }),
+];
+
+export const youStackAPlusTwoTaps: Tap[] = [{ step: 0, at: 1500, label: cardLabel(yourPlusTwo) }];
+
+const drawnToMatch = [num('blue', 9), num('yellow', 1), num('red', 4)];
+export const youDrawUntilYouMatch = [
+  makeRoom({ hand: nothingToPlay, top: opening, turn: 0, playable: [], canDraw: true, counts: [3, 6, 6, 6] }),
+  makeRoom({
+    hand: [...nothingToPlay, ...drawnToMatch],
+    top: opening,
+    turn: 0,
+    playable: [drawnToMatch[2].id],
+    canDraw: true,
+    drawnCardId: drawnToMatch[2].id,
+    counts: [6, 6, 6, 6],
+    lastAction: { seat: 0, move: 'draw', count: 3 },
+  }),
+];
+
+const swap = card('swap', 'red');
+const swapHand = [num('blue', 7), num('yellow', 9), swap];
+const takenHand = [num('green', 2), num('red', 6)];
+const twist = card('twist', 'red');
+const twistedHand = [num('blue', 1), num('blue', 4), num('green', 8), num('yellow', 3), num('yellow', 5), num('red', 1)];
+export const youSwapThenABotTwists = [
+  makeRoom(yourTurn({ hand: swapHand, top: opening, counts: [3, 6, 2, 6] })),
+  makeRoom({ hand: takenHand, top: swap, turn: 1, counts: [2, 6, 2, 6], lastAction: { seat: 0, move: 'play', card: swap, target: 2 } }),
+  makeRoom({ hand: twistedHand, top: twist, turn: 2, counts: [6, 2, 5, 2], lastAction: { seat: 1, move: 'play', card: twist } }),
+];
+
+export const youSwapThenABotTwistsTaps: Tap[] = [
+  { step: 0, at: 1500, label: cardLabel(swap) },
+  { step: 0, at: 3000, label: 'Swap hands with Bot 2' },
+];
+
+const tnt = card('tnt', null);
+const tntHand = [num('blue', 7), num('yellow', 9), tnt];
+export const youSetOffATnt = [
+  makeRoom(yourTurn({ hand: tntHand, top: opening, counts: [3, 6, 6, 6] })),
+  makeRoom({
+    hand: [...tntHand.slice(0, 2), num('green', 3), num('red', 1)],
+    top: opening,
+    turn: 1,
+    counts: [4, 7, 6, 8],
+    lastAction: { seat: 0, move: 'play', card: tnt, blast: [2, 1, 0, 2] },
+  }),
+];
+
+export const youSetOffATntTaps: Tap[] = [{ step: 0, at: 1500, label: cardLabel(tnt) }];
+
+const trap = card('trap', null);
+const trapHand = [num('blue', 7), num('yellow', 9), trap];
+export const youSetATrap = [
+  makeRoom(yourTurn({ hand: trapHand, top: opening, counts: [3, 6, 6, 6] })),
+  makeRoom({
+    hand: trapHand.slice(0, 2),
+    top: opening,
+    turn: 1,
+    traps: 1,
+    counts: [2, 6, 6, 6],
+    lastAction: { seat: 0, move: 'play', card: trap },
+  }),
+  makeRoom({
+    hand: trapHand.slice(0, 2),
+    top: opening,
+    turn: 2,
+    counts: [2, 9, 6, 6],
+    lastAction: { seat: 1, move: 'draw', count: 3, sprung: 1 },
+  }),
+];
+
+export const youSetATrapTaps: Tap[] = [{ step: 0, at: 1500, label: cardLabel(trap) }];
+
+const paint = card('paint', null);
+const paintHand = [num('blue', 7), num('yellow', 9), paint];
+const greenAfterPaint = num('green', 2);
+export const youSpillThePaint = [
+  makeRoom(yourTurn({ hand: paintHand, top: opening, counts: [3, 6, 6, 6] })),
+  makeRoom({
+    hand: paintHand.slice(0, 2),
+    top: opening,
+    color: null,
+    turn: 1,
+    counts: [2, 6, 6, 6],
+    lastAction: { seat: 0, move: 'play', card: paint },
+  }),
+  makeRoom({
+    hand: paintHand.slice(0, 2),
+    top: greenAfterPaint,
+    color: 'green',
+    turn: 2,
+    counts: [2, 5, 6, 6],
+    lastAction: { seat: 1, move: 'play', card: greenAfterPaint },
+  }),
+];
+
+export const youSpillThePaintTaps: Tap[] = [{ step: 0, at: 1500, label: cardLabel(paint) }];
+
 export const EXAMPLES = {
+  stacking: { title: 'Stack +2 and +4', steps: youStackAPlusTwo, taps: youStackAPlusTwoTaps },
+  drawUntilMatch: { title: 'Draw until you match', steps: youDrawUntilYouMatch },
+  jumpIn: { title: 'Jump in', steps: youJumpIn, taps: youJumpInTaps },
+  challenge: { title: 'Challenge', steps: youCatchABluff, taps: youCatchABluffTaps },
+  swapTwist: { title: "Swap 'n Twist", steps: youSwapThenABotTwists, taps: youSwapThenABotTwistsTaps },
+  tnt: { title: 'TNT', steps: youSetOffATnt, taps: youSetOffATntTaps },
+  trap: { title: 'Trap', steps: youSetATrap, taps: youSetATrapTaps },
+  paint: { title: 'Paint Bucket', steps: youSpillThePaint, taps: youSpillThePaintTaps },
   draw: { title: 'Drawing a card', steps: youDrawAPlayableCard },
   wild: { title: 'Wild', steps: youPlayAWild, taps: youPlayAWildTaps },
   skip: { title: 'Skip', steps: skipLandsOnYou },

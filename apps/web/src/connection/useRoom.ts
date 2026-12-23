@@ -10,8 +10,14 @@ export interface Notice {
 interface State {
   room: RoomView | null;
   notices: Notice[];
+  offline: boolean;
 }
-type Action = { type: 'room'; room: RoomView } | { type: 'notice'; text: string } | { type: 'dismiss'; id: number } | { type: 'reset' };
+type Action =
+  | { type: 'room'; room: RoomView }
+  | { type: 'notice'; text: string }
+  | { type: 'dismiss'; id: number }
+  | { type: 'reset' }
+  | { type: 'offline'; offline: boolean };
 
 let nextNoticeId = 1;
 
@@ -25,6 +31,8 @@ function reducer(state: State, action: Action): State {
       return { ...state, notices: state.notices.filter(n => n.id !== action.id) };
     case 'reset':
       return { ...state, room: null };
+    case 'offline':
+      return { ...state, offline: action.offline };
   }
 }
 
@@ -33,8 +41,12 @@ function hello(name: string) {
   return { playerId: getPlayerId(), name: name.trim() };
 }
 
+function whileOnline(send: () => void) {
+  if (socket.connected) send();
+}
+
 export function useRoom() {
-  const [state, dispatch] = useReducer(reducer, { room: null, notices: [] });
+  const [state, dispatch] = useReducer(reducer, { room: null, notices: [], offline: false });
   const dismissNotice = useCallback((id: number) => dispatch({ type: 'dismiss', id }), []);
 
   useEffect(() => {
@@ -43,7 +55,11 @@ export function useRoom() {
       dispatch({ type: 'room', room });
     };
     const onNotice = (text: string) => dispatch({ type: 'notice', text });
+    const onDisconnect = (reason: string) => {
+      if (reason !== 'io client disconnect') dispatch({ type: 'offline', offline: true });
+    };
     const onConnect = () => {
+      dispatch({ type: 'offline', offline: false });
       const code = getRoomCode();
       const name = getName();
       if (!code || !name) return;
@@ -57,6 +73,7 @@ export function useRoom() {
     socket.on('notice', onNotice);
     socket.on('error', onNotice);
     socket.on('connect', onConnect);
+    socket.on('disconnect', onDisconnect);
     if (socket.connected) onConnect();
     else socket.connect();
     return () => {
@@ -64,6 +81,7 @@ export function useRoom() {
       socket.off('notice', onNotice);
       socket.off('error', onNotice);
       socket.off('connect', onConnect);
+      socket.off('disconnect', onDisconnect);
     };
   }, []);
 
@@ -76,10 +94,10 @@ export function useRoom() {
     playSolo: (name: string, rules: Rules, opponents: number) => socket.emit('playSolo', { ...hello(name), rules, opponents }, report),
     createRoom: (name: string, rules: Rules) => socket.emit('createRoom', { ...hello(name), rules }, report),
     joinRoom: (code: string, name: string) => socket.emit('joinRoom', { ...hello(name), code }, report),
-    start: (bots = 0) => socket.emit('start', bots),
-    cancelStart: () => socket.emit('cancelStart'),
-    resume: () => socket.emit('resume'),
-    move: (m: Move) => socket.emit('move', m),
+    start: (bots = 0) => whileOnline(() => socket.emit('start', bots)),
+    cancelStart: () => whileOnline(() => socket.emit('cancelStart')),
+    resume: () => whileOnline(() => socket.emit('resume')),
+    move: (m: Move) => whileOnline(() => socket.emit('move', m)),
     dismissNotice,
   };
 }

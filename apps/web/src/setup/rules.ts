@@ -44,8 +44,7 @@ export const HOUSE_RULES: HouseRule[] = [
     key: 'chaoticCards',
     name: 'Chaotic Cards',
     label: 'Chaotic Cards',
-    description:
-      'Adds black cards that play on anything and leave the colour as it was. TNT: an explosion of cards for everyone. Trap: be careful when drawing your next card.',
+    description: 'Adds three kinds of black card that play on anything: TNT, Trap and Paint Bucket. How to play explains each one.',
   },
 ];
 

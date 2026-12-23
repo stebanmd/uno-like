@@ -199,7 +199,7 @@ export function createAppServer(opts: AppServerOptions): {
       if (room.connectedHumans() === 0) closeIfEmpty(room.code);
       return result;
     }
-    if (socket.data.code !== room.code) leave(socket, true);
+    if (socket.data.code !== room.code || socket.data.playerId !== hello.playerId) leave(socket, true);
     socket.data.playerId = hello.playerId;
     socket.data.code = room.code;
     socket.join(room.code);

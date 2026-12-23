@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { unlockAudio } from './audio/engine';
+import { forgetRoomWhenInvitedElsewhere } from './connection/invite';
 import './index.css';
 import { EXAMPLES, isExampleId } from './tutorial/examples';
 
@@ -14,4 +15,7 @@ const show = (screen: ReactNode) => root.render(<StrictMode>{screen}</StrictMode
 const example = new URLSearchParams(location.search).get('example');
 
 if (isExampleId(example)) void import('./tutorial/ExampleLoop').then(({ ExampleLoop }) => show(<ExampleLoop {...EXAMPLES[example]} />));
-else void import('./App').then(({ App }) => show(<App />));
+else {
+  forgetRoomWhenInvitedElsewhere();
+  void import('./App').then(({ App }) => show(<App />));
+}
