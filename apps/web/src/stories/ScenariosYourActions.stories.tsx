@@ -387,7 +387,7 @@ export const YouTriggerATrap: Story = {
     await pressNext(canvasElement);
     await expect(page.getByText('You fell in the trap: drew 3 cards')).toBeVisible();
     await expect(await page.findByTestId('trap-shout', {}, slow)).toHaveTextContent('+2');
-    await expect(page.queryByTestId('trap')).toBeNull();
+    await waitFor(() => expect(page.queryByTestId('trap')).toBeNull());
     await expect(await page.findByText('6 cards')).toBeVisible();
     await expect(await page.findByText('8 cards', {}, slow)).toBeVisible();
     await expect(await page.findByText("Bot 1's turn", {}, slow)).toBeVisible();

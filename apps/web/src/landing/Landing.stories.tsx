@@ -8,7 +8,7 @@ import type { Notice } from '../connection/useRoom';
 const meta = {
   title: 'Landing',
   component: Landing,
-  args: { onSolo: fn(), onCreate: fn(), onJoin: fn(), onStats: fn(), onHowToPlay: fn() },
+  args: { onSolo: fn(), onCreate: fn(), onJoin: fn(), onStats: fn(), onHowToPlay: fn(), onPrivacy: fn() },
   parameters: { layout: 'fullscreen' },
 } satisfies Meta<typeof Landing>;
 export default meta;
@@ -42,7 +42,14 @@ function LandingWhereJoiningIsRefused({ reason }: { reason: string }) {
   const [notices, setNotices] = useState<Notice[]>([]);
   return (
     <>
-      <Landing onSolo={fn()} onCreate={fn()} onJoin={() => setNotices([{ id: 1, text: reason }])} onStats={fn()} onHowToPlay={fn()} />
+      <Landing
+        onSolo={fn()}
+        onCreate={fn()}
+        onJoin={() => setNotices([{ id: 1, text: reason }])}
+        onStats={fn()}
+        onHowToPlay={fn()}
+        onPrivacy={fn()}
+      />
       <Toasts notices={notices} onDismiss={id => setNotices(shown => shown.filter(n => n.id !== id))} />
     </>
   );

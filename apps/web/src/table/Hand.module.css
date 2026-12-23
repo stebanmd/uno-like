@@ -4,6 +4,7 @@
   justify-content: safe center;
   overflow-x: auto;
   max-width: 100%;
+  min-height: calc(var(--w) * 1.5 + 26px);
   padding: 18px 14px 8px;
   scrollbar-width: thin;
   scrollbar-color: rgba(255, 255, 255, 0.35) transparent;

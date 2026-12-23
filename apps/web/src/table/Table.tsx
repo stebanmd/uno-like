@@ -180,12 +180,12 @@ export function Table({ room, actions, muted, onToggleMute, onLeave }: Props) {
 
   return (
     <main className={styles.table}>
-      <button className={styles.mute} aria-label="Mute sound" aria-pressed={muted} onClick={onToggleMute}>
+      <button className={styles.mute} aria-label="Mute sound" aria-keyshortcuts="M" aria-pressed={muted} onClick={onToggleMute}>
         {muted ? '🔇' : '🔊'}
       </button>
-      <LeaveButton onClick={onLeave} />
+      <LeaveButton onClick={onLeave} confirmShortcut />
       <HouseRulesButton rules={room.rules} />
-      <section className={styles.opponents}>
+      <section className={styles.opponents} data-arrows={pendingSwap === null ? undefined : true}>
         {others.map((seatIndex, i) => {
           const seat = room.seats[seatIndex];
           const active = turn === seatIndex && game.winner === null;
@@ -240,6 +240,7 @@ export function Table({ room, actions, muted, onToggleMute, onLeave }: Props) {
             <button
               ref={refs.drawPile}
               className={styles.pile}
+              aria-keyshortcuts="Shift"
               aria-label={`${game.pendingDraw > 0 ? `Draw ${game.pendingDraw} cards` : 'Draw a card'}${traps > 0 ? ', a trap is set' : ''}`}
               disabled={!game.canDraw || !myTurn}
               onClick={() => actions.move({ type: 'draw' })}
@@ -286,7 +287,7 @@ export function Table({ room, actions, muted, onToggleMute, onLeave }: Props) {
         <ActionLog action={game.lastAction} counts={game.counts} seats={room.seats} />
       </section>
 
-      <section ref={refs.me} className={styles.me}>
+      <section ref={refs.me} className={styles.me} data-arrows={pendingSwap === null ? true : undefined}>
         {skip?.seat === room.you && <SkipPulse key={skip.key} delay={skip.delay} onDone={endSkip} />}
         {shout?.seat === room.you && <ShoutBalloon key={shout.key} mark={shout.mark} onDone={endShout} />}
         {trapShout?.seat === room.you && (
@@ -326,7 +327,12 @@ export function Table({ room, actions, muted, onToggleMute, onLeave }: Props) {
       </section>
 
       {game.canCallLast && (
-        <button className={`${styles.corner} ${styles.lastCard}`} aria-label="Last card" onClick={() => actions.move({ type: 'callLast' })}>
+        <button
+          className={`${styles.corner} ${styles.lastCard}`}
+          aria-label="Last card"
+          aria-keyshortcuts="Z"
+          onClick={() => actions.move({ type: 'callLast' })}
+        >
           <LastCardIcon />
         </button>
       )}
@@ -334,13 +340,19 @@ export function Table({ room, actions, muted, onToggleMute, onLeave }: Props) {
         <button
           className={`${styles.corner} ${styles.challenge}`}
           aria-label="Challenge"
+          aria-keyshortcuts="X"
           onClick={() => actions.move({ type: 'challenge' })}
         >
           <ChallengeIcon />
         </button>
       )}
       {game.canCatch && (
-        <button className={`${styles.corner} ${styles.catch}`} aria-label="Catch" onClick={() => actions.move({ type: 'catch' })}>
+        <button
+          className={`${styles.corner} ${styles.catch}`}
+          aria-label="Catch"
+          aria-keyshortcuts="C"
+          onClick={() => actions.move({ type: 'catch' })}
+        >
           <CatchIcon />
         </button>
       )}

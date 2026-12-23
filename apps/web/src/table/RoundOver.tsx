@@ -38,7 +38,7 @@ export function RoundOver({ room, onPlayAgain, onLeave }: Props) {
   if (!shown) return null;
   return (
     <div className={sheetStyles.backdrop}>
-      <div role="dialog" aria-modal="true" aria-label="Round over" className={styles.roundOver} data-won={youWon}>
+      <div role="dialog" aria-modal="true" aria-label="Round over" data-arrows className={styles.roundOver} data-won={youWon}>
         <h2>{youWon ? 'You win!' : winner ? `${winner.name} wins` : 'Round over'}</h2>
         {!youWon && winner && <p className={styles.consolation}>Better luck next time…</p>}
         {room.you === room.hostSeat ? (
@@ -48,7 +48,9 @@ export function RoundOver({ room, onPlayAgain, onLeave }: Props) {
         ) : (
           <p className={styles.waiting}>Waiting for the host…</p>
         )}
-        <button onClick={onLeave}>Main menu</button>
+        <button aria-keyshortcuts="Escape" onClick={onLeave}>
+          Main menu
+        </button>
       </div>
     </div>
   );

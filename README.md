@@ -1,10 +1,12 @@
 # Last Card
 
-A shedding card game for the browser, played solo against bots or with friends on the same network. It follows the familiar "match the color or the number" rules, with its own name and card design.
+A shedding card game for the browser, played solo against bots or with friends in a shared room. It follows the familiar "match the color or the number" rules, with its own name and card design.
 
 ## Playing
 
-- **Solo:** you against 3 to 7 bots, no turn timer.
+- **Solo:** you against 3 to 7 bots, no turn timer. Reloading the page resumes the game; closing the tab ends it.
+- **Keyboard:** arrows move, Enter chooses, Shift draws, Z/X/C/V call Last card, Challenge, Catch and Jump in, H shows the house rules, M mutes, Esc goes back or leaves, Ctrl shows or hides the key labels. The list is also in How to play.
+- **Privacy:** a first-visit notice says what is saved in the browser, and the Privacy screen on the home page can erase it.
 - **Room:** the host creates a room and shares its four-letter code or a join link. A round needs 4 to 8 players; when the host starts, they choose how many bots fill the empty seats, and a short countdown runs before the deal. Each turn has a 15 s timer: when it runs out, a bot plays that seat until the next round. The match ends as soon as every human has pressed Leave.
 
 Before a solo game or a room, the host can turn on house rules (see below).
@@ -43,6 +45,15 @@ The server prints its network addresses; open one on any device on the same Wi-F
 
 For development, `pnpm dev` runs the server (port 3000) and the Vite dev server together, with the web app proxying the socket to the server.
 
+### Docker
+
+```bash
+docker build -t last-card .
+docker run --init -p 3000:3000 last-card
+```
+
+`--init` lets the container stop at once. The server takes the variables below (`-e`). Play logs go to `/app/logs` and are lost with the container unless you mount a volume there.
+
 ### Environment
 
 | Variable                            | Default                  | What it does                                            |
@@ -50,12 +61,15 @@ For development, `pnpm dev` runs the server (port 3000) and the Vite dev server 
 | `PORT`                              | `3000`                   | HTTP and socket port                                    |
 | `LASTCARD_TURN_MS`                  | `15000`                  | Turn timer in room games                                |
 | `LASTCARD_LOG_DIR`                  | `logs/` at the repo root | Where play logs are written                             |
+| `LASTCARD_LOG_DAYS`                 | `30`                     | Days play logs are kept before being deleted            |
 | `LASTCARD_COUNTDOWN_MS`             | `4000`                   | Countdown before a room's round starts                  |
 | `LASTCARD_ROOM_REQUESTS_PER_MINUTE` | `20`                     | Room creations and joins allowed per address per minute |
+| `LASTCARD_MAX_ROOMS`                | `200`                    | Rooms open at once                                      |
+| `LASTCARD_PROXY_HOPS`               | `0`                      | Reverse proxies in front of the server                  |
 
 ### Play logs
 
-The server writes one file per round, in a folder per day: `logs/2026-12-16/143205_MLXH.jsonl` (the time the round started and the room code; the day and time are UTC). Each line is a JSON event:
+The server writes one file per room round (solo games are not logged), in a folder per day: `logs/2026-12-16/143205_MLXH.jsonl` (the time the round started and the room code; the day and time are UTC). Each line is a JSON event:
 
 - `start`: seats, host, first card, who plays first;
 - `move`: who did what (`play`, `draw`, `pass`, `callLast`, `catch`, `challenge`), the card, the current color, every player's card count and who is next. A play made out of turn carries `jumpIn: true`. A catch, a challenge and a Swap carry `target`, the seat they hit; a challenge also carries `bluff` and `count`. A TNT carries `blast`, the cards each seat drew; any move that set off a trap carries `sprung`, the seat that fell in it, and a `count` that includes the 2 extra cards;
@@ -65,7 +79,7 @@ The server writes one file per round, in a folder per day: `logs/2026-12-16/1432
 - `reshuffle` / `deckEmpty`: the discard pile was shuffled back in, or there were not enough cards to draw;
 - `end`: the winner and how many turns the round took.
 
-Players' hands are never written. `logs/` is git-ignored.
+Players' hands are never written. When it starts, and once a day after that, the server deletes rounds older than `LASTCARD_LOG_DAYS`. `logs/` is git-ignored.
 
 ## Scripts
 
@@ -84,20 +98,24 @@ Players' hands are never written. `logs/` is git-ignored.
 ## Project layout
 
 ```
-apps/server    Node + Express + Socket.IO. The server owns the game: rules engine
-               (src/engine), rooms, bots, turn timers, input validation and play logs.
+apps/server    Node + Express + Socket.IO. Runs room games, validates input and
+               writes play logs.
 apps/web       React 19 + Vite. Renders what the server sends, animations, Web Audio
                sounds. Storybook stories live next to the components and in src/stories.
+packages/engine  Rules engine (src/engine), rooms, bots and turn timers. The server
+                 runs it for rooms, the browser for solo games.
 packages/shared  Types and constants shared by both apps.
 e2e            Playwright tests that play real games in the browser.
 docs           Design notes and plans for each round of changes.
 ```
 
-The server is authoritative: clients only send moves, and each player receives a view with their own hand and the other players' card counts.
+In rooms the server is authoritative: clients only send moves, and each player receives a view with their own hand and the other players' card counts. Solo games run entirely in the browser and take up no room on the server.
 
 ## Security notes
 
-The server is meant for a trusted local network. It still guards against misbehaving clients: one open room per connection, a cap on rooms, a per-address limit on creating and joining rooms, small message size, same-origin sockets, and names cleaned of control characters.
+The server was built for a local network and has not been hardened for the public internet. It guards against misbehaving clients: one open room per connection, a cap on rooms, a per-address limit on creating and joining rooms, small message size, same-origin sockets, and names cleaned of control characters.
+
+Behind a reverse proxy, set `LASTCARD_PROXY_HOPS` to the number of proxies (usually `1`), so the limit applies to each player and link previews get `https://` addresses. The proxy must keep the `Host` header and pass WebSockets through. Leave it at `0` when players reach the server directly, or they could fake their address.
 
 ## Assets
 

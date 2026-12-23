@@ -32,8 +32,8 @@ beforeEach(async () => {
 
 afterEach(stop);
 
-function client(): Client {
-  const c: Client = connect(url, { transports: ['websocket'], forceNew: true });
+function client(extraHeaders?: Record<string, string>): Client {
+  const c: Client = connect(url, { transports: ['websocket'], forceNew: true, extraHeaders });
   clients.push(c);
   return c;
 }
@@ -130,7 +130,7 @@ it('deletes a room once nobody is connected', async () => {
 it('ends the match as soon as the only human presses Leave', async () => {
   await restartWith({ roomIdleMs: 60_000 });
   const c = client();
-  await solo(c, 'p1', 'Ana');
+  await create(c, 'p1', 'Ana');
   c.disconnect();
   await vi.waitFor(() => expect(app.rooms.size).toBe(0));
 });
@@ -157,51 +157,8 @@ it('releases the old seat when one connection rejoins under another player id', 
   expect(app.rooms.get(code)!.connectedHumans()).toBe(1);
 });
 
-it('starts a solo game with three bots', async () => {
-  const c = client();
-  const playing = nextRoom(c, v => v.phase === 'playing');
-  const ack = await new Promise<Ack>(resolve => c.emit('playSolo', { playerId: 'p1', name: 'Ana' }, resolve));
-  expect(ack).toEqual({ ok: true });
-  const v = await playing;
-  expect(v.seats.map(s => s.bot)).toEqual([false, true, true, true]);
-  expect(v.game!.hand).toHaveLength(7);
-});
-
-async function seatsFor(opponents: unknown) {
-  const c = client();
-  const playing = nextRoom(c, v => v.phase === 'playing');
-  c.emit('playSolo', { playerId: 'p1', name: 'Ana', opponents: opponents as number }, () => {});
-  return (await playing).seats.length;
-}
-
-it('starts a solo game with the number of opponents chosen, within 3 to 7', async () => {
-  expect(await seatsFor(7)).toBe(8);
-  expect(await seatsFor(5)).toBe(6);
-  expect(await seatsFor(8)).toBe(4);
-  expect(await seatsFor(2)).toBe(4);
-  expect(await seatsFor('6')).toBe(4);
-});
-
 it('opens rooms with the house rules the player chose', async () => {
   const c = client();
-  const playing = nextRoom(c, v => v.phase === 'playing');
-  c.emit(
-    'playSolo',
-    {
-      playerId: 'p1',
-      name: 'Ana',
-      rules: { stacking: true, drawUntilMatch: false, jumpIn: false, challenge: false, swapTwist: false, chaoticCards: false },
-    },
-    () => {},
-  );
-  expect((await playing).rules).toEqual({
-    stacking: true,
-    drawUntilMatch: false,
-    jumpIn: false,
-    challenge: false,
-    swapTwist: false,
-    chaoticCards: false,
-  });
   const lobby = nextRoom(c, v => v.phase === 'lobby');
   c.emit(
     'createRoom',
@@ -222,10 +179,6 @@ it('opens rooms with the house rules the player chose', async () => {
   });
 });
 
-function solo(c: Client, playerId: string, name: string): Promise<Ack> {
-  return new Promise(resolve => c.emit('playSolo', { playerId, name }, resolve));
-}
-
 async function restartWith(extra: Partial<AppServerOptions>): Promise<void> {
   await stop();
   await serve(extra);
@@ -242,7 +195,7 @@ it('closes the empty room you leave behind when you open another', async () => {
   const c = client();
   await create(c, 'p1', 'Ana');
   await create(c, 'p1', 'Ana');
-  await solo(c, 'p1', 'Ana');
+  await create(c, 'p1', 'Ana');
   expect(app.rooms.size).toBe(1);
 });
 
@@ -251,6 +204,21 @@ it('limits how often one address can open or join rooms', async () => {
   const c = client();
   for (let i = 0; i < 3; i++) expect(await create(c, 'p1', 'Ana')).toEqual({ ok: true });
   expect(await join(client(), 'p2', 'Bea', 'ABCD')).toEqual({ ok: false, error: 'Too many attempts, wait a minute' });
+});
+
+const from = (forwardedFor: string) => client({ 'X-Forwarded-For': forwardedFor });
+
+it('gives each player behind a trusted proxy their own limit', async () => {
+  await restartWith({ roomRequestsPerMinute: 1, proxyHops: 1 });
+  expect(await create(from('203.0.113.1'), 'p1', 'Ana')).toEqual({ ok: true });
+  expect(await create(from('203.0.113.2'), 'p2', 'Bea')).toEqual({ ok: true });
+  expect((await create(from('198.51.100.9, 203.0.113.1'), 'p3', 'Cid')).ok).toBe(false);
+});
+
+it('ignores a forwarded address when no proxy is trusted', async () => {
+  await restartWith({ roomRequestsPerMinute: 1 });
+  expect(await create(from('203.0.113.1'), 'p1', 'Ana')).toEqual({ ok: true });
+  expect((await create(from('203.0.113.2'), 'p2', 'Bea')).ok).toBe(false);
 });
 
 it('keeps your seat when joining another room fails', async () => {
@@ -263,14 +231,6 @@ it('keeps your seat when joining another room fails', async () => {
   await playing;
   expect((await join(ana, 'p1', 'Ana', started)).ok).toBe(false);
   expect(app.rooms.get(code)!.seats[0].connected).toBe(true);
-});
-
-it('treats a solo game as if its code did not exist', async () => {
-  const owner = client();
-  const playing = nextRoom(owner, v => v.phase === 'playing');
-  await solo(owner, 'p1', 'Ana');
-  const { code } = await playing;
-  expect(await join(client(), 'p2', 'Bea', code)).toEqual({ ok: false, error: 'No room with that code' });
 });
 
 it('refuses sockets opened by other websites', async () => {

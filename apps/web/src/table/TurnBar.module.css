@@ -5,6 +5,7 @@
   background: rgba(255, 255, 255, 0.15);
   overflow: hidden;
   align-self: stretch;
+  animation: appear 0s backwards;
 }
 .turnBar[data-waiting='true'] {
   visibility: hidden;
@@ -21,5 +22,10 @@
   }
   to {
     transform: scaleX(0);
+  }
+}
+@keyframes appear {
+  from {
+    visibility: hidden;
   }
 }

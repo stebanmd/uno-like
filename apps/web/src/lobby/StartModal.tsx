@@ -26,7 +26,7 @@ export function StartModal({ people, bots, minBots, maxBots, onBotsChange, onSta
   }, []);
 
   return (
-    <dialog ref={dialog} className={styles.modal} aria-label="Who's playing" onClose={onClose}>
+    <dialog ref={dialog} className={styles.modal} aria-label="Who's playing" data-arrows onClose={onClose}>
       <h2>Who's playing</h2>
       <ul className={styles.people} aria-label="People in the room">
         {people.map((name, i) => (

@@ -54,15 +54,20 @@
    - With games
    - Secret sequence drops the cards
 
-6. How to play
+6. Privacy
+   - Notice
+   - What we save
+   - Clear my data
+
+7. How to play
    - Rules
    - See an example
 
-7. Setup
+8. Setup
    - Play solo
    - Create a room
 
-8. Lobby
+9. Lobby
    - Enough people to start
    - People take seats before bots
    - You join a room
@@ -70,55 +75,55 @@
    - Guest sees countdown
    - Guest sees countdown cancelled
 
-9. Game
-   - Hands
-     - Player hand
-     - Opponent seat
-   - Change colors
-     - You choose
-     - Other player chooses
-   - Seats
-     - Four players
-     - Five players
-     - Six players
-     - Seven players
-     - Eight players
-   - Table
-     - Your turn
-     - Drew a playable card
-     - Time to play
-     - Played by a bot
-     - Challenge to call
-     - Last card to call
-     - Catch to call
-     - Fallen cards
-   - House Rules
-     - See active house rules
-     - See no house rules
-     - A stack comes your way
-     - Draw 'til match found a card
-     - Jump in
-     - Challenge available
-     - Pick who to swap with
-     - Chaotic cards play straight away
-   - End game
-     - You win
-     - You win as guest
-     - You lose
-   - Effects
-     - Skip pulse on seat
-     - Last card shout
-     - Catch shout
-     - Draw 2 shout
-     - Draw 4 shout
-     - Challenge shout
-     - Challenge won (bot seat animation)
-     - Challenge defeat (bot seat animation)
-     - TNT played
-     - Trap played
-     - Trap triggered
-     - Paint splash
+10. Game
+    - Hands
+      - Player hand
+      - Opponent seat
+    - Change colors
+      - You choose
+      - Other player chooses
+    - Seats
+      - Four players
+      - Five players
+      - Six players
+      - Seven players
+      - Eight players
+    - Table
+      - Your turn
+      - Drew a playable card
+      - Time to play
+      - Played by a bot
+      - Challenge to call
+      - Last card to call
+      - Catch to call
+      - Fallen cards
+    - House Rules
+      - See active house rules
+      - See no house rules
+      - A stack comes your way
+      - Draw 'til match found a card
+      - Jump in
+      - Challenge available
+      - Pick who to swap with
+      - Chaotic cards play straight away
+    - End game
+      - You win
+      - You win as guest
+      - You lose
+    - Effects
+      - Skip pulse on seat
+      - Last card shout
+      - Catch shout
+      - Draw 2 shout
+      - Draw 4 shout
+      - Challenge shout
+      - Challenge won (bot seat animation)
+      - Challenge defeat (bot seat animation)
+      - TNT played
+      - Trap played
+      - Trap triggered
+      - Paint splash
 
-10. Others
+11. Others
     - Social preview
     - Many cards on a phone

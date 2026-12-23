@@ -25,3 +25,22 @@ export const clearRoomCode = (): void => localStorage.removeItem(ROOM);
 const MUTED = 'lc.muted';
 export const loadMuted = (): boolean => localStorage.getItem(MUTED) === '1';
 export const saveMuted = (muted: boolean): void => (muted ? localStorage.setItem(MUTED, '1') : localStorage.removeItem(MUTED));
+
+const SOLO = 'lc.solo';
+export const loadSolo = (): string | null => sessionStorage.getItem(SOLO);
+export const saveSolo = (saved: string): void => sessionStorage.setItem(SOLO, saved);
+export const clearSolo = (): void => sessionStorage.removeItem(SOLO);
+
+const NOTICE = 'lc.notice';
+export const loadNoticeSeen = (): boolean => localStorage.getItem(NOTICE) === '1';
+export const saveNoticeSeen = (): void => localStorage.setItem(NOTICE, '1');
+
+export function clearData(): void {
+  localStorage.clear();
+  sessionStorage.clear();
+}
+
+const HIDE_KEYS = 'lc.hideKeys';
+export const loadKeysHidden = (): boolean => localStorage.getItem(HIDE_KEYS) === '1';
+export const saveKeysHidden = (hidden: boolean): void =>
+  hidden ? localStorage.setItem(HIDE_KEYS, '1') : localStorage.removeItem(HIDE_KEYS);

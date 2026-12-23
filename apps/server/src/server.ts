@@ -2,9 +2,9 @@ import { randomInt } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { createServer, type IncomingMessage, type Server as HttpServer } from 'node:http';
 import { extname, join } from 'node:path';
+import { Room } from '@lastcard/engine';
 import {
   MAX_OPPONENTS,
-  MIN_OPPONENTS,
   parseRules,
   type Ack,
   type ClientToServerEvents,
@@ -15,7 +15,6 @@ import {
 import express from 'express';
 import { Server, type Socket } from 'socket.io';
 import { roundLog } from './playLog';
-import { Room } from './room';
 import { isMove, parseCode, parseHello } from './validate';
 
 interface SocketData {
@@ -34,6 +33,7 @@ export interface AppServerOptions {
   logDir?: string;
   waitForAnimations?: boolean;
   countdownMs?: number;
+  proxyHops?: number;
 }
 
 const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
@@ -52,15 +52,13 @@ function sameSite(req: IncomingMessage): boolean {
   }
 }
 
+function clientAddress(socket: AppSocket, proxyHops: number): string {
+  const forwarded = String(socket.handshake.headers['x-forwarded-for'] ?? '').split(',');
+  return (proxyHops > 0 && forwarded.at(-proxyHops)?.trim()) || socket.handshake.address;
+}
+
 const botsIn = (given: unknown): number =>
   Number.isInteger(given) && (given as number) >= 0 && (given as number) <= MAX_OPPONENTS ? (given as number) : 0;
-const opponentsIn = (payload: unknown): number => {
-  const given = (payload as { opponents?: unknown } | null)?.opponents;
-  return Number.isInteger(given) && (given as number) >= MIN_OPPONENTS && (given as number) <= MAX_OPPONENTS
-    ? (given as number)
-    : MIN_OPPONENTS;
-};
-
 const SAFE_HOST = /^[A-Za-z0-9.-]+(:\d{1,5})?$|^\[[0-9A-Fa-f:]+\](:\d{1,5})?$/;
 
 export function withLinkPreview(html: string, origin: string | null, code: string | null): string {
@@ -84,6 +82,8 @@ export function createAppServer(opts: AppServerOptions): {
 } {
   const app = express();
   app.disable('x-powered-by');
+  const proxyHops = opts.proxyHops ?? 0;
+  app.set('trust proxy', proxyHops);
   app.use((req, res, next) => {
     const frameable = typeof req.query.example === 'string';
     res.set({
@@ -144,13 +144,12 @@ export function createAppServer(opts: AppServerOptions): {
     return null;
   }
 
-  function openRoom(solo: boolean, rules: Rules): Room | null {
+  function openRoom(rules: Rules): Room | null {
     const code = rooms.size < maxRooms ? newCode() : null;
     if (!code) return null;
     const room = new Room(code, {
       turnMs: opts.turnMs,
       botDelayMs: opts.botDelayMs,
-      solo,
       rules,
       onUpdate: () => broadcast(code),
       onNotice: text => io.to(code).emit('notice', text),
@@ -224,26 +223,17 @@ export function createAppServer(opts: AppServerOptions): {
     const roomRequest = (payload: unknown, ack: unknown, returning: (hello: Hello) => boolean = () => false): Hello | null => {
       const hello = parseHello(payload);
       if (!hello) reply(ack, fail('Please enter a name'));
-      else if (!returning(hello) && !allowRoomRequest(socket.handshake.address)) reply(ack, fail('Too many attempts, wait a minute'));
+      else if (!returning(hello) && !allowRoomRequest(clientAddress(socket, proxyHops)))
+        reply(ack, fail('Too many attempts, wait a minute'));
       else return hello;
       return null;
     };
     const serverFull = fail('The server is full, try again later');
 
-    socket.on('playSolo', (payload, ack) => {
-      const hello = roomRequest(payload, ack);
-      if (!hello) return;
-      const room = openRoom(true, rulesIn(payload));
-      if (!room) return reply(ack, serverFull);
-      const result = enter(socket, room, hello);
-      room.start(hello.playerId, opponentsIn(payload));
-      reply(ack, result);
-    });
-
     socket.on('createRoom', (payload, ack) => {
       const hello = roomRequest(payload, ack);
       if (!hello) return;
-      const room = openRoom(false, rulesIn(payload));
+      const room = openRoom(rulesIn(payload));
       reply(ack, room ? enter(socket, room, hello) : serverFull);
     });
 

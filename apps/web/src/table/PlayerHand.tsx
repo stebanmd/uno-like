@@ -2,6 +2,7 @@ import type { Card as CardData, GameView } from '@lastcard/shared';
 import { useRef, type ReactNode, type Ref } from 'react';
 import { Card } from '../cards/Card';
 import { cardLabel } from '../cards/cardLabel';
+import { preselect } from '../keyboard/preselect';
 import { Hand } from './Hand';
 import styles from './PlayerHand.module.css';
 
@@ -16,14 +17,19 @@ function DrawnCard({ card, drawsAgain, onKeep, onPlay }: DrawnCardProps) {
   const cardRef = useRef<HTMLDivElement>(null);
   const label = cardLabel(card);
   return (
-    <div className={styles.drawn}>
+    <div className={styles.drawn} data-arrows="cross">
       <button aria-label={drawsAgain ? `Keep ${label} and draw again` : `Keep ${label}`} onClick={onKeep}>
         {drawsAgain ? 'Keep & draw again' : 'Keep'}
       </button>
       <div ref={cardRef} className={styles.drawnCard}>
         <Card card={card} />
       </div>
-      <button className="primary" aria-label={`Play ${label}`} onClick={() => onPlay(card, cardRef.current!.getBoundingClientRect())}>
+      <button
+        ref={preselect}
+        className="primary"
+        aria-label={`Play ${label}`}
+        onClick={() => onPlay(card, cardRef.current!.getBoundingClientRect())}
+      >
         Play
       </button>
     </div>
@@ -52,7 +58,7 @@ export function PlayerHand({ view, myTurn, turnText, timer, onPlay, onKeep, acti
           {count} {count === 1 ? 'card' : 'cards'}
         </span>
       </div>
-      {timer}
+      <div className={styles.timer}>{timer}</div>
       <div ref={actionsRef} className={styles.actions}>
         {drawn && <DrawnCard card={drawn} drawsAgain={!view.canPass} onKeep={onKeep} onPlay={onPlay} />}
       </div>

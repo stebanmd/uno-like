@@ -772,3 +772,37 @@ it('tells two players with the same name apart', () => {
   room.join('p3', 'Ana');
   expect(room.seats.map(s => s.name)).toEqual(['Ana', 'Ana 2', 'Ana 3']);
 });
+
+const restored = (from: Room) => {
+  const room = new Room('SOLO', { ...opts, solo: true });
+  room.restore(JSON.parse(JSON.stringify(from.snapshot())));
+  return room;
+};
+const savedSoloGame = () => {
+  const room = new Room('SOLO', { ...opts, solo: true });
+  room.join('p1', 'Ana');
+  room.start('p1', 3);
+  return room;
+};
+
+describe('a restored game', () => {
+  it('has the same hands and lets the bot whose turn it is play', () => {
+    const saved = savedSoloGame();
+    expect(saved.game!.turn).toBe(1);
+    const room = restored(saved);
+    saved.dispose();
+    expect(room.viewFor('p1')).toEqual(saved.viewFor('p1'));
+    vi.advanceTimersByTime(10_000);
+    expect(room.game!.turnCount).toBeGreaterThan(0);
+  });
+
+  it('keeps a finished round on screen and can deal the next one', () => {
+    const saved = savedSoloGame();
+    saved.game!.winner = 2;
+    const room = restored(saved);
+    saved.dispose();
+    expect(room.phase).toBe('finished');
+    expect(room.start('p1')).toEqual({ ok: true });
+    expect(room.game!.winner).toBeNull();
+  });
+});

@@ -2,6 +2,7 @@ import { MAX_SEATS, MIN_SEATS, type RoomView } from '@lastcard/shared';
 import { useState } from 'react';
 import { FloatingCards } from '../landing/FloatingCards';
 import { LeaveButton } from '../table/LeaveButton';
+import { HouseRulesHelp } from '../setup/HouseRulesHelp';
 import { NoRulesTile, RuleTile } from '../setup/RuleTile';
 import { HOUSE_RULES } from '../setup/rules';
 import { CountdownCancelled, StartCountdown } from './StartCountdown';
@@ -44,7 +45,8 @@ export function Lobby({ room, onStart, onCancelStart }: Props) {
   return (
     <main className={styles.screen}>
       <FloatingCards />
-      <LeaveButton onClick={leaveRoom} stuck />
+      <LeaveButton onClick={leaveRoom} stuck confirmShortcut />
+      <HouseRulesHelp stuck />
       <div className={styles.codeHeader}>
         <p className={styles.label}>Room code</p>
         <p className={styles.label}>
@@ -57,7 +59,7 @@ export function Lobby({ room, onStart, onCancelStart }: Props) {
         </p>
         <ShareButton code={room.code} />
       </div>
-      <p className={styles.hint}>Send the link to friends on the same network, or have them open this page and enter the code.</p>
+      <p className={styles.hint}>Send the link to your friends, or have them open this page and enter the code.</p>
       <ul className={styles.seats} aria-label="Players">
         {room.seats.map((seat, i) => (
           <li key={i}>{[seat.name, i === room.hostSeat && 'host', i === room.you && 'you'].filter(Boolean).join(' · ')}</li>

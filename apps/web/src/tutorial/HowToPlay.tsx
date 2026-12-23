@@ -41,6 +41,20 @@ const RULE_EXAMPLES: Partial<Record<keyof Rules, ExampleId>> = {
   swapTwist: 'swapTwist',
 };
 
+const KEYS: [keys: string, action: string][] = [
+  ['← → ↑ ↓', 'Move between your cards, Keep and Play, colors and house rules'],
+  ['Enter', 'Choose what is highlighted'],
+  ['Shift', 'Draw a card'],
+  ['Z', 'Last card'],
+  ['X', 'Challenge'],
+  ['C', 'Catch'],
+  ['V', 'Jump in'],
+  ['H', 'Show or hide the house rules'],
+  ['M', 'Mute or unmute'],
+  ['Esc', 'Close, go back, or leave the game'],
+  ['Ctrl', 'Show or hide the key labels on the buttons'],
+];
+
 const MATCHES = [
   { card: num('red', 3), why: 'Same color' },
   { card: num('blue', 5), why: 'Same number' },
@@ -132,6 +146,20 @@ export function HowToPlay({ onBack }: Props) {
             </span>
           </li>
         </ul>
+      </section>
+
+      <section className={styles.section} aria-labelledby="keyboard">
+        <h2 id="keyboard">Keyboard</h2>
+        <dl className={styles.keys}>
+          {KEYS.map(([keys, action]) => (
+            <div key={keys}>
+              <dt>
+                <kbd>{keys}</kbd>
+              </dt>
+              <dd>{action}</dd>
+            </div>
+          ))}
+        </dl>
       </section>
 
       <section className={styles.section} aria-labelledby="turn">

@@ -18,6 +18,7 @@ interface Props {
 export function Setup({ mode, initialRules, onConfirm, onBack }: Props) {
   const [rules, setRules] = useState(initialRules);
   const [opponents, setOpponents] = useState(MIN_OPPONENTS);
+  const [tabStop, setTabStop] = useState(0);
   return (
     <main className={landing.landing}>
       <FloatingCards />
@@ -25,10 +26,16 @@ export function Setup({ mode, initialRules, onConfirm, onBack }: Props) {
       <HouseRulesHelp />
       <div className={landing.panel}>
         <h1 className={styles.setupTitle}>House rules</h1>
-        <ul className={styles.rules}>
-          {HOUSE_RULES.map(rule => (
+        <ul className={styles.rules} data-arrows>
+          {HOUSE_RULES.map((rule, i) => (
             <li key={rule.key}>
-              <RuleTile rule={rule} on={rules[rule.key]} onToggle={() => setRules({ ...rules, [rule.key]: !rules[rule.key] })} />
+              <RuleTile
+                rule={rule}
+                tabIndex={i === tabStop ? 0 : -1}
+                onFocus={() => setTabStop(i)}
+                on={rules[rule.key]}
+                onToggle={() => setRules({ ...rules, [rule.key]: !rules[rule.key] })}
+              />
             </li>
           ))}
         </ul>

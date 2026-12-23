@@ -15,3 +15,25 @@
 .leave[data-stuck='true'] {
   position: fixed;
 }
+
+.confirm {
+  width: min(92vw, 320px);
+  padding: 20px;
+  border: 0;
+  border-radius: 18px;
+  background: #1d2b26;
+  color: var(--ink);
+}
+.confirm[open] {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.confirm h2 {
+  margin: 0;
+  font-size: 18px;
+  text-align: center;
+}
+.confirm::backdrop {
+  background: rgba(0, 0, 0, 0.5);
+}

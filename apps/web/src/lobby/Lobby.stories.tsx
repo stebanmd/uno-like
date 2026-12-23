@@ -122,6 +122,19 @@ export const BaseRules: Story = {
   },
 };
 
+export const LearnWhatTheRulesDo: Story = {
+  name: 'Learn what the rules do',
+  tags: ['!dev'],
+  args: { room: lobby([human('Ana'), human('Bea')], 1) },
+  play: async ({ canvas }) => {
+    await userEvent.click(canvas.getByRole('button', { name: 'How house rules work' }));
+    const dialog = within(await canvas.findByRole('dialog', { name: 'How house rules work' }));
+    await expect(dialog.getByText('Draw until you match')).toBeVisible();
+    await userEvent.click(dialog.getByRole('button', { name: 'Close' }));
+    await expect(canvas.queryByRole('dialog')).toBeNull();
+  },
+};
+
 export const StartingTheGame: Story = {
   name: 'Starting the game',
   args: { room: { ...lobby([human('Ana'), human('Bea'), bot('Cleo'), bot('Hugo')]), startMsLeft: 3600 } },

@@ -1,7 +1,8 @@
 import type { Ack, Move, RoomView, Rules } from '@lastcard/shared';
-import { useCallback, useEffect, useReducer } from 'react';
-import { clearRoomCode, getName, getPlayerId, getRoomCode, setName, setRoomCode } from './identity';
-import { socket } from './socket';
+import { useCallback, useEffect, useLayoutEffect, useReducer, useRef } from 'react';
+import { clearRoomCode, clearSolo, getName, getPlayerId, getRoomCode, setName, setRoomCode } from './identity';
+import { leaveRoom, socket } from './socket';
+import { resumeSolo, startSolo } from './soloGame';
 
 export interface Notice {
   id: number;
@@ -47,7 +48,21 @@ function whileOnline(send: () => void) {
 
 export function useRoom() {
   const [state, dispatch] = useReducer(reducer, { room: null, notices: [], offline: false });
+  const solo = useRef<ReturnType<typeof startSolo> | null>(null);
   const dismissNotice = useCallback((id: number) => dispatch({ type: 'dismiss', id }), []);
+
+  const soloCallbacks = useRef({
+    onRoom: (room: RoomView) => dispatch({ type: 'room', room }),
+    onNotice: (text: string) => dispatch({ type: 'notice', text }),
+  });
+
+  useLayoutEffect(() => {
+    solo.current = resumeSolo(soloCallbacks.current);
+    return () => {
+      solo.current?.dispose();
+      solo.current = null;
+    };
+  }, []);
 
   useEffect(() => {
     const onRoom = (room: RoomView) => {
@@ -75,7 +90,7 @@ export function useRoom() {
     socket.on('connect', onConnect);
     socket.on('disconnect', onDisconnect);
     if (socket.connected) onConnect();
-    else socket.connect();
+    else if (!solo.current) socket.connect();
     return () => {
       socket.off('room', onRoom);
       socket.off('notice', onNotice);
@@ -89,15 +104,34 @@ export function useRoom() {
     if (!ack.ok) dispatch({ type: 'notice', text: ack.error });
   };
 
+  const playSolo = (name: string, rules: Rules, opponents: number) => {
+    socket.disconnect();
+    clearRoomCode();
+    dispatch({ type: 'offline', offline: false });
+    solo.current = startSolo({
+      name: hello(name).name,
+      rules,
+      opponents,
+      ...soloCallbacks.current,
+    });
+  };
+
+  const leave = () => {
+    solo.current?.dispose();
+    clearSolo();
+    leaveRoom();
+  };
+
   return {
     ...state,
-    playSolo: (name: string, rules: Rules, opponents: number) => socket.emit('playSolo', { ...hello(name), rules, opponents }, report),
+    playSolo,
+    leave,
     createRoom: (name: string, rules: Rules) => socket.emit('createRoom', { ...hello(name), rules }, report),
     joinRoom: (code: string, name: string) => socket.emit('joinRoom', { ...hello(name), code }, report),
-    start: (bots = 0) => whileOnline(() => socket.emit('start', bots)),
+    start: (bots = 0) => (solo.current ? solo.current.start(bots) : whileOnline(() => socket.emit('start', bots))),
     cancelStart: () => whileOnline(() => socket.emit('cancelStart')),
-    resume: () => whileOnline(() => socket.emit('resume')),
-    move: (m: Move) => whileOnline(() => socket.emit('move', m)),
+    resume: () => (solo.current ? solo.current.resume() : whileOnline(() => socket.emit('resume'))),
+    move: (m: Move) => (solo.current ? solo.current.move(m) : whileOnline(() => socket.emit('move', m))),
     dismissNotice,
   };
 }
