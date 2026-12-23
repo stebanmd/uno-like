@@ -1,4 +1,4 @@
-import type { Card as CardData } from '@lastcard/shared';
+import type { Card as CardData, Rules } from '@lastcard/shared';
 import { FloatingCards } from '../landing/FloatingCards';
 import { useEffect, useRef, useState } from 'react';
 import { Card } from '../cards/Card';
@@ -26,6 +26,20 @@ const SPECIALS: Special[] = [
   { card: card('wild', null), title: 'Wild', text: 'Play it on anything and choose the next color.', example: 'wild' },
   { card: card('wild4', null), title: '+4', text: 'Choose the next color. The next player draws 4 cards and loses their turn.' },
 ];
+
+const CHAOTIC: Special[] = [
+  { card: card('tnt', null), title: 'TNT', text: 'Everyone, you too, draws 0 to 2 cards. It also clears any set trap.', example: 'tnt' },
+  { card: card('trap', null), title: 'Trap', text: 'It waits on the draw pile. Whoever draws next takes 2 extra cards.', example: 'trap' },
+  { card: card('paint', null), title: 'Paint Bucket', text: 'The color turns white: the next card can be any color.', example: 'paint' },
+];
+
+const RULE_EXAMPLES: Partial<Record<keyof Rules, ExampleId>> = {
+  stacking: 'stacking',
+  drawUntilMatch: 'drawUntilMatch',
+  jumpIn: 'jumpIn',
+  challenge: 'challenge',
+  swapTwist: 'swapTwist',
+};
 
 const MATCHES = [
   { card: num('red', 3), why: 'Same color' },
@@ -61,6 +75,20 @@ export function HowToPlay({ onBack }: Props) {
     <button aria-label={`See an example: ${EXAMPLES[id].title}`} onClick={() => setExample(id)}>
       See it
     </button>
+  );
+  const cardList = (specials: Special[]) => (
+    <ul className={styles.list}>
+      {specials.map(special => (
+        <li key={special.title}>
+          <Card card={special.card} />
+          <span>
+            <strong>{special.title}</strong>
+            {special.text}
+          </span>
+          {special.example && watch(special.example)}
+        </li>
+      ))}
+    </ul>
   );
   return (
     <main className={styles.page}>
@@ -144,18 +172,7 @@ export function HowToPlay({ onBack }: Props) {
 
       <section className={styles.section} aria-labelledby="special">
         <h2 id="special">Special cards</h2>
-        <ul className={styles.list}>
-          {SPECIALS.map(special => (
-            <li key={special.title}>
-              <Card card={special.card} />
-              <span>
-                <strong>{special.title}</strong>
-                {special.text}
-              </span>
-              {special.example && watch(special.example)}
-            </li>
-          ))}
-        </ul>
+        {cardList(SPECIALS)}
       </section>
 
       <section className={styles.section} aria-labelledby="last">
@@ -186,7 +203,13 @@ export function HowToPlay({ onBack }: Props) {
 
       <section className={styles.section} aria-labelledby="house">
         <h2 id="house">House rules</h2>
-        <HouseRulesGuide />
+        <HouseRulesGuide action={rule => RULE_EXAMPLES[rule.key] && watch(RULE_EXAMPLES[rule.key]!)} />
+      </section>
+
+      <section className={styles.section} aria-labelledby="chaotic">
+        <h2 id="chaotic">Chaotic Cards</h2>
+        <p>Only with the Chaotic Cards house rule. They play on any card and do not stay on the discard pile.</p>
+        {cardList(CHAOTIC)}
       </section>
 
       <button className="primary" onClick={onBack}>

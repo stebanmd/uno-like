@@ -55,13 +55,33 @@ export const TRAP = (
   </svg>
 );
 
-const GLYPHS = { skip: '⊘', reverse: '⇄', draw2: '+2', swap: SWAP, twist: TWIST, tnt: TNT, trap: TRAP, wild: '★', wild4: '+4' };
+const PAINT = (
+  <svg className={styles.symbol} viewBox="0 0 24 24">
+    <path className={styles.handle} d="M4.6 8C4.6 0 19.4 0 19.4 8" />
+    <path className={styles.metal} d="M4.6 8H19.4L17.8 21.5Q12 23.5 6.2 21.5Z" />
+    <ellipse className={styles.rim} cx="12" cy="8" rx="7.4" ry="2.2" />
+    <path d="M4.8 8.4C5 10 6 10.4 6.8 10.6V14.4a1.3 1.3 0 0 0 2.6 0V11C11 11.4 12.6 11.3 13.8 11V17.2a1.4 1.4 0 0 0 2.8 0V10.6C18.2 10.2 19.2 9.4 19.2 8.4Z" />
+  </svg>
+);
+
+const GLYPHS = {
+  skip: '⊘',
+  reverse: '⇄',
+  draw2: '+2',
+  swap: SWAP,
+  twist: TWIST,
+  tnt: TNT,
+  trap: TRAP,
+  paint: PAINT,
+  wild: '★',
+  wild4: '+4',
+};
 
 function glyph(card: CardData): ReactNode {
   return card.kind === 'number' ? String(card.value) : GLYPHS[card.kind];
 }
 
-export function Card({ card }: { card: CardData | null }) {
+export function Card({ card, painted }: { card: CardData | null; painted?: boolean }) {
   if (!card) {
     return (
       <div className={styles.card} data-color="back" aria-hidden="true">
@@ -78,7 +98,12 @@ export function Card({ card }: { card: CardData | null }) {
   const g = glyph(card);
   const corners = card.kind !== 'swap';
   return (
-    <div className={styles.card} data-color={card.color ?? (isChaotic(card) ? 'chaos' : 'wild')} data-kind={card.kind} aria-hidden="true">
+    <div
+      className={styles.card}
+      data-color={painted ? 'white' : (card.color ?? (isChaotic(card) ? 'chaos' : 'wild'))}
+      data-kind={card.kind}
+      aria-hidden="true"
+    >
       {corners && <span className={`${styles.corner} ${styles.topLeft}`}>{g}</span>}
       <span className={styles.glyph} data-wide={(typeof g === 'string' && g.length > 1) || undefined}>
         {card.kind === 'trap' ? <img className={styles.trapArt} src={trapArt} alt="" /> : g}

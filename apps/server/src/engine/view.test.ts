@@ -14,7 +14,6 @@ it('shows only your own cards', () => {
     'color',
     'counts',
     'direction',
-    'drawPileCount',
     'drawnCardId',
     'hand',
     'jumpIn',
@@ -28,7 +27,6 @@ it('shows only your own cards', () => {
   ]);
   expect(v.hand).toEqual(s.hands[0]);
   expect(v.counts).toEqual([7, 7, 7, 7]);
-  expect(v.drawPileCount).toBe(s.drawPile.length);
 });
 
 it('lists each playable card once and mirrors the move flags', () => {

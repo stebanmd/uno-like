@@ -16,7 +16,6 @@ afterEach(() => vi.useRealTimers());
 function humanRoom(ids: string[]): Room {
   const room = new Room('ABCD', opts);
   ids.forEach((id, i) => room.join(id, NAMES[i]));
-  while (room.seats.length < 4) room.addBot(ids[0]);
   return room;
 }
 
@@ -146,16 +145,14 @@ it('only a taken-over player can take a seat back', () => {
 it('host passes on when the host is taken over', () => {
   const room = new Room('ABCD', opts);
   room.join('p1', 'Ana');
-  room.addBot('p1');
-  room.addBot('p1');
   room.join('p2', 'Bea');
   room.start('p1');
   for (let i = 0; i < 300 && !room.seats[0].takenOver; i++) {
-    if (room.game!.turn === 3) room.move('p2', room.viewFor('p2').game!.canDraw ? { type: 'draw' } : { type: 'pass' });
+    if (room.game!.turn === 1) room.move('p2', room.viewFor('p2').game!.canDraw ? { type: 'draw' } : { type: 'pass' });
     vi.advanceTimersByTime(1000);
   }
   expect(room.seats[0].takenOver).toBe(true);
-  expect(room.viewFor('p1').hostSeat).toBe(3);
+  expect(room.viewFor('p1').hostSeat).toBe(1);
   room.dispose();
 });
 
@@ -163,8 +160,6 @@ function hostTakenOver(): Room {
   const room = new Room('ABCD', opts);
   room.join('p1', 'Ana');
   room.join('p2', 'Bea');
-  room.addBot('p1');
-  room.addBot('p1');
   room.start('p1');
   for (let i = 0; i < 300 && !room.seats[0].takenOver; i++) {
     if (room.game!.turn === 1) room.move('p2', room.viewFor('p2').game!.canDraw ? { type: 'draw' } : { type: 'pass' });
@@ -304,7 +299,6 @@ it('dispose stops all timers', () => {
 it('a solo game never times out the human', () => {
   const room = new Room('SOLO', { ...opts, solo: true });
   room.join('p1', 'Ana');
-  while (room.seats.length < 4) room.addBot('p1');
   room.start('p1');
   for (let i = 0; i < 120 && room.game!.turn !== 0; i++) vi.advanceTimersByTime(1000);
   expect(room.game!.turn).toBe(0);
@@ -329,7 +323,6 @@ function soloRoomWithHand(rng: () => number) {
 function loggedRoom(log: RoomOptions['log'], discard: ReturnType<typeof red>[]): Room {
   const room = new Room('ABCD', { ...opts, log });
   room.join('p1', 'Ana');
-  while (room.seats.length < 4) room.addBot('p1');
   room.start('p1');
   room.game = makeState({ hands: [[red(9)], [red(3)], [red(4)], [red(6)]], turn: 0, drawPile: [], discard, color: 'blue' });
   return room;
@@ -356,7 +349,6 @@ describe('logging the deck', () => {
     const log = vi.fn();
     const room = new Room('ABCD', { ...opts, log });
     room.join('p1', 'Ana');
-    while (room.seats.length < 4) room.addBot('p1');
     room.start('p1');
     const wild4 = card('wild4', null);
     room.game = makeState({ hands: [[wild4], [red(3)], [red(4)], [red(6)]], turn: 0 });
@@ -370,7 +362,6 @@ describe('logging the deck', () => {
     const log = vi.fn();
     const room = new Room('ABCD', { ...opts, log });
     room.join('p1', 'Ana');
-    while (room.seats.length < 4) room.addBot('p1');
     room.start('p1');
     const tnt = card('tnt', null);
     room.game = makeState({ hands: [[tnt, red(9)], [red(3)], [red(4)], [red(6)]], turn: 0, color: 'red' });
@@ -456,7 +447,6 @@ function stackingRoom(log: RoomOptions['log']): Room {
     log,
   });
   room.join('p1', 'Ana');
-  while (room.seats.length < 4) room.addBot('p1');
   return room;
 }
 
@@ -519,7 +509,6 @@ function drawingRoom(log?: RoomOptions['log']): Room {
     log,
   });
   room.join('p1', 'Ana');
-  while (room.seats.length < 4) room.addBot('p1');
   room.start('p1');
   const match = card('number', 'red', 9);
   room.game = makeState({
@@ -561,7 +550,6 @@ function jumpInRoom(ids: string[], botRoll?: number): Room {
     rng,
   });
   ids.forEach((id, i) => room.join(id, NAMES[i]));
-  while (room.seats.length < 4) room.addBot(ids[0]);
   room.start('p1');
   started = true;
   return room;
@@ -763,4 +751,24 @@ it('counts a player a bot took over as still in the match', () => {
   room.disconnect('p2', true);
   expect(room.everyHumanQuit()).toBe(true);
   room.dispose();
+});
+
+it('gives the lobby host their role back after a reload, but not after they leave', () => {
+  const room = new Room('ABCD', opts);
+  room.join('p1', 'Ana');
+  room.join('p2', 'Bea');
+  room.disconnect('p1');
+  room.join('p1', 'Ana');
+  expect(room.viewFor('p1').hostSeat).toBe(1);
+  room.disconnect('p1', true);
+  room.join('p1', 'Ana');
+  expect(room.viewFor('p2').hostSeat).toBe(0);
+});
+
+it('tells two players with the same name apart', () => {
+  const room = humanRoom([]);
+  room.join('p1', 'Ana');
+  room.join('p2', 'Ana');
+  room.join('p3', 'Ana');
+  expect(room.seats.map(s => s.name)).toEqual(['Ana', 'Ana 2', 'Ana 3']);
 });

@@ -322,6 +322,23 @@ function pop(g: Graph, at: number, peak: number): void {
   body.connect(envelope(g, pan, at, 0.03, peak * 0.6, 0.001));
 }
 
+function sweep(g: Graph, from: number, to: number, at: number, duration: number, peak: number): void {
+  const osc = g.ctx.createOscillator();
+  osc.frequency.setValueAtTime(from, at);
+  osc.frequency.exponentialRampToValueAtTime(to, at + duration);
+  osc.connect(envelope(g, g.sfx, at, duration, peak));
+  osc.start(at);
+  osc.stop(at + duration + 0.02);
+}
+
+function splat(g: Graph, at: number): void {
+  const wet = noiseThrough(g, 'lowpass', 900, at, 0.22);
+  wet.frequency.exponentialRampToValueAtTime(150, at + 0.22);
+  wet.connect(envelope(g, g.sfx, at, 0.22, 0.8));
+  sweep(g, 140, 50, at, 0.2, 0.6);
+  [0.28, 0.42, 0.62].forEach((offset, i) => sweep(g, 600 + i * 120, 1400 + i * 150, at + offset, 0.07, 0.22));
+}
+
 function fuseAndBang(g: Graph, at: number): void {
   const fuse = FUSE_MS / 1000;
   const hiss = noiseThrough(g, 'highpass', 5000, at, fuse);
@@ -436,6 +453,7 @@ export function playSfx(kind: Sfx, delayMs = 0, durationMs = JUMP_IN_MS): void {
   if (kind === 'swap') return crossingWhooshes(graph, at);
   if (kind === 'twist') return spinningWhoosh(graph, at);
   if (kind === 'tnt') return fuseAndBang(graph, at);
+  if (kind === 'paint') return splat(graph, at);
   if (kind === 'trapSet' || kind === 'trapSnap') {
     const clip = kind === 'trapSet' ? trapSetClip : trapSnapClip;
     if (clip) sample(graph, clip, at);

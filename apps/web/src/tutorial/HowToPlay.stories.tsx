@@ -31,3 +31,13 @@ export const SeeAnExample: Story = {
     await expect(canvas.queryByRole('dialog', { name: 'Example: +2' })).not.toBeInTheDocument();
   },
 };
+
+export const HouseRuleExamples: Story = {
+  name: 'House rule examples',
+  tags: ['!dev'],
+  play: async ({ canvas }) => {
+    const titles = ['Stack +2 and +4', 'Draw until you match', 'Jump in', 'Challenge', "Swap 'n Twist", 'TNT', 'Trap', 'Paint Bucket'];
+    await expect(canvas.getByRole('heading', { name: 'Chaotic Cards' })).toBeVisible();
+    for (const title of titles) await expect(canvas.getByRole('button', { name: `See an example: ${title}` })).toBeVisible();
+  },
+};

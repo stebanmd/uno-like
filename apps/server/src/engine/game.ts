@@ -16,7 +16,7 @@ export interface GameState {
   hands: Card[][];
   drawPile: Card[];
   discard: Card[];
-  color: Color;
+  color: Color | null;
   turn: number;
   direction: 1 | -1;
   turnCount: number;
@@ -73,7 +73,7 @@ function isWild(card: Card): boolean {
 }
 
 function matches(state: GameState, card: Card): boolean {
-  if (isWild(card) || isChaotic(card) || card.color === state.color) return true;
+  if (isWild(card) || isChaotic(card) || state.color === null || card.color === state.color) return true;
   const top = topCard(state);
   return card.kind === 'number' ? top.kind === 'number' && top.value === card.value : top.kind === card.kind;
 }
@@ -174,6 +174,7 @@ function drawCards(state: GameState, seat: number, count: number, rng: Rng): Car
     }
     const card = state.drawPile.pop()!;
     state.hands[seat].push(card);
+    state.saidLast[seat] = false;
     drawn.push(card);
   }
   return drawn;
@@ -265,6 +266,10 @@ function play(state: GameState, seat: number, move: { cardId: number; chosenColo
       for (const spent of [card, ...state.traps.splice(0)]) shuffleBackIn(state, spent, rng);
       return advance(state, 1);
     }
+    case 'paint':
+      state.color = null;
+      shuffleBackIn(state, card, rng);
+      return advance(state, 1);
     case 'trap':
       state.traps.push(card);
       return advance(state, 1);

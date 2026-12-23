@@ -9,6 +9,7 @@ const KIND_LABELS = {
   swap: 'swap',
   twist: 'twist',
   tnt: 'TNT',
+  paint: 'Paint Bucket',
   trap: 'trap',
   wild: 'wild',
   wild4: 'wild draw four',

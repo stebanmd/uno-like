@@ -20,7 +20,8 @@ export type Sfx =
   | 'twist'
   | 'tnt'
   | 'trapSet'
-  | 'trapSnap';
+  | 'trapSnap'
+  | 'paint';
 interface Cue {
   sfx: Sfx;
   delayMs: number;
@@ -53,6 +54,7 @@ export function turnSound(prev: RoomView | null, next: RoomView): Cue[] {
   if (times?.skipAt != null) cues.push({ sfx: 'skip', delayMs: times.skipAt });
   if (times?.spinAt != null) cues.push({ sfx: 'reverse', delayMs: times.spinAt });
   if (times?.blastAt != null) cues.push({ sfx: 'tnt', delayMs: times.blastAt - FUSE_MS });
+  if (times?.splashAt != null) cues.push({ sfx: 'paint', delayMs: times.splashAt });
   if (moment?.type === 'play' && moment.kind === 'trap') cues.push({ sfx: 'trapSet', delayMs: times!.endsAt });
   if (times?.handsAt != null) cues.push({ sfx: next.game.top.kind === 'twist' ? 'twist' : 'swap', delayMs: times.handsAt });
   const turnMoved = prev.game!.turn !== next.game.turn;

@@ -98,7 +98,7 @@ it('spins a whoosh round the table when a twist lands', () =>
     { sfx: 'tick', delayMs: 1000 },
   ]));
 
-const chaosPlayed = (kind: 'tnt' | 'trap', extra: Partial<LastAction> = {}): RoomView => {
+const chaosPlayed = (kind: 'tnt' | 'trap' | 'paint', extra: Partial<LastAction> = {}): RoomView => {
   const card: Card = { id: 30, kind, color: null, value: null };
   return {
     you: 0,
@@ -121,6 +121,9 @@ it('lights the fuse as a TNT lands so it bangs as the cards fly', () => {
 
 it('cocks the trap as it lands on the draw pile', () =>
   expect(turnSound(before(1), chaosPlayed('trap'))).toContainEqual({ sfx: 'trapSet', delayMs: 350 }));
+
+it('splats as the paint bucket lands', () =>
+  expect(turnSound(before(1), chaosPlayed('paint'))).toContainEqual({ sfx: 'paint', delayMs: 350 }));
 
 it('snaps the trap on whoever draws into it', () => {
   const fell = view(2, 'playing', { seat: 1, move: 'draw', count: 4, sprung: 1 });

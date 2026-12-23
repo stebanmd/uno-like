@@ -6,6 +6,7 @@ const SHOW_MS = 4000;
 
 interface Props {
   notices: Notice[];
+  offline?: boolean;
   onDismiss: (id: number) => void;
 }
 
@@ -23,9 +24,14 @@ function Toast({ notice, onDismiss }: { notice: Notice; onDismiss: (id: number) 
   );
 }
 
-export function Toasts({ notices, onDismiss }: Props) {
+export function Toasts({ notices, offline, onDismiss }: Props) {
   return (
     <div className={styles.toasts}>
+      {offline && (
+        <div role="status" className={styles.toast}>
+          Reconnecting…
+        </div>
+      )}
       {notices.map(n => (
         <Toast key={n.id} notice={n} onDismiss={onDismiss} />
       ))}

@@ -11,7 +11,6 @@ export function gameViewFor(state: GameState, seat: number): GameView {
     color: state.color,
     turn: state.turn,
     direction: state.direction,
-    drawPileCount: state.drawPile.length,
     pendingDraw: state.pendingDraw,
     traps: state.traps.length,
     winner: state.winner,

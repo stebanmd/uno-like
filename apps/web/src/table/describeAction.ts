@@ -11,6 +11,7 @@ export function describeAction(action: LastAction, seats: SeatView[]): string {
       if (action.card?.kind === 'twist') return `${who} played a twist: every hand moved on`;
       if (action.card?.kind === 'tnt') return `${who} set off a TNT: cards for everyone`;
       if (action.card?.kind === 'trap') return `${who} set a trap on the draw pile`;
+      if (action.card?.kind === 'paint') return `${who} spilled the paint: any color goes`;
       return `${who} played ${action.card ? cardLabel(action.card) : 'a card'}`;
     case 'draw':
       if (action.sprung !== undefined) return `${who} fell in the trap: drew ${action.count} cards`;

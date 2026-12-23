@@ -43,6 +43,21 @@
     radial-gradient(circle at 30% 20%, rgba(255, 255, 255, 0.35), transparent 45%),
     conic-gradient(from 45deg, var(--red), var(--yellow), var(--green), var(--blue), var(--red));
 }
+.card[data-color='white'] {
+  --c: #f4f2ea;
+  color: #9b9daa;
+  background: linear-gradient(160deg, #fff, var(--c));
+}
+.card[data-color='white'] :is(.glyph, .corner) {
+  text-shadow: none;
+}
+.card[data-color='white'] .symbol {
+  fill: currentColor;
+  filter: none;
+}
+.card[data-color='white'] .symbol .arrow {
+  stroke: currentColor;
+}
 .card[data-color='chaos'] {
   --c: #2b2d3c;
   border: calc(var(--w, 64px) * 0.055) solid #f4f2ea;
@@ -153,6 +168,18 @@
 .symbol .sparks {
   stroke: var(--yellow);
   stroke-width: 1.4;
+}
+.symbol .metal {
+  fill: #9aa0ad;
+}
+.symbol .handle {
+  fill: none;
+  stroke: #c9ced8;
+  stroke-width: 1.2;
+}
+.symbol .rim {
+  stroke: #c9ced8;
+  stroke-width: 0.8;
 }
 .symbol .ring {
   stroke: #15161f;

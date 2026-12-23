@@ -168,6 +168,9 @@
 .dot[data-color='blue'] {
   background: var(--blue);
 }
+.dot[data-color='white'] {
+  background: #fff;
+}
 
 .me {
   --trap-lift: -65%;

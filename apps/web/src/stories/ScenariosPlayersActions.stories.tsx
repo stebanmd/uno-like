@@ -249,6 +249,25 @@ export const BotTriggersATrap: Story = {
   },
 };
 
+const bucket = card('paint', null);
+export const BotSpillsThePaint: Story = {
+  name: 'Bot spills the paint',
+  args: {
+    steps: [
+      makeRoom({ hand, top: opening, turn: 1, counts: [5, 6, 6, 6] }),
+      makeRoom({ hand, top: opening, color: null, turn: 2, counts: [5, 5, 6, 6], lastAction: { seat: 1, move: 'play', card: bucket } }),
+    ],
+  },
+  play: async ({ canvasElement }) => {
+    const page = within(canvasElement);
+    await pressNext(canvasElement);
+    await expect(page.getByText('Bot 1 spilled the paint: any color goes')).toBeVisible();
+    await expect(await page.findByTestId('splash', {}, slow)).toBeInTheDocument();
+    await expect(await page.findByText('white', {}, slow)).toBeVisible();
+    await expect(page.getByTestId('discard').firstElementChild).toHaveAttribute('data-color', 'white');
+  },
+};
+
 const trappingWild4 = card('wild4', null);
 export const BotDrawsFourAndTriggersATrap: Story = {
   name: 'Bot draws four and triggers a trap',

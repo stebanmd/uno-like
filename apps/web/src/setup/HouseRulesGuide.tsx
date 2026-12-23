@@ -1,8 +1,9 @@
+import type { ReactNode } from 'react';
 import { NoRulesTile, RuleTile } from './RuleTile';
-import { HOUSE_RULES } from './rules';
+import { HOUSE_RULES, type HouseRule } from './rules';
 import styles from './HouseRulesGuide.module.css';
 
-export function HouseRulesGuide() {
+export function HouseRulesGuide({ action }: { action?: (rule: HouseRule) => ReactNode }) {
   return (
     <div className={styles.guide}>
       <p>The host picks them before the game. They are shown in the lobby, so check which ones are active.</p>
@@ -42,6 +43,7 @@ export function HouseRulesGuide() {
               <strong>{rule.name}</strong>
               {rule.description}
             </span>
+            {action?.(rule)}
           </li>
         ))}
       </ul>

@@ -23,7 +23,6 @@ export function makeGame(overrides: Partial<GameView> = {}, players = 4): GameVi
     color: 'red',
     turn: 1,
     direction: 1,
-    drawPileCount: 60,
     pendingDraw: 0,
     traps: 0,
     winner: null,

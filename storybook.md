@@ -29,6 +29,7 @@
      - Bot plays draw two
      - Bot plays reverse
      - Bot plays TNT
+     - Bot spills the paint
      - Bot sets a trap
      - Bot triggers a trap
      - Bot draws four and triggers a trap
@@ -41,6 +42,7 @@
 3. Cards
    - Single card
    - All kinds
+   - Painted
 
 4. Landing
    - Play
@@ -114,6 +116,7 @@
      - TNT played
      - Trap played
      - Trap triggered
+     - Paint splash
 
 10. Others
     - Social preview
