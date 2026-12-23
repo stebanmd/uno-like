@@ -12,6 +12,15 @@
   padding: 0;
 }
 
+@media (min-width: 640px) {
+  div:has(> .rules) {
+    max-width: 560px;
+  }
+  .rules {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
 .opponents {
   display: flex;
   gap: 8px;
