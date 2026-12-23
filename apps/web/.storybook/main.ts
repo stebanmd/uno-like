@@ -16,6 +16,7 @@ const config: StorybookConfig = {
         'Cards',
         'Landing',
         'Your Record',
+        'Privacy',
         'How to play',
         'Setup',
         'Lobby',

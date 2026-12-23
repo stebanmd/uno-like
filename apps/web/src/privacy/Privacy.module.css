@@ -1,0 +1,56 @@
+.notice {
+  position: fixed;
+  left: 50%;
+  bottom: max(12px, env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: min(94vw, 560px);
+  padding: 12px 16px;
+  border-radius: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(10, 20, 17, 0.95);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
+}
+.notice > button {
+  flex-shrink: 0;
+}
+.notice p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.45;
+}
+.link {
+  min-height: 0;
+  min-width: 0;
+  padding: 0;
+  border-radius: 4px;
+  background: none;
+  color: var(--yellow);
+  font-weight: 600;
+  text-decoration: underline;
+}
+.details {
+  line-height: 1.5;
+}
+.details h2 {
+  margin: 0 0 6px;
+  font-size: 16px;
+  color: var(--yellow);
+}
+.details ul {
+  margin: 0 0 16px;
+  padding-left: 20px;
+}
+.details p {
+  margin: 0 0 8px;
+}
+.warning {
+  margin: 0;
+  text-align: center;
+}
+.danger {
+  background: var(--red);
+}

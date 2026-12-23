@@ -35,6 +35,10 @@ Then follow an existing rule through each step: `stacking`, `drawUntilMatch` or 
 8. **Tests:** add an engine test file `engine/<rule>.test.ts`, timer tests in `room.play.test.ts` (fake timers), and a Storybook story with a `play` function for any new control.
 9. **Sound:** if the rule has one, follow "Sound" below.
 
+## Stored data
+
+Everything the browser saves goes through a `load`/`save` helper with an `lc.` key, and the Privacy screen (`privacy/PrivacyScreen.tsx`) lists it in plain words. Update that list when you store something new, in the browser or on the server.
+
 ## Sound
 
 Every sound is synthesized with the Web Audio API in `apps/web/src/audio/engine.ts`, except four clips in `apps/web/public/sounds` (`no.mp3` for skip, `defeat.mp3`, `trap-set.mp3`, `trap-snap.mp3`).

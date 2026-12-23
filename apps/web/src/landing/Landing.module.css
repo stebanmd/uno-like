@@ -206,3 +206,11 @@
   border: 0;
   background: rgba(255, 255, 255, 0.14);
 }
+
+.privacyLink {
+  position: relative;
+  background: none;
+  color: var(--muted);
+  font-weight: 600;
+  text-decoration: underline;
+}

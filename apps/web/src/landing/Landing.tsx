@@ -11,11 +11,12 @@ interface Props {
   onJoin: (code: string, name: string) => void;
   onStats: () => void;
   onHowToPlay: () => void;
+  onPrivacy: () => void;
 }
 
 type Tab = 'play' | 'join';
 
-export function Landing({ onSolo, onCreate, onJoin, onStats, onHowToPlay }: Props) {
+export function Landing({ onSolo, onCreate, onJoin, onStats, onHowToPlay, onPrivacy }: Props) {
   const [name, setName] = useState(getName);
   const [code, setCode] = useState(invitedCode);
   const [tab, setTab] = useState<Tab>(code ? 'join' : 'play');
@@ -94,6 +95,9 @@ export function Landing({ onSolo, onCreate, onJoin, onStats, onHowToPlay }: Prop
           <span aria-hidden="true">？ </span>How to play
         </button>
       </div>
+      <button className={styles.privacyLink} onClick={onPrivacy}>
+        Privacy
+      </button>
       <button className={styles.statsButton} aria-label="Your record" onClick={onStats}>
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <path d="M9 21V5h6v16M3 21v-10h6M15 21v-7h6v7M2 21h20" />

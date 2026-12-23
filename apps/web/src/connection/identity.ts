@@ -30,3 +30,12 @@ const SOLO = 'lc.solo';
 export const loadSolo = (): string | null => sessionStorage.getItem(SOLO);
 export const saveSolo = (saved: string): void => sessionStorage.setItem(SOLO, saved);
 export const clearSolo = (): void => sessionStorage.removeItem(SOLO);
+
+const NOTICE = 'lc.notice';
+export const loadNoticeSeen = (): boolean => localStorage.getItem(NOTICE) === '1';
+export const saveNoticeSeen = (): void => localStorage.setItem(NOTICE, '1');
+
+export function clearData(): void {
+  localStorage.clear();
+  sessionStorage.clear();
+}
