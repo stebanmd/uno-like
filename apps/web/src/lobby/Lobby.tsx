@@ -59,7 +59,7 @@ export function Lobby({ room, onStart, onCancelStart }: Props) {
         </p>
         <ShareButton code={room.code} />
       </div>
-      <p className={styles.hint}>Send the link to friends on the same network, or have them open this page and enter the code.</p>
+      <p className={styles.hint}>Send the link to your friends, or have them open this page and enter the code.</p>
       <ul className={styles.seats} aria-label="Players">
         {room.seats.map((seat, i) => (
           <li key={i}>{[seat.name, i === room.hostSeat && 'host', i === room.you && 'you'].filter(Boolean).join(' · ')}</li>

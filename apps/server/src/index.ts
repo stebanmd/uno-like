@@ -9,6 +9,7 @@ const turnMs = Number(process.env.LASTCARD_TURN_MS) || 15_000;
 const countdownMs = process.env.LASTCARD_COUNTDOWN_MS === undefined ? COUNTDOWN_MS : Number(process.env.LASTCARD_COUNTDOWN_MS);
 const roomRequestsPerMinute = Number(process.env.LASTCARD_ROOM_REQUESTS_PER_MINUTE) || undefined;
 const proxyHops = Number(process.env.LASTCARD_PROXY_HOPS) || 0;
+const maxRooms = Number(process.env.LASTCARD_MAX_ROOMS) || undefined;
 const staticDir = fileURLToPath(new URL('../../web/dist', import.meta.url));
 const logDir = process.env.LASTCARD_LOG_DIR || fileURLToPath(new URL('../../../logs', import.meta.url));
 const givenLogDays = Number(process.env.LASTCARD_LOG_DAYS);
@@ -25,6 +26,7 @@ const { httpServer } = createAppServer({
   staticDir,
   logDir,
   proxyHops,
+  maxRooms,
 });
 
 httpServer.listen(port, '0.0.0.0', () => {
