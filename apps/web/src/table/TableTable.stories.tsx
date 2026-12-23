@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, within } from 'storybook/test';
 import { Table } from './Table';
+import { cardsFallen } from '../landing/FloatingCards';
 import { tableStoryArgs } from './tableStoryArgs';
 import { card, makeRoom, num, seats, yourTurn } from '../tutorial/fixtures';
 
@@ -9,6 +10,21 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const YourTurn: Story = { name: 'Your turn', args: { room: makeRoom(yourTurn()) } };
+
+export const FallenCards: Story = {
+  name: 'Fallen cards',
+  args: { room: makeRoom(yourTurn()) },
+  beforeEach: () => {
+    cardsFallen.untilReload = true;
+    return () => {
+      cardsFallen.untilReload = false;
+    };
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByTestId('hand')).toHaveAttribute('data-fallen');
+    for (const fan of canvas.getAllByRole('img', { name: /cards?$/ })) await expect(fan).toHaveAttribute('data-fallen');
+  },
+};
 
 const drawnRed8 = num('red', 8);
 export const DrewAPlayableCard: Story = {

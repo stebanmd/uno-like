@@ -1,18 +1,24 @@
 import type { SeatView } from '@lastcard/shared';
 import type { CSSProperties, ReactNode, Ref } from 'react';
 import { Card } from '../cards/Card';
+import { cardsFallen } from '../landing/FloatingCards';
 import styles from './OpponentSeat.module.css';
 
-function fanAngle(index: number, count: number): CSSProperties {
+function fanStyle(index: number, count: number): CSSProperties {
   const step = count > 1 ? Math.min(10, 70 / (count - 1)) : 0;
-  return { '--a': `${(index - (count - 1) / 2) * step}deg` } as CSSProperties;
+  return { '--a': `${(index - (count - 1) / 2) * step}deg`, '--i': index } as CSSProperties;
 }
 
 function CardFan({ count, showCount }: { count: number; showCount?: boolean }) {
   return (
-    <div className={styles.cardFan} role="img" aria-label={`${count} ${count === 1 ? 'card' : 'cards'}`}>
+    <div
+      className={styles.cardFan}
+      data-fallen={cardsFallen.untilReload || undefined}
+      role="img"
+      aria-label={`${count} ${count === 1 ? 'card' : 'cards'}`}
+    >
       {Array.from({ length: count }, (_, i) => (
-        <span key={i} style={fanAngle(i, count)}>
+        <span key={i} style={fanStyle(i, count)}>
           <Card card={null} />
         </span>
       ))}

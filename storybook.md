@@ -91,6 +91,7 @@
      - Challenge to call
      - Last card to call
      - Catch to call
+     - Fallen cards
    - House Rules
      - See active house rules
      - See no house rules
