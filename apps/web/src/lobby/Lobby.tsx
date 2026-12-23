@@ -2,6 +2,7 @@ import { MAX_SEATS, MIN_SEATS, type RoomView } from '@lastcard/shared';
 import { useState } from 'react';
 import { FloatingCards } from '../landing/FloatingCards';
 import { LeaveButton } from '../table/LeaveButton';
+import { HouseRulesHelp } from '../setup/HouseRulesHelp';
 import { NoRulesTile, RuleTile } from '../setup/RuleTile';
 import { HOUSE_RULES } from '../setup/rules';
 import { CountdownCancelled, StartCountdown } from './StartCountdown';
@@ -45,6 +46,7 @@ export function Lobby({ room, onStart, onCancelStart }: Props) {
     <main className={styles.screen}>
       <FloatingCards />
       <LeaveButton onClick={leaveRoom} stuck />
+      <HouseRulesHelp stuck />
       <div className={styles.codeHeader}>
         <p className={styles.label}>Room code</p>
         <p className={styles.label}>
