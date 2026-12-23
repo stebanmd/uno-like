@@ -28,6 +28,12 @@
 .hand > button.playable {
   transform: translateY(-14px);
 }
+.hand[data-fallen] > button {
+  transform: translateY(calc(sin(var(--i) * 3.7) * 4px)) perspective(400px) rotateX(48deg) rotateZ(calc(sin(var(--i) * 2.4) * 20deg));
+}
+.hand[data-fallen] > button.playable {
+  translate: 0 -14px;
+}
 @media (min-width: 768px) {
   .hand {
     --w: 84px;

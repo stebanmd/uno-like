@@ -1,7 +1,8 @@
 import { COLORS, type Card as CardData, type GameView } from '@lastcard/shared';
-import type { Ref } from 'react';
+import type { CSSProperties, Ref } from 'react';
 import { Card } from '../cards/Card';
 import { cardLabel } from '../cards/cardLabel';
+import { cardsFallen } from '../landing/FloatingCards';
 import styles from './Hand.module.css';
 
 interface Props {
@@ -25,17 +26,19 @@ export function Hand({ view, myTurn, onPlay, ref }: Props) {
       ref={ref}
       className={styles.hand}
       data-my-turn={myTurn}
+      data-fallen={cardsFallen.untilReload || undefined}
       data-testid="hand"
       onWheel={e => {
         e.currentTarget.scrollLeft += e.deltaY;
       }}
     >
-      {view.hand.toSorted(handOrder).map(card => {
+      {view.hand.toSorted(handOrder).map((card, i) => {
         const playable = myTurn && view.playable.includes(card.id);
         const raised = playable || view.jumpIn.includes(card.id);
         return (
           <button
             key={card.id}
+            style={{ '--i': i } as CSSProperties}
             className={raised ? styles.playable : undefined}
             disabled={!playable}
             aria-label={cardLabel(card)}
