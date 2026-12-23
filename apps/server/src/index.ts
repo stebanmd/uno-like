@@ -1,6 +1,7 @@
 import { networkInterfaces } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { BOT_DELAY_MS, COUNTDOWN_MS } from '@lastcard/shared';
+import { pruneLogs } from './playLog';
 import { createAppServer } from './server';
 
 const port = Number(process.env.PORT) || 3000;
@@ -9,6 +10,11 @@ const countdownMs = process.env.LASTCARD_COUNTDOWN_MS === undefined ? COUNTDOWN_
 const roomRequestsPerMinute = Number(process.env.LASTCARD_ROOM_REQUESTS_PER_MINUTE) || undefined;
 const staticDir = fileURLToPath(new URL('../../web/dist', import.meta.url));
 const logDir = process.env.LASTCARD_LOG_DIR || fileURLToPath(new URL('../../../logs', import.meta.url));
+const givenLogDays = Number(process.env.LASTCARD_LOG_DAYS);
+const logDays = givenLogDays > 0 ? givenLogDays : 30;
+
+pruneLogs(logDir, logDays);
+setInterval(() => pruneLogs(logDir, logDays), 86_400_000).unref();
 
 const { httpServer } = createAppServer({ turnMs, botDelayMs: BOT_DELAY_MS, countdownMs, roomRequestsPerMinute, staticDir, logDir });
 

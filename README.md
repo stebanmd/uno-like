@@ -50,6 +50,7 @@ For development, `pnpm dev` runs the server (port 3000) and the Vite dev server 
 | `PORT`                              | `3000`                   | HTTP and socket port                                    |
 | `LASTCARD_TURN_MS`                  | `15000`                  | Turn timer in room games                                |
 | `LASTCARD_LOG_DIR`                  | `logs/` at the repo root | Where play logs are written                             |
+| `LASTCARD_LOG_DAYS`                 | `30`                     | Days play logs are kept before being deleted            |
 | `LASTCARD_COUNTDOWN_MS`             | `4000`                   | Countdown before a room's round starts                  |
 | `LASTCARD_ROOM_REQUESTS_PER_MINUTE` | `20`                     | Room creations and joins allowed per address per minute |
 
@@ -65,7 +66,7 @@ The server writes one file per room round (solo games are not logged), in a fold
 - `reshuffle` / `deckEmpty`: the discard pile was shuffled back in, or there were not enough cards to draw;
 - `end`: the winner and how many turns the round took.
 
-Players' hands are never written. `logs/` is git-ignored.
+Players' hands are never written. When it starts, and once a day after that, the server deletes rounds older than `LASTCARD_LOG_DAYS`. `logs/` is git-ignored.
 
 ## Scripts
 
