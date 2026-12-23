@@ -4,7 +4,7 @@ A shedding card game for the browser, played solo against bots or with friends i
 
 ## Playing
 
-- **Solo:** you against 3 to 7 bots, no turn timer.
+- **Solo:** you against 3 to 7 bots, no turn timer. Reloading the page resumes the game; closing the tab ends it.
 - **Room:** the host creates a room and shares its four-letter code or a join link. A round needs 4 to 8 players; when the host starts, they choose how many bots fill the empty seats, and a short countdown runs before the deal. Each turn has a 15 s timer: when it runs out, a bot plays that seat until the next round. The match ends as soon as every human has pressed Leave.
 
 Before a solo game or a room, the host can turn on house rules (see below).

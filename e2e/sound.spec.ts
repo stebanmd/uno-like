@@ -10,8 +10,6 @@ test('mute is remembered across reloads', async ({ browser }) => {
   await mute.click();
   await expect(mute).toHaveAttribute('aria-pressed', 'true');
   await page.reload();
-  await page.getByRole('button', { name: 'Play solo' }).click();
-  await page.getByRole('button', { name: 'Start game' }).click();
   await expect(page.getByRole('button', { name: 'Mute sound' })).toHaveAttribute('aria-pressed', 'true');
 });
 

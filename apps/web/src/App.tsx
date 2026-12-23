@@ -9,7 +9,6 @@ import { loadRivals, loadStats, useRecordRounds } from './stats';
 import { StatsScreen } from './StatsScreen';
 import { Table } from './table/Table';
 import { Toasts } from './Toasts';
-import { leaveRoom } from './connection/socket';
 import { HowToPlay } from './tutorial/HowToPlay';
 import { useRoom } from './connection/useRoom';
 
@@ -42,7 +41,7 @@ export function App() {
       />
     );
   else if (r.room.phase === 'lobby') screen = <Lobby room={r.room} onStart={r.start} onCancelStart={r.cancelStart} />;
-  else screen = <Table room={r.room} actions={r} muted={sound.muted} onToggleMute={sound.toggleMuted} onLeave={leaveRoom} />;
+  else screen = <Table room={r.room} actions={r} muted={sound.muted} onToggleMute={sound.toggleMuted} onLeave={r.leave} />;
   return (
     <>
       {screen}

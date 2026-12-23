@@ -81,6 +81,8 @@ const OK: Ack = { ok: true };
 const fail = (error: string): Ack => ({ ok: false, error });
 const secureRandom: Rng = () => crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32;
 
+export type RoomSnapshot = Pick<Room, 'seats' | 'hostId' | 'rules' | 'game'>;
+
 export class Room {
   seats: Seat[] = [];
   hostId: string | null = null;
@@ -101,7 +103,7 @@ export class Room {
   private jumpInUntil: number | null = null;
   private readonly rng: Rng;
   private readonly botNames: string[];
-  readonly rules: Rules;
+  rules: Rules;
 
   constructor(
     readonly code: string,
@@ -132,6 +134,16 @@ export class Room {
     if (this.replacedHostId === playerId) this.makeHost(playerId);
     this.opts.onUpdate();
     return OK;
+  }
+
+  snapshot(): RoomSnapshot {
+    const { seats, hostId, rules, game } = this;
+    return { seats, hostId, rules, game };
+  }
+
+  restore({ seats, hostId, rules, game }: RoomSnapshot): void {
+    Object.assign(this, { seats, hostId, rules, game, phase: 'playing', startedAt: Date.now() });
+    this.afterChange();
   }
 
   disconnect(playerId: string, quit = false): void {

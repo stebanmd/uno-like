@@ -1,2 +1,2 @@
-export { Room, type RoomOptions } from './room';
+export { Room, type RoomOptions, type RoomSnapshot } from './room';
 export type { PlayEvent, PlayLogger } from './playLog';

@@ -1,8 +1,21 @@
 import { DEFAULT_RULES, type RoomView } from '@lastcard/shared';
-import { startSolo } from './soloGame';
+import { resumeSolo, startSolo } from './soloGame';
 
-beforeEach(() => vi.useFakeTimers());
-afterEach(() => vi.useRealTimers());
+let stored: Map<string, string>;
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  stored = new Map();
+  vi.stubGlobal('sessionStorage', {
+    getItem: (key: string) => stored.get(key) ?? null,
+    setItem: (key: string, value: string) => stored.set(key, value),
+    removeItem: (key: string) => stored.delete(key),
+  });
+});
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
 
 function play(opponents: number) {
   const views: RoomView[] = [];
@@ -37,4 +50,19 @@ it('reports a refused move as a notice', () => {
   game.move({ type: 'play', cardId: -1 });
   expect(notices).toHaveLength(1);
   game.dispose();
+});
+
+it('resumes the saved game', () => {
+  const { game, latest } = play(3);
+  game.dispose();
+  const views: RoomView[] = [];
+  const resumed = resumeSolo({ onRoom: view => views.push(view), onNotice: () => {} })!;
+  expect(views.at(-1)!.game!.hand).toEqual(latest().game!.hand);
+  resumed.dispose();
+});
+
+it.each(['not json', '{"version":0}', '{"version":1}'])('drops a save it cannot read: %s', saved => {
+  stored.set('lc.solo', saved);
+  expect(resumeSolo({ onRoom: () => {}, onNotice: () => {} })).toBeNull();
+  expect(stored.size).toBe(0);
 });
