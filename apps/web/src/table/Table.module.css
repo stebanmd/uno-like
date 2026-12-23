@@ -13,8 +13,7 @@
   gap: 6px;
   padding: 58px 8px 0;
 }
-.mute,
-.eye {
+.mute {
   position: absolute;
   top: 8px;
   right: 8px;
@@ -25,12 +24,6 @@
   border-radius: 50%;
   font-size: 20px;
   background: rgba(0, 0, 0, 0.3);
-}
-.eye {
-  right: 60px;
-}
-.eye[aria-pressed='true'] {
-  box-shadow: 0 0 0 2px var(--yellow);
 }
 .turnFrame {
   position: fixed;

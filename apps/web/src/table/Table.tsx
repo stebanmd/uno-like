@@ -82,7 +82,6 @@ export function Table({ room, actions, muted, onToggleMute, onLeave }: Props) {
   const [pendingWild, setPendingWild] = useState<number | null>(null);
   const cancelWild = useCallback(() => setPendingWild(null), []);
   const [pendingSwap, setPendingSwap] = useState<number | null>(null);
-  const [showCounts, setShowCounts] = useState(false);
   const jumpInOpen = useJumpInOpen(game.jumpIn.length > 0 ? room.jumpInMsLeft : null, game.top.id);
   const seatCount = room.seats.length;
   const others = Array.from({ length: seatCount - 1 }, (_, k) => (room.you + 1 + k) % seatCount);
@@ -181,9 +180,6 @@ export function Table({ room, actions, muted, onToggleMute, onLeave }: Props) {
 
   return (
     <main className={styles.table}>
-      <button className={styles.eye} aria-label="Show card counts" aria-pressed={showCounts} onClick={() => setShowCounts(!showCounts)}>
-        👀
-      </button>
       <button className={styles.mute} aria-label="Mute sound" aria-pressed={muted} onClick={onToggleMute}>
         {muted ? '🔇' : '🔊'}
       </button>
@@ -203,7 +199,6 @@ export function Table({ room, actions, muted, onToggleMute, onLeave }: Props) {
               host={seatIndex === room.hostSeat}
               count={counts[seatIndex] - landing(seatIndex)}
               active={active}
-              showCount={showCounts}
               style={clockPosition(i, others.length)}
               onPick={
                 pendingSwap === null
