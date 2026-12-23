@@ -37,22 +37,6 @@
 .cardFan > span > div {
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
 }
-.cardFan > .count {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  translate: -50% -50%;
-  z-index: 1;
-  min-width: 28px;
-  padding: 0 6px;
-  border-radius: 14px;
-  font-size: 18px;
-  line-height: 28px;
-  text-align: center;
-  color: #000;
-  background: #fff;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
-}
 .cardFan[data-fallen] {
   perspective: 300px;
 }
@@ -61,6 +45,22 @@
   transform-origin: 50% 50%;
   transform: rotateX(58deg) rotateZ(-24deg) translate(calc(sin(var(--i) * 4.1) * 20px), calc(cos(var(--i) * 3.3) * 14px))
     rotateZ(calc(sin(var(--i) * 2.4) * 28deg));
+}
+.count {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  z-index: 1;
+  min-width: 22px;
+  padding: 0 5px;
+  border-radius: 11px;
+  font-size: 13px;
+  line-height: 22px;
+  text-align: center;
+  color: #000;
+  background: #fff;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
+  pointer-events: none;
 }
 .seat > [data-waiting] {
   margin: 2px 0 0;

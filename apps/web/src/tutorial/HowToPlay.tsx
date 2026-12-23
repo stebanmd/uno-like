@@ -115,15 +115,6 @@ export function HowToPlay({ onBack }: Props) {
           </li>
           <li>
             <span className={styles.control} aria-hidden="true">
-              👀
-            </span>
-            <span>
-              <strong>Card counts</strong>
-              Top right, next to Sound. Tap to show or hide how many cards each opponent has.
-            </span>
-          </li>
-          <li>
-            <span className={styles.control} aria-hidden="true">
               <LeaveIcon />
             </span>
             <span>

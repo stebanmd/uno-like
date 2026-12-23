@@ -9,7 +9,7 @@ function fanStyle(index: number, count: number): CSSProperties {
   return { '--a': `${(index - (count - 1) / 2) * step}deg`, '--i': index } as CSSProperties;
 }
 
-function CardFan({ count, showCount }: { count: number; showCount?: boolean }) {
+function CardFan({ count }: { count: number }) {
   return (
     <div
       className={styles.cardFan}
@@ -22,11 +22,6 @@ function CardFan({ count, showCount }: { count: number; showCount?: boolean }) {
           <Card card={null} />
         </span>
       ))}
-      {showCount && (
-        <b className={styles.count} aria-hidden data-testid="seat-count">
-          {count}
-        </b>
-      )}
     </div>
   );
 }
@@ -36,7 +31,6 @@ interface Props {
   host: boolean;
   count: number;
   active: boolean;
-  showCount?: boolean;
   timer?: ReactNode;
   style?: CSSProperties;
   ref?: Ref<HTMLDivElement>;
@@ -44,7 +38,7 @@ interface Props {
   children?: ReactNode;
 }
 
-export function OpponentSeat({ seat, host, count, active, showCount, timer, style, ref, onPick, children }: Props) {
+export function OpponentSeat({ seat, host, count, active, timer, style, ref, onPick, children }: Props) {
   return (
     <div ref={ref} className={styles.seat} data-active={active} data-offline={!seat.connected} data-pickable={!!onPick} style={style}>
       <span className={styles.seatName}>
@@ -52,7 +46,10 @@ export function OpponentSeat({ seat, host, count, active, showCount, timer, styl
         {host ? '👑 ' : ''}
         {seat.name}
       </span>
-      <CardFan count={count} showCount={showCount} />
+      <CardFan count={count} />
+      <b className={styles.count} aria-hidden data-testid="seat-count">
+        {count}
+      </b>
       {timer}
       {onPick && <button className={styles.pick} aria-label={`Swap hands with ${seat.name}`} onClick={onPick} />}
       {children}
