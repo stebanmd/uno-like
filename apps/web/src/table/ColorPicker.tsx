@@ -23,7 +23,7 @@ export function ColorPicker({ onPick, onCancel }: Props) {
     >
       <div role="dialog" aria-modal="true" aria-label="Choose a color" ref={sheet} className={sheetStyles.sheet} tabIndex={-1}>
         <h2>Choose a color</h2>
-        <div className={cross.cross}>
+        <div className={cross.cross} data-arrows="cross">
           {COLORS.map(color => (
             <button
               key={color}

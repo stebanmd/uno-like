@@ -17,7 +17,7 @@ export function PrivacyScreen({ onBack, onClear }: { onBack: () => void; onClear
           <ul>
             <li>Your name and a random player ID</li>
             <li>The room you are in, so you can rejoin it</li>
-            <li>Your house rules and the sound setting</li>
+            <li>Your house rules, the sound setting and whether key labels are shown</li>
             <li>Your wins, losses and rivals</li>
             <li>A solo game in progress, until you close the tab</li>
           </ul>

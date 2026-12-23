@@ -15,7 +15,9 @@ function HouseRulesModal({ rules, onClose }: { rules: Rules; onClose: () => void
     <dialog ref={dialog} className={styles.modal} aria-label="House rules" onClose={onClose}>
       <header>
         <h2>House rules</h2>
-        <button onClick={() => dialog.current?.close()}>Close</button>
+        <button aria-keyshortcuts="H" onClick={() => dialog.current?.close()}>
+          Close
+        </button>
       </header>
       <ul>
         {active.length === 0 && (
@@ -53,7 +55,7 @@ export function HouseRulesButton({ rules }: { rules: Rules }) {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <button className={styles.button} aria-label="House rules" onClick={() => setOpen(true)}>
+      <button className={styles.button} aria-label="House rules" aria-keyshortcuts="H" onClick={() => setOpen(true)}>
         <HouseRulesIcon />
       </button>
       {open && <HouseRulesModal rules={rules} onClose={() => setOpen(false)} />}

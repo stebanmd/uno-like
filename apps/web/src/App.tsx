@@ -6,6 +6,7 @@ import { Landing } from './landing/Landing';
 import { Lobby } from './lobby/Lobby';
 import { PrivacyNotice } from './privacy/PrivacyNotice';
 import { PrivacyScreen } from './privacy/PrivacyScreen';
+import { useShortcuts } from './keyboard/useShortcuts';
 import { loadRules, saveRules } from './setup/rules';
 import { Setup } from './setup/Setup';
 import { loadRivals, loadStats, useRecordRounds } from './stats';
@@ -28,6 +29,7 @@ export function App() {
   const [showPrivacy, setShowPrivacy] = useState(false);
   const [noticeSeen, setNoticeSeen] = useState(loadNoticeSeen);
   useRecordRounds(r.room);
+  useShortcuts();
   const [setup, setSetup] = useState<{ mode: 'solo' | 'room'; name: string } | null>(null);
   const confirmSetup = (rules: Rules, opponents: number) => {
     saveRules(rules);

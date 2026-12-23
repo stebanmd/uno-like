@@ -2,6 +2,7 @@ import { COLORS, type Card as CardData, type GameView } from '@lastcard/shared';
 import type { CSSProperties, Ref } from 'react';
 import { Card } from '../cards/Card';
 import { cardLabel } from '../cards/cardLabel';
+import { preselect } from '../keyboard/preselect';
 import { cardsFallen } from '../landing/FloatingCards';
 import styles from './Hand.module.css';
 
@@ -21,6 +22,8 @@ function handOrder(a: CardData, b: CardData) {
 }
 
 export function Hand({ view, myTurn, onPlay, ref }: Props) {
+  const cards = view.hand.toSorted(handOrder);
+  const first = myTurn ? cards.find(card => view.playable.includes(card.id)) : undefined;
   return (
     <div
       ref={ref}
@@ -32,12 +35,13 @@ export function Hand({ view, myTurn, onPlay, ref }: Props) {
         e.currentTarget.scrollLeft += e.deltaY;
       }}
     >
-      {view.hand.toSorted(handOrder).map((card, i) => {
+      {cards.map((card, i) => {
         const playable = myTurn && view.playable.includes(card.id);
         const raised = playable || view.jumpIn.includes(card.id);
         return (
           <button
             key={card.id}
+            ref={card === first ? preselect : undefined}
             style={{ '--i': i } as CSSProperties}
             className={raised ? styles.playable : undefined}
             disabled={!playable}

@@ -6,9 +6,11 @@ interface Props {
   rule: HouseRule;
   on: boolean;
   onToggle?: () => void;
+  tabIndex?: number;
+  onFocus?: () => void;
 }
 
-export function RuleTile({ rule, on, onToggle }: Props) {
+export function RuleTile({ rule, on, onToggle, tabIndex, onFocus }: Props) {
   const content = (
     <>
       {RULE_ICONS[rule.key]}
@@ -17,7 +19,16 @@ export function RuleTile({ rule, on, onToggle }: Props) {
   );
   if (onToggle) {
     return (
-      <button type="button" role="switch" aria-checked={on} aria-label={rule.name} className={styles.tile} onClick={onToggle}>
+      <button
+        type="button"
+        role="switch"
+        aria-checked={on}
+        aria-label={rule.name}
+        className={styles.tile}
+        tabIndex={tabIndex}
+        onFocus={onFocus}
+        onClick={onToggle}
+      >
         {content}
       </button>
     );

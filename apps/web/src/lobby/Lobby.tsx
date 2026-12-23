@@ -45,7 +45,7 @@ export function Lobby({ room, onStart, onCancelStart }: Props) {
   return (
     <main className={styles.screen}>
       <FloatingCards />
-      <LeaveButton onClick={leaveRoom} stuck />
+      <LeaveButton onClick={leaveRoom} stuck confirmShortcut />
       <HouseRulesHelp stuck />
       <div className={styles.codeHeader}>
         <p className={styles.label}>Room code</p>

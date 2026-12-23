@@ -39,3 +39,8 @@ export function clearData(): void {
   localStorage.clear();
   sessionStorage.clear();
 }
+
+const HIDE_KEYS = 'lc.hideKeys';
+export const loadKeysHidden = (): boolean => localStorage.getItem(HIDE_KEYS) === '1';
+export const saveKeysHidden = (hidden: boolean): void =>
+  hidden ? localStorage.setItem(HIDE_KEYS, '1') : localStorage.removeItem(HIDE_KEYS);
