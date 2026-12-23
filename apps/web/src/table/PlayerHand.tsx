@@ -52,7 +52,7 @@ export function PlayerHand({ view, myTurn, turnText, timer, onPlay, onKeep, acti
           {count} {count === 1 ? 'card' : 'cards'}
         </span>
       </div>
-      {timer}
+      <div className={styles.timer}>{timer}</div>
       <div ref={actionsRef} className={styles.actions}>
         {drawn && <DrawnCard card={drawn} drawsAgain={!view.canPass} onKeep={onKeep} onPlay={onPlay} />}
       </div>
