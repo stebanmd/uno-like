@@ -43,6 +43,15 @@ The server prints its network addresses; open one on any device on the same Wi-F
 
 For development, `pnpm dev` runs the server (port 3000) and the Vite dev server together, with the web app proxying the socket to the server.
 
+### Docker
+
+```bash
+docker build -t last-card .
+docker run --init -p 3000:3000 last-card
+```
+
+`--init` lets the container stop at once. The server takes the variables below (`-e`). Play logs go to `/app/logs` and are lost with the container unless you mount a volume there.
+
 ### Environment
 
 | Variable                            | Default                  | What it does                                            |
